@@ -1,0 +1,3194 @@
+{
+ "info": {
+  "name": "WAKACM API v1",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+  "description": "Lancez « POST /auth/login » : le jeton est enregistré pour les autres requêtes."
+ },
+ "auth": {
+  "type": "bearer",
+  "bearer": [
+   {
+    "key": "token",
+    "value": "{{accessToken}}",
+    "type": "string"
+   }
+  ]
+ },
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:8080"
+  },
+  {
+   "key": "accessToken",
+   "value": ""
+  }
+ ],
+ "item": [
+  {
+   "name": "admin",
+   "item": [
+    {
+     "name": "PUT /admin/users/{id}/status",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/users/:id/status",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "users",
+        ":id",
+        "status"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"enabled\": true\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/users/{id}/role",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/users/:id/role",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "users",
+        ":id",
+        "role"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"role\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/tourist-places/{id}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/tourist-places/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "tourist-places",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"city\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "DELETE /admin/tourist-places/{id}",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/tourist-places/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "tourist-places",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/settings/{key}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/settings/:key",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "settings",
+        ":key"
+       ],
+       "variable": [
+        {
+         "key": "key",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"value\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/road-conditions/{id}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/road-conditions/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "road-conditions",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"approved\": true,\n  \"comment\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/reports/{id}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/reports/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "reports",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"approved\": true,\n  \"comment\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "GET /admin/permissions",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/permissions",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "permissions"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/permissions",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/permissions",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "permissions"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"permissions\": [\n    \"\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/landmarks/{id}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/landmarks/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "landmarks",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"\",\n  \"localNames\": [\n    \"\"\n  ],\n  \"category\": \"\",\n  \"description\": \"\",\n  \"city\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "DELETE /admin/landmarks/{id}",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/landmarks/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "landmarks",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/geography/neighborhoods/{id}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/geography/neighborhoods/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "geography",
+        "neighborhoods",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"parentId\": 1,\n  \"name\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "DELETE /admin/geography/neighborhoods/{id}",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/geography/neighborhoods/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "geography",
+        "neighborhoods",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/geography/cities/{id}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/geography/cities/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "geography",
+        "cities",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"parentId\": 1,\n  \"name\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "DELETE /admin/geography/cities/{id}",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/geography/cities/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "geography",
+        "cities",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/features/{id}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/features/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "features",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"state\": \"DISABLED\",\n  \"percentage\": 0,\n  \"configuration\": {}\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/contributions/{id}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/contributions/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "contributions",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"approved\": true,\n  \"comment\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /admin/businesses/{id}",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/businesses/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "businesses",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"category\": \"\",\n  \"name\": \"\",\n  \"description\": \"\",\n  \"address\": \"\",\n  \"city\": \"\",\n  \"phone\": \"+237699001122\",\n  \"openingHours\": \"\",\n  \"services\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "DELETE /admin/businesses/{id}",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/businesses/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "businesses",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "POST /admin/tourist-places",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/tourist-places",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "tourist-places"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"city\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /admin/tourist-places/{id}/photo",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/tourist-places/:id/photo",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "tourist-places",
+        ":id",
+        "photo"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": []
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "POST /admin/reports/{id}/close",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/reports/:id/close",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "reports",
+        ":id",
+        "close"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "POST /admin/landmarks",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/landmarks",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "landmarks"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"\",\n  \"localNames\": [\n    \"\"\n  ],\n  \"category\": \"\",\n  \"description\": \"\",\n  \"city\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /admin/geography/neighborhoods",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/geography/neighborhoods",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "geography",
+        "neighborhoods"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"parentId\": 1,\n  \"name\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /admin/geography/cities",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/geography/cities",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "geography",
+        "cities"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"parentId\": 1,\n  \"name\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /admin/features/{id}/schedule",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/features/:id/schedule",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "features",
+        ":id",
+        "schedule"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"startsAt\": \"\",\n  \"endsAt\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /admin/businesses",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/businesses",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "businesses"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"category\": \"\",\n  \"name\": \"\",\n  \"description\": \"\",\n  \"address\": \"\",\n  \"city\": \"\",\n  \"phone\": \"+237699001122\",\n  \"openingHours\": \"\",\n  \"services\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /admin/businesses/{id}/photos",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/businesses/:id/photos",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "businesses",
+        ":id",
+        "photos"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": []
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /admin/users",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/users",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "users"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "q",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "20",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /admin/settings",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/settings",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "settings"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "GET /admin/road-conditions",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/road-conditions",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "road-conditions"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "status",
+         "value": "PENDING",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "20",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /admin/reports",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/reports",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "reports"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "status",
+         "value": "PENDING",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "20",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /admin/monitoring",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/monitoring",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "monitoring"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "GET /admin/logs",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/logs",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "logs"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "target",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "30",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /admin/features",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/features",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "features"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "GET /admin/dashboard",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/dashboard",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "dashboard"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "days",
+         "value": "30",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /admin/contributions",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/contributions",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "contributions"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "status",
+         "value": "PENDING",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "20",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "alerts",
+   "item": [
+    {
+     "name": "GET /alerts",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/alerts",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "alerts"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "south",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "west",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "north",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "east",
+         "value": "",
+         "disabled": false
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "auth",
+   "item": [
+    {
+     "name": "POST /auth/reset-password",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/auth/reset-password",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "auth",
+        "reset-password"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"\",\n  \"password\": \"Motdepasse1\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /auth/register",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/auth/register",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "auth",
+        "register"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"firstName\": \"\",\n  \"lastName\": \"\",\n  \"phone\": \"+237699001122\",\n  \"email\": \"awa@exemple.cm\",\n  \"password\": \"Motdepasse1\",\n  \"language\": \"fr\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "if (pm.response.code < 300) pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /auth/refresh",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/auth/refresh",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "auth",
+        "refresh"
+       ],
+       "variable": [],
+       "query": []
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "if (pm.response.code < 300) pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /auth/logout",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/auth/logout",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "auth",
+        "logout"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "POST /auth/login",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/auth/login",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "auth",
+        "login"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"awa@exemple.cm\",\n  \"password\": \"Motdepasse1\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "if (pm.response.code < 300) pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "POST /auth/forgot-password",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/auth/forgot-password",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "auth",
+        "forgot-password"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"email\": \"awa@exemple.cm\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "businesses",
+   "item": [
+    {
+     "name": "PUT /businesses/{id}/review",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/businesses/:id/review",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "businesses",
+        ":id",
+        "review"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"rating\": 1,\n  \"comment\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "GET /businesses",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/businesses",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "businesses"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "category",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "20",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /businesses/{id}",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/businesses/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "businesses",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "GET /businesses/{id}/photos/{photoId}",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/businesses/:id/photos/:photoId",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "businesses",
+        ":id",
+        "photos",
+        ":photoId"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        },
+        {
+         "key": "photoId",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "contributions",
+   "item": [
+    {
+     "name": "GET /contributions",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/contributions",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "contributions"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "POST /contributions",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/contributions",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "contributions"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"\",\n  \"localNames\": [\n    \"\"\n  ],\n  \"category\": \"\",\n  \"description\": \"\",\n  \"city\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "favorites",
+   "item": [
+    {
+     "name": "GET /favorites",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/favorites",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "favorites"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "POST /favorites",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/favorites",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "favorites"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"label\": \"\",\n  \"detail\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "DELETE /favorites/{id}",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/favorites/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "favorites",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "features",
+   "item": [
+    {
+     "name": "GET /features",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/features",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "features"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "geography",
+   "item": [
+    {
+     "name": "GET /geography/regions",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/geography/regions",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "geography",
+        "regions"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "GET /geography/neighborhoods",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/geography/neighborhoods",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "geography",
+        "neighborhoods"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "cityId",
+         "value": "",
+         "disabled": false
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /geography/cities",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/geography/cities",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "geography",
+        "cities"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "regionId",
+         "value": "",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "landmarks",
+   "item": [
+    {
+     "name": "GET /landmarks",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/landmarks",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "landmarks"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "south",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "west",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "north",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "east",
+         "value": "",
+         "disabled": false
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "notifications",
+   "item": [
+    {
+     "name": "GET /notifications/preferences",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/notifications/preferences",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "notifications",
+        "preferences"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "PUT /notifications/preferences",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/notifications/preferences",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "notifications",
+        "preferences"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reports\": true,\n  \"contributions\": true,\n  \"trips\": true\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /notifications/{id}/read",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/notifications/:id/read",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "notifications",
+        ":id",
+        "read"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "POST /notifications/read-all",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/notifications/read-all",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "notifications",
+        "read-all"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "GET /notifications",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/notifications",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "notifications"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "20",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "offline-maps",
+   "item": [
+    {
+     "name": "POST /offline-maps",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/offline-maps",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "offline-maps"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"\",\n  \"south\": 0,\n  \"west\": 0,\n  \"north\": 0,\n  \"east\": 0,\n  \"tileCount\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "places",
+   "item": [
+    {
+     "name": "GET /places/search",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/places/search",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "places",
+        "search"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "q",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "lat",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "lon",
+         "value": "",
+         "disabled": true
+        },
+        {
+         "key": "lang",
+         "value": "fr",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /places/reverse",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/places/reverse",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "places",
+        "reverse"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "lat",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "lon",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "lang",
+         "value": "fr",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /places/nearby",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/places/nearby",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "places",
+        "nearby"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "category",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "lat",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "lon",
+         "value": "",
+         "disabled": false
+        },
+        {
+         "key": "lang",
+         "value": "fr",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "reports",
+   "item": [
+    {
+     "name": "GET /reports",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/reports",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "reports"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "20",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "POST /reports",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/reports",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "reports"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"type\": \"TRAFFIC_JAM\",\n  \"description\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /reports/{id}/photos",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/reports/:id/photos",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "reports",
+        ":id",
+        "photos"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": []
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /reports/{id}",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/reports/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "reports",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "GET /reports/{id}/photos/{photoId}",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/reports/:id/photos/:photoId",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "reports",
+        ":id",
+        "photos",
+        ":photoId"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        },
+        {
+         "key": "photoId",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "road-conditions",
+   "item": [
+    {
+     "name": "POST /road-conditions",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/road-conditions",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "road-conditions"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"roadName\": \"\",\n  \"rating\": 1,\n  \"comment\": \"\",\n  \"lat\": 3.8935,\n  \"lon\": 11.5094\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "routes",
+   "item": [
+    {
+     "name": "POST /routes/calculate",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/routes/calculate",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "routes",
+        "calculate"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"origin\": {\n    \"label\": \"\",\n    \"point\": {\n      \"lat\": 3.8935,\n      \"lon\": 11.5094\n    }\n  },\n  \"destination\": {\n    \"label\": \"\",\n    \"point\": {\n      \"lat\": 3.8935,\n      \"lon\": 11.5094\n    }\n  },\n  \"mode\": \"WALK\",\n  \"language\": \"fr\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "GET /routes/{id}",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/routes/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "routes",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "shared-trips",
+   "item": [
+    {
+     "name": "GET /shared-trips/{token}",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/shared-trips/:token",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "shared-trips",
+        ":token"
+       ],
+       "variable": [
+        {
+         "key": "token",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "tourist-places",
+   "item": [
+    {
+     "name": "GET /tourist-places",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/tourist-places",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "tourist-places"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "20",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "GET /tourist-places/{id}/photo",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/tourist-places/:id/photo",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "tourist-places",
+        ":id",
+        "photo"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "trips",
+   "item": [
+    {
+     "name": "PUT /trips/{id}/position",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips/:id/position",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips",
+        ":id",
+        "position"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"position\": {\n    \"lat\": 3.8935,\n    \"lon\": 11.5094\n  },\n  \"remainingM\": 0,\n  \"remainingS\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /trips",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"routeId\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /trips/{id}/share",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips/:id/share",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips",
+        ":id",
+        "share"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "DELETE /trips/{id}/share",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips/:id/share",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips",
+        ":id",
+        "share"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "POST /trips/{id}/reroute",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips/:id/reroute",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips",
+        ":id",
+        "reroute"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"routeId\": 1,\n  \"position\": {\n    \"lat\": 3.8935,\n    \"lon\": 11.5094\n  }\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "POST /trips/{id}/finish",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips/:id/finish",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips",
+        ":id",
+        "finish"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"distanceM\": 0,\n  \"arrived\": true\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "GET /trips/{id}",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "DELETE /trips/{id}",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "GET /trips/history",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips/history",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips",
+        "history"
+       ],
+       "variable": [],
+       "query": [
+        {
+         "key": "page",
+         "value": "0",
+         "disabled": true
+        },
+        {
+         "key": "size",
+         "value": "20",
+         "disabled": true
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "DELETE /trips/history",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/trips/history",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "trips",
+        "history"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "users",
+   "item": [
+    {
+     "name": "GET /users/me",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/users/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "users",
+        "me"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "PUT /users/me",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/users/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "users",
+        "me"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"firstName\": \"\",\n  \"lastName\": \"\",\n  \"phone\": \"+237699001122\",\n  \"language\": \"fr\",\n  \"theme\": \"\",\n  \"historyRetentionDays\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "DELETE /users/me",
+     "request": {
+      "method": "DELETE",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/users/me",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "users",
+        "me"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"password\": \"Motdepasse1\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "PUT /users/me/password",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/users/me/password",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "users",
+        "me",
+        "password"
+       ],
+       "variable": [],
+       "query": []
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"currentPassword\": \"\",\n  \"newPassword\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "GET /users/me/sessions",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/users/me/sessions",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "users",
+        "me",
+        "sessions"
+       ],
+       "variable": [],
+       "query": []
+      }
+     }
+    },
+    {
+     "name": "DELETE /users/me/sessions/{id}",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/users/me/sessions/:id",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "users",
+        "me",
+        "sessions",
+        ":id"
+       ],
+       "variable": [
+        {
+         "key": "id",
+         "value": "1"
+        }
+       ],
+       "query": []
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

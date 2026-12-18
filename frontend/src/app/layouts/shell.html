@@ -1,0 +1,56 @@
+<a class="skip" href="#contenu">{{ 'common.skip' | t }}</a>
+@if (!bare()) {
+<header [class.guiding]="navigation.active()" [class.public-night]="landing()">
+  <div class="bar">
+    <a routerLink="/" class="home" aria-label="WAKACM"><app-logo /></a>
+    <nav [attr.aria-label]="'nav.main' | t">
+      <a class="tab" routerLink="/planificateur" routerLinkActive="on"><app-icon name="route" [size]="18" />{{ 'nav.planner' | t }}</a>
+      <button type="button" class="tab" (click)="helpOpen.set(true)"><app-icon name="help" [size]="18" />{{ 'nav.help' | t }}</button>
+    </nav>
+    <div class="tools">
+      <app-display-tools />
+      @if (!landing()) { <span class="country"><svg width="21" height="14" viewBox="0 0 21 14" aria-hidden="true"><path fill="#007a5e" d="M0 0h7v14H0z"/><path fill="#ce1126" d="M7 0h7v14H7z"/><path fill="#fcd116" d="M14 0h7v14h-7zM10.500 4.300l.65 1.950h2.050l-1.650 1.200.63 1.950-1.680-1.200-1.680 1.200.63-1.950-1.650-1.200h2.050z"/></svg>{{ 'common.cameroon' | t }}</span> }
+      @if (auth.user()) {
+        <button #menuButton type="button" class="account" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-controls="menu" [attr.aria-label]="'nav.menu' | t">
+          <span class="avatar">{{ initials() }}</span><app-icon name="menu" />
+          @if (notifications.unread()) { <span class="dot num">{{ notifications.unread() > 9 ? '9+' : notifications.unread() }}<span class="sr-only">{{ 'nav.unread' | t }}</span></span> }
+        </button>
+      } @else {
+        <a class="btn small" [class.login]="landing()" routerLink="/connexion">{{ 'auth.login' | t }}</a>
+        @if (landing()) { <a class="btn small signup" routerLink="/inscription">{{ 'auth.createAccount' | t }}<app-icon name="arrow-up-right" [size]="17" /></a> }
+      }
+    </div>
+  </div>
+  @if (menuOpen() && auth.user()) {
+    <div class="scrim" (click)="closeMenu()"></div>
+    <nav id="menu" class="menu" [attr.aria-label]="'nav.menu' | t" (keydown.escape)="closeMenu()">
+      <p class="who"><strong>{{ auth.user()!.firstName }} {{ auth.user()!.lastName }}</strong><span class="muted clip">{{ auth.user()!.email }}</span></p>
+      @for (entry of entries(); track entry.path) {
+        <a [routerLink]="entry.path" routerLinkActive="on"><app-icon [name]="entry.icon" [size]="19" />{{ entry.label | t }}
+          @if (entry.path === '/notifications' && notifications.unread()) { <span class="badge info num">{{ notifications.unread() }}</span> }</a>
+      }
+      @if (auth.isStaff()) { <a class="sep" routerLink="/administration" routerLinkActive="on"><app-icon name="shield" [size]="19" />{{ 'nav.admin' | t }}</a> }
+      <a class="sep" routerLink="/mentions-legales" routerLinkActive="on"><app-icon name="log" [size]="19" />{{ 'legal.title' | t }}</a>
+      <button type="button" class="sep" (click)="auth.switchAccount()"><app-icon name="user" [size]="19" />{{ 'auth.switchAccount' | t }}</button>
+      <button type="button" (click)="auth.logout()"><app-icon name="logout" [size]="19" />{{ 'auth.logout' | t }}</button>
+    </nav>
+  }
+</header>
+}
+
+@if (!network.online()) { <p class="offline" role="status"><app-icon name="offline" [size]="18" />{{ 'common.offline' | t }}</p> }
+<main id="contenu" tabindex="-1" [class.with-tabs]="tabs()"><router-outlet /></main>
+@if (tabs()) {
+  <nav class="tabbar" [attr.aria-label]="'nav.main' | t">
+    @for (entry of shortcuts(); track entry.path) {
+      <a [routerLink]="entry.path" routerLinkActive="on" ariaCurrentWhenActive="page"><app-icon [name]="entry.icon" [size]="21" /><span class="clip">{{ entry.label | t }}</span></a>
+    }
+  </nav>
+}
+
+@if (helpOpen()) {
+  <app-modal [heading]="'nav.help' | t" (closed)="helpOpen.set(false)">
+    <ol class="help"><li>{{ 'help.step1' | t }}</li><li>{{ 'help.step2' | t }}</li><li>{{ 'help.step3' | t }}</li></ol>
+    <p class="notice">{{ 'help.notice' | t }}</p>
+  </app-modal>
+}

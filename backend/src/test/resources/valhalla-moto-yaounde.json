@@ -1,0 +1,235 @@
+{
+    "trip": {
+        "legs": [
+            {
+                "maneuvers": [
+                    {
+                        "type": 1,
+                        "instruction": "Conduisez vers le sud-ouest sur Rue 1.790.",
+                        "verbal_pre_transition_instruction": "Conduisez vers le sud-ouest sur Rue 1.790.",
+                        "length": 0.018,
+                        "time": 5.6,
+                        "begin_shape_index": 0,
+                        "end_shape_index": 0,
+                        "street_names": [
+                            "Rue 1.790"
+                        ]
+                    },
+                    {
+                        "type": 15,
+                        "instruction": "Tournez à gauche dans Rue Joseph Mballa Eloumdem.",
+                        "verbal_pre_transition_instruction": "Tournez à gauche dans Rue Joseph Mballa Eloumdem.",
+                        "length": 1.569,
+                        "time": 275,
+                        "begin_shape_index": 1,
+                        "end_shape_index": 0,
+                        "street_names": [
+                            "Rue Joseph Mballa Eloumdem"
+                        ],
+                        "verbal_transition_alert_instruction": "Tournez à gauche dans Rue Joseph Mballa Eloumdem."
+                    },
+                    {
+                        "type": 26,
+                        "instruction": "Entrez dans Rond-Point de Nlongkak et prenez la 2e sortie dans N1/Rue Albert Ateba Ebé.",
+                        "verbal_pre_transition_instruction": "Entrez dans Rond-Point de Nlongkak et prenez la 2e sortie dans N1/Rue Albert Ateba Ebé.",
+                        "length": 0.051,
+                        "time": 5,
+                        "begin_shape_index": 61,
+                        "end_shape_index": 0,
+                        "street_names": [
+                            "Rond-Point de Nlongkak"
+                        ],
+                        "verbal_transition_alert_instruction": "Entrez dans Rond-Point de Nlongkak et prenez la deuxième sortie dans N1."
+                    },
+                    {
+                        "type": 27,
+                        "instruction": "Quittez le rond-point dans N1/Rue Albert Ateba Ebé. Continuez sur N1.",
+                        "verbal_pre_transition_instruction": "Quittez le rond-point dans N1/Rue Albert Ateba Ebé. Continuez sur N1.",
+                        "length": 1.499,
+                        "time": 181,
+                        "begin_shape_index": 66,
+                        "end_shape_index": 0,
+                        "street_names": [
+                            "N1"
+                        ]
+                    },
+                    {
+                        "type": 16,
+                        "instruction": "Serrez à gauche dans N1/Carrefour Warda. Continuez sur N1.",
+                        "verbal_pre_transition_instruction": "Serrez à gauche dans N1/Carrefour Warda. Continuez sur N1.",
+                        "length": 0.271,
+                        "time": 33,
+                        "begin_shape_index": 117,
+                        "end_shape_index": 0,
+                        "street_names": [
+                            "N1"
+                        ],
+                        "verbal_transition_alert_instruction": "Serrez à gauche dans N1."
+                    },
+                    {
+                        "type": 15,
+                        "instruction": "Tournez à gauche dans N1/Rue 1.009.",
+                        "verbal_pre_transition_instruction": "Tournez à gauche dans N1/Rue 1.009.",
+                        "length": 0.335,
+                        "time": 40,
+                        "begin_shape_index": 134,
+                        "end_shape_index": 0,
+                        "street_names": [
+                            "N1"
+                        ],
+                        "verbal_transition_alert_instruction": "Tournez à gauche dans N1."
+                    },
+                    {
+                        "type": 26,
+                        "instruction": "Entrez dans Place du 20 Mai et prenez la 2e sortie dans Rue 3.013.",
+                        "verbal_pre_transition_instruction": "Entrez dans Place du 20 Mai et prenez la 2e sortie dans Rue 3.013.",
+                        "length": 0.076,
+                        "time": 7.6,
+                        "begin_shape_index": 143,
+                        "end_shape_index": 0,
+                        "street_names": [
+                            "Place du 20 Mai"
+                        ]
+                    },
+                    {
+                        "type": 27,
+                        "instruction": "Quittez le rond-point dans Rue 3.013.",
+                        "verbal_pre_transition_instruction": "Quittez le rond-point dans Rue 3.013.",
+                        "length": 0.258,
+                        "time": 44,
+                        "begin_shape_index": 152,
+                        "end_shape_index": 0,
+                        "street_names": [
+                            "Rue 3.013"
+                        ]
+                    },
+                    {
+                        "type": 15,
+                        "instruction": "Tournez à gauche dans Rue 3.025.",
+                        "verbal_pre_transition_instruction": "Tournez à gauche dans Rue 3.025.",
+                        "length": 0.142,
+                        "time": 26,
+                        "begin_shape_index": 178,
+                        "end_shape_index": 0,
+                        "street_names": [
+                            "Rue 3.025"
+                        ],
+                        "verbal_transition_alert_instruction": "Tournez à gauche dans Rue 3.025."
+                    },
+                    {
+                        "type": 6,
+                        "instruction": "Votre destination est sur la gauche.",
+                        "verbal_pre_transition_instruction": "Votre destination est sur la gauche.",
+                        "length": 0,
+                        "time": 0,
+                        "begin_shape_index": 182,
+                        "end_shape_index": 0
+                    }
+                ],
+                "summary": {
+                    "has_toll": false,
+                    "has_highway": false,
+                    "has_ferry": false,
+                    "time": 682,
+                    "length": 4.423
+                },
+                "shape": "qmslFkjn}T|GnDfSca@fHsOrLuYrCuJjEqPxAeJtAcKx@qF`AkI^cDtByPr@iFxGca@dEmVzBsI|AuEdCuFxF_GvLeHl[iNhRyGrEiBbGyCtTsMfVsNzQuKzJ}FpTiN|LqGlQqHRIfGkBpFmA|U}EfUeErQoCnHiAjIwAfGkBfA[nDwAfD}BpFsGfFmI|Wcc@bImPlDqIjBsFjBqF~@iC~E_RtFmQbCcG|BiEzBaCnDk@zCUxGJvFXnHrAbDlApDh@tDBpDc@dDgAtH|@fE~@nC|@xB~AfGlHvEfGdFvGnOtTV^`QbU~F~FnNzNvJhIzMbJlKbGvFjCjA`@nG|BxCz@pCz@hOvCnJxAnS`BtWdBzPdB|KvAhOxBfHxAjEr@lK`BvBo@fJ~@|APhObCn]tFpx@jMbf@nH|h@jJlBVfL~AjLrAvH`AtGr@z@H~v@|C|Qr@rK`@xuAzDhLtEhBj@`Cj@bDEzCUbEQv@IfI{@~KiAtNiAdABtJZfI`@lF`@nI~@|Bj@vPtKjJlInElAhCBhCDfBMjE{@nLqCvW}Hb{AyYdDo@vSsBdIG`CdAdBZ`BHdA?pDSrC_@hCu@bDaBpEkDhOiBvOTxt@~@hDNhDt@~BfCdBrDtCnKFbDPrATtAnCnH[t@Ez@PhAh@z@~@b@fAJvA[`AaAxQfLbIxFhCtDfBpE|BfNtLbY|HmHlJiG`WwMnT_J"
+            }
+        ],
+        "summary": {
+            "has_toll": false,
+            "has_highway": false,
+            "has_ferry": false,
+            "time": 682,
+            "length": 4.423
+        },
+        "status": 0
+    },
+    "alternates": [
+        {
+            "trip": {
+                "legs": [
+                    {
+                        "maneuvers": [
+                            {
+                                "type": 1,
+                                "instruction": "Conduisez vers le sud-ouest sur Rue 1.790.",
+                                "verbal_pre_transition_instruction": "Conduisez vers le sud-ouest sur Rue 1.790.",
+                                "length": 0.018,
+                                "time": 5.6,
+                                "begin_shape_index": 0,
+                                "end_shape_index": 0,
+                                "street_names": [
+                                    "Rue 1.790"
+                                ]
+                            },
+                            {
+                                "type": 15,
+                                "instruction": "Tournez à gauche dans Rue Joseph Mballa Eloumdem.",
+                                "verbal_pre_transition_instruction": "Tournez à gauche dans Rue Joseph Mballa Eloumdem.",
+                                "length": 0.256,
+                                "time": 49,
+                                "begin_shape_index": 1,
+                                "end_shape_index": 0,
+                                "street_names": [
+                                    "Rue Joseph Mballa Eloumdem"
+                                ],
+                                "verbal_transition_alert_instruction": "Tournez à gauche dans Rue Joseph Mballa Eloumdem."
+                            },
+                            {
+                                "type": 10,
+                                "instruction": "Tournez à droite dans Rue 1.771.",
+                                "verbal_pre_transition_instruction": "Tournez à droite dans Rue 1.771.",
+                                "length": 1.022,
+                                "time": 143,
+                                "begin_shape_index": 8,
+                                "end_shape_index": 0,
+                                "street_names": [
+                                    "Rue 1.771"
+                                ],
+                                "verbal_transition_alert_instruction": "Tournez à droite dans Rue 1.771."
+                            },
+                            {
+                                "type": 15,
+                                "instruction": "Tournez à gauche dans Nouvelle Route Bastos.",
+                                "verbal_pre_transition_instruction": "Tournez à gauche dans Nouvelle Route Bastos.",
+                                "length": 0.721,
+                                "time": 129,
+                                "begin_shape_index": 42,
+                                "end_shape_index": 0,
+                                "street_names": [
+                                    "Nouvelle Route Bastos"
+                                ]
+                            },
+                            {
+                                "type": 6,
+                                "instruction": "Votre destination est sur la gauche.",
+                                "verbal_pre_transition_instruction": "Votre destination est sur la gauche.",
+                                "length": 0,
+                                "time": 0,
+                                "begin_shape_index": 140,
+                                "end_shape_index": 0
+                            }
+                        ],
+                        "summary": {
+                            "has_toll": false,
+                            "has_highway": false,
+                            "has_ferry": false,
+                            "time": 731,
+                            "length": 4.253
+                        },
+                        "shape": "qmslFkjn}T|GnDfSca@fHsOrLuYrCuJjEqPxAeJtAcKzFv@zBPp@AjBd@x@^bJjBv_AfEj^QdFQjEc@lBSxCe@bDw@`EwA|DeBrJkFhLoGdaAmm@rG_EfBy@~A]|AEbCGvq@Xva@t@dQZhJfAbT|Ddi@hJxa@xHbFfBbEbCdOfL|MbH|DkJvGmMdFyGtDoE`EkDzIgGrPeF~GsCnVaGbCw@~GyBx|@oVr[{GbXyF~O{DbGkBvSiI`[}Nr^iQ`H{EtJkDpRfCt}BtYdSbBhR\\~o@o@bo@iAtMcBd^iG`I^vFeBvBm@rz@kWbDEzCUbEQv@IfI{@~KiAtNiAdABtJZfI`@lF`@nI~@|Bj@vPtKjJlInElAhCBhCDfBMjE{@nLqCvW}Hb{AyYdDo@vSsBdIG`CdAdBZ`BHdA?pDSrC_@hCu@bDaBpEkDhOiBvOTxt@~@hDNhDt@~BfCdBrDtCnKFbDPrATtAnCnH[t@Ez@PhAh@z@~@b@fAJvA[`AaAxQfLbIxFhCtDfBpE|BfNtLbY|HmHlJiG`WwMnT_J"
+                    }
+                ],
+                "summary": {
+                    "has_toll": false,
+                    "has_highway": false,
+                    "has_ferry": false,
+                    "time": 731,
+                    "length": 4.253
+                },
+                "status": 0
+            }
+        }
+    ]
+}

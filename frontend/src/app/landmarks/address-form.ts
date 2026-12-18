@@ -1,0 +1,111 @@
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Api } from '../core/api';
+import { CodePipe, TranslatePipe } from '../core/i18n/i18n.service';
+import { LivePosition } from '../core/location.service';
+import { LANDMARK_CATEGORIES } from '../core/models';
+import { PhotoField } from '../shared/photo-field';
+import { OnSitePosition } from './on-site-position';
+
+interface Area { city: string; neighborhood: string; nearby: string[] }
+export interface AddressInput { name: string; localNames: string[]; category: string; description: string; neighborhood?: string; sector?: string; lat: number; lon: number; accuracyM: number }
+export interface AddressSubmission { place: AddressInput; photo: File | null }
+
+/** Ajout d'une adresse par un utilisateur : le GPS donne le point, le quartier et la ville ; il ne reste que le nom. */
+@Component({
+  selector: 'app-address-form',
+  imports: [CodePipe, FormsModule, OnSitePosition, PhotoField, TranslatePipe],
+  template: `
+    <app-on-site-position [(position)]="position" />
+    @if (position()) {
+      <form (ngSubmit)="submit()">
+        @if (area(); as a) {
+          <dl class="area">
+            <div><dt>{{ 'landmark.neighborhood' | t }}</dt><dd>{{ neighborhood() }}</dd></div>
+            <div><dt>{{ 'common.city' | t }}</dt><dd>{{ a.city }}</dd></div>
+          </dl>
+          @if (choosing()) {
+            <label class="field"><span>{{ 'address.chooseNeighborhood' | t }}</span><select name="neighborhood" [ngModel]="neighborhood()" (ngModelChange)="neighborhood.set($event)">@for (name of a.nearby; track name) { <option [value]="name">{{ name }}</option> }</select></label>
+          } @else if (a.nearby.length > 1) { <button type="button" class="link change" (click)="choosing.set(true)">{{ 'address.otherNeighborhood' | t }}</button> }
+        } @else { <p class="muted small-text area-wait" role="status">{{ (failed() ? 'address.areaLater' : 'address.areaLoading') | t }}</p> }
+        <label class="field"><span>{{ 'address.sector' | t }}</span><input type="text" name="sector" [ngModel]="sector()" (ngModelChange)="sector.set($event)" maxlength="100" autocomplete="off" [placeholder]="'address.sectorPlaceholder' | t"><small>{{ 'address.sectorHint' | t }}</small></label>
+        <label class="field"><span>{{ 'address.name' | t }}</span><input type="text" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" maxlength="150" autocomplete="off" required [placeholder]="'address.namePlaceholder' | t" [attr.aria-invalid]="tried() && !name().trim()"></label>
+        @if (preview(); as address) { <div class="preview" aria-live="polite"><span class="small-text">{{ 'address.preview' | t }}</span><strong>{{ address }}</strong></div> }
+        <label class="field"><span>{{ 'address.kind' | t }}</span><select name="category" [(ngModel)]="category">@for (c of categories; track c) { <option [value]="c">{{ c | code: 'category' }}</option> }</select></label>
+        <app-photo-field [(photo)]="photo" />
+        <details><summary>{{ 'address.more' | t }}</summary>
+          <label class="field"><span>{{ 'landmark.localNames' | t }}</span><input type="text" name="localNames" [(ngModel)]="localNames"><small>{{ 'landmark.localNamesHint' | t }}</small></label>
+          <label class="field"><span>{{ 'common.description' | t }}</span><textarea name="description" [(ngModel)]="description" maxlength="1000"></textarea></label>
+        </details>
+        @if (tried() && !name().trim()) { <p class="error-text small-text" role="alert">{{ 'address.nameMissing' | t }}</p> }
+        <button class="btn block" [disabled]="busy()">{{ 'address.send' | t }}</button>
+      </form>
+    }`,
+  styles: `
+    .area { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 8px; }
+    .area div { padding: 10px 14px; border-radius: 12px; background: var(--input); min-width: 0; }
+    dt { font-size: 13px; color: var(--muted); } dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+    .change, .area-wait { margin-bottom: 14px; }
+    .preview { display: grid; gap: 4px; padding: 12px 14px; margin-bottom: 14px; border-radius: 12px; border: 1px dashed var(--primary-ink); background: var(--primary-soft); overflow-wrap: anywhere; }
+    .preview strong { font-size: 17px; }
+    details { margin: 4px 0 14px; } summary { cursor: pointer; font-weight: 650; padding: 10px 0; }
+    [aria-invalid='true'] { border-color: var(--danger); } .error-text { color: var(--danger); margin-bottom: 10px; }`,
+})
+export class AddressForm {
+  readonly busy = input(false);
+  readonly saved = output<AddressSubmission>();
+  protected readonly categories = ['HOME', 'SHOP', ...LANDMARK_CATEGORIES.filter((c) => c !== 'HOME' && c !== 'SHOP')];
+  protected readonly position = signal<LivePosition | null>(null);
+  protected readonly area = signal<Area | null>(null);
+  protected readonly failed = signal(false);
+  protected readonly neighborhood = signal('');
+  protected readonly choosing = signal(false);
+  protected readonly name = signal('');
+  protected readonly sector = signal('');
+  protected readonly photo = signal<File | null>(null);
+  protected readonly tried = signal(false);
+  protected category = 'HOME';
+  protected localNames = '';
+  protected description = '';
+  private readonly api = inject(Api);
+  protected readonly preview = computed(() => {
+    const area = this.area();
+    const name = this.name().trim();
+    return area && name ? [...new Set([name, this.neighborhood(), this.sector().trim(), area.city].filter(Boolean))].join(', ') : '';
+  });
+
+  constructor() {
+    effect(() => {
+      const position = this.position();
+      this.area.set(null);
+      this.failed.set(false);
+      this.choosing.set(false);
+      if (position) void this.locate(position);
+    });
+  }
+
+  submit(): void {
+    this.tried.set(true);
+    const position = this.position();
+    const name = this.name().trim();
+    if (!name || !position) return;
+    this.saved.emit({
+      place: {
+        name, category: this.category, description: this.description, neighborhood: this.neighborhood() || undefined, sector: this.sector().trim() || undefined,
+        localNames: this.localNames.split(',').map((other) => other.trim()).filter(Boolean),
+        lat: position.lat, lon: position.lon, accuracyM: position.accuracy,
+      },
+      photo: this.photo(),
+    });
+  }
+
+  /** En cas d'échec, l'envoi reste possible : le serveur retrouve lui-même le quartier et la ville. */
+  private async locate(position: LivePosition): Promise<void> {
+    this.neighborhood.set('');
+    const area = await this.api.get<Area>('/places/area', { lat: position.lat, lon: position.lon }).catch(() => null);
+    if (this.position() !== position) return;
+    this.area.set(area);
+    this.failed.set(!area);
+    this.neighborhood.set(area?.neighborhood ?? '');
+  }
+}

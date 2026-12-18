@@ -1,0 +1,108 @@
+.page { padding-top: 20px; padding-bottom: 24px; }
+.layout { display: grid; grid-template-columns: minmax(340px, 410px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.side { display: grid; gap: 16px; align-content: start; min-width: 0; }
+h1 { font-size: 22px; letter-spacing: -.03em; }
+.ends { position: relative; margin-bottom: 18px; }
+.located { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 4px 0 0; padding-right: 54px; line-height: 1.35; }
+.located.notice { align-items: flex-start; padding-right: 14px; }
+.located i { width: 8px; height: 8px; border-radius: 50%; background: #1e9b6c; flex: none; }
+.located i.wait { background: #d39a2a; animation: blink 1.2s ease-in-out infinite alternate; }
+@keyframes blink { to { opacity: .3; } }
+.retry { border: 0; background: none; padding: 4px 0; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.swap { display: grid; place-items: center; width: 40px; height: 40px; margin: -42px 4px 6px auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); cursor: pointer; color: var(--muted); }
+app-place-search + .swap, .notice + .swap { margin-top: 8px; }
+.swap:hover { color: var(--primary-ink); border-color: var(--soft-border); }
+.recap { display: none; }
+.tap { margin: 10px 0 0; text-align: center; }
+.picked { position: absolute; z-index: 6; left: 12px; right: 72px; bottom: 12px; max-width: 380px; padding: 8px 12px 12px; display: grid; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); }
+.picked .row { gap: 8px; min-width: 0; }
+.picked .btn { flex: 1; }
+.problem { margin: 12px 0 0; }
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.modes legend { grid-column: 1 / -1; }
+.modes button { display: grid; justify-items: center; gap: 4px; padding: 9px 4px; min-height: 60px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted); font-weight: 650; font-size: 14.5px; cursor: pointer; }
+.modes button:hover { border-color: var(--soft-border); }
+.modes button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary-ink); color: var(--primary-ink); }
+.head { margin-bottom: 4px; }
+.hint { margin-bottom: 12px; }
+.saved { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; color: var(--primary-ink); font-weight: 600; }
+.chevron { transition: rotate .2s; }
+.route[aria-expanded='true'] .chevron { rotate: 90deg; }
+.notice { margin-bottom: 10px; }
+.routes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
+.route { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; min-height: 58px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer; }
+.route .grow > * { display: block; }
+.route .thumb { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--input); color: var(--muted); align-self: flex-start; margin-top: 2px; }
+.route app-icon { color: var(--muted); }
+.route .time { font-weight: 750; white-space: nowrap; }
+.route.on { background: var(--primary-soft); border-color: var(--soft-border); }
+.route.on .thumb { background: var(--card); }
+.route.on .time, .route.on app-icon { color: var(--primary-ink); }
+.route .grow > .traits { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.traits .badge { background: var(--card); }
+.traits .badge.warn { background: var(--warn-soft); }
+.map-card { padding: 0; display: flex; flex-direction: column; overflow: hidden; position: sticky; top: 93px; height: calc(100dvh - 117px); min-height: 480px; }
+.map-card header { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+.map-card h2 { font-size: 17px; }
+.city { margin-left: auto; font-size: 14.5px; gap: 6px; }
+.map-area { position: relative; flex: 1; }
+app-map { position: absolute; inset: 0; }
+.status, .legend { position: absolute; left: 16px; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 9px; box-shadow: var(--shadow); font-size: 14px; font-weight: 600; pointer-events: none; }
+.status { top: 16px; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: #1e9b6c; }
+.status i.wait { background: #d39a2a; }
+.legend { bottom: 40px; color: var(--muted); }
+.legend i { width: 20px; border-top: 3px solid var(--map-route); }
+.legend i.dash { border-top: 3px solid var(--map-alt); margin-left: 6px; }
+.foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; font-size: 14px; flex-wrap: wrap; }
+.summary { color: var(--primary-ink); font-weight: 650; margin: 6px 0 12px; }
+.steps { list-style: none; }
+.steps li { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.steps .n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-ink); font-size: 13px; font-weight: 700; flex: none; }
+.steps app-icon { color: var(--muted); }
+
+/* Tablette et mobile : la carte reste en haut, le panneau glisse par-dessus comme une feuille. */
+@media (max-width: 1000px) {
+  .page { padding: 0; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .map-card { order: -1; top: 73px; height: 44dvh; min-height: 260px; border: 0; border-radius: 0; box-shadow: none; }
+  .map-card header { display: none; }
+  .side { position: relative; z-index: 6; margin-top: -22px; padding: 18px max(16px, calc(50vw - 320px)) 16px; gap: 14px; border-radius: 22px 22px 0 0; background: var(--bg); box-shadow: 0 -10px 30px rgb(16 24 20 / .14); }
+  app-map { bottom: 22px; }
+  .legend { bottom: 34px; }
+  .status.idle { display: none; }
+  /* Assez de hauteur pour amener le champ saisi en haut de l'écran, au-dessus du clavier. */
+  form:not(.compact) { margin-bottom: 22dvh; }
+  .foot { position: relative; z-index: 6; margin: 0; padding: 4px max(16px, calc(50vw - 320px)) 18px; background: var(--bg); }
+  /* Le bouton de départ reste visible au-dessus de la barre d'onglets, même si les trajets dépassent l'écran. */
+  .start { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 2; box-shadow: var(--shadow-lg); }
+  .compact { padding: 12px; }
+  .compact .card-head, .compact .ends, .compact .go, .compact legend { display: none; }
+  .compact .modes { margin: 10px 0 0; }
+  .compact .recap { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px 8px; border: 0; background: none; text-align: left; cursor: pointer; }
+  .recap .clip { display: block; }
+  .recap app-icon, .change { color: var(--primary-ink); }
+  .change { font-weight: 650; font-size: 14px; }
+}
+@media (max-width: 640px) {
+  .map-card { top: 65px; height: 40dvh; }
+  /* Avant le choix du trajet, les deux champs doivent tenir à l'écran. */
+  .choosing .map-card { height: 24dvh; min-height: 170px; }
+  .card-head p { display: none; }
+  .card-head .tile { display: none; }
+  .card-head { margin-bottom: 14px; }
+  .modes button { min-height: 56px; font-size: 13.5px; }
+}
+/* Téléphone à l'horizontale : carte et panneau côte à côte. */
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .map-card { height: calc(100dvh - 137px); min-height: 0; }
+  .side { margin-top: 0; padding: 14px; border-radius: 0; box-shadow: none; }
+}
+@media (max-width: 900px) {
+  :host(.guiding) .side { position: static; z-index: auto; padding: 0; margin: 0; }
+  :host(.guiding) .map-card { position: fixed; inset: 0; z-index: 40; height: auto; }
+  :host(.guiding) .legend, :host(.guiding) .status, :host(.guiding) .foot { display: none; }
+  :host(.guiding) app-map { bottom: 180px; }
+  :host(.guiding.arrived) app-map { bottom: 60px; }
+}

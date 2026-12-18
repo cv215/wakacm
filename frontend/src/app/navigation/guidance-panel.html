@@ -1,0 +1,95 @@
+<section class="card guidance" [attr.aria-label]="'nav.title' | t">
+  <header>
+    <div>
+      <p class="row"><app-icon [name]="modeIcons[nav.route()!.mode]" [size]="18" />{{ i18n.code('mode', nav.route()!.mode) }}</p>
+      <h2>{{ (nav.state() === 'arrived' ? 'nav.arrived' : 'nav.title') | t }}</h2>
+    </div>
+    <div class="tools">
+    <button type="button" class="lang" [attr.lang]="otherLang()" [attr.aria-label]="otherLang() === 'fr' ? 'Français' : 'English'" (click)="preferences.setLanguage(otherLang())">{{ otherLang() | uppercase }}</button>
+    @if (features.enabled('VOICE_GUIDANCE')) {
+      <button type="button" (click)="voice.toggleMute()" [attr.aria-pressed]="voice.muted()" [attr.aria-label]="'nav.mute' | t">
+        <app-icon [name]="voice.muted() ? 'mute' : 'volume'" />
+      </button>
+    }
+    </div>
+  </header>
+
+  <div class="body">
+    @if (nav.state() === 'arrived') {
+      <div class="instruction">
+        <span class="sign"><app-icon name="flag" [size]="26" /></span>
+        <div><p class="lead">{{ 'voice.arrived' | t }}</p><p class="muted small-text">{{ 'nav.travelled' | t: { distance: i18n.distance(nav.travelledM()) } }}</p></div>
+      </div>
+      <button type="button" class="btn block" (click)="nav.close()">{{ 'nav.backToPlanner' | t }}</button>
+    } @else {
+      <div class="instruction" aria-live="polite">
+        <span class="sign"><app-icon [name]="icon()" [size]="26" /></span>
+        <div class="grow">
+          @if (nav.gpsError(); as error) {
+            <p class="next">{{ 'nav.instruction' | t }}</p><p class="lead">{{ i18n.error(error) }}</p>
+          } @else if (nav.rerouting()) {
+            <p class="next">{{ 'nav.instruction' | t }}</p><p class="lead">{{ 'voice.rerouting' | t }}</p>
+          } @else if (step(); as current) {
+            <p class="next num">{{ i18n.distance(nav.progress()!.toStepM) }}</p><p class="lead">{{ current.instruction }}</p>
+          } @else {
+            <p class="next">{{ 'nav.instruction' | t }}</p><p class="lead">{{ 'nav.waiting' | t }}</p>
+          }
+        </div>
+      </div>
+      @if (nav.weakSignal()) { <p class="notice warn small-text"><app-icon name="warning" [size]="18" />{{ 'nav.weakSignal' | t }}</p> }
+
+      @if (voice.problem() && !voice.muted()) {
+        <div class="notice warn small-text voice-problem"><app-icon name="mute" [size]="18" />
+          <div><p>{{ (voice.problem() === 'blocked' ? 'nav.voiceBlocked' : 'nav.voiceUnavailable') | t }}</p>
+            <button type="button" class="link" (click)="voice.retry()">{{ 'nav.voiceRetry' | t }}</button></div></div>
+      }
+
+      <dl>
+        <div><dt><app-icon name="clock" [size]="16" />{{ 'nav.timeLeft' | t }}</dt><dd class="num">{{ i18n.duration(remainingS()) }}</dd></div>
+        <div><dt><app-icon name="route" [size]="16" />{{ 'nav.distanceLeft' | t }}</dt><dd class="num">{{ i18n.distance(remainingM()) }}</dd></div>
+        <div><dt><app-icon name="flag" [size]="16" />{{ 'nav.eta' | t }}</dt><dd class="num">{{ eta() }}</dd></div>
+      </dl>
+      <p class="destination"><app-icon name="pin" [size]="18" /><span class="muted">{{ 'planner.destination' | t }} :</span> <strong class="clip">{{ nav.route()!.destination.label }}</strong></p>
+
+      @if (nav.alternatives().length) {
+        <div class="alternatives">
+          <p class="small-text muted">{{ 'nav.otherRoutes' | t }}</p>
+          @for (route of nav.alternatives(); track route.id) {
+            <button type="button" class="btn ghost small" (click)="choose(route)">{{ i18n.duration(route.durationS) }} · {{ i18n.distance(route.distanceM) }}</button>
+          }
+        </div>
+      }
+
+      <div class="actions">
+        @if (nav.gpsError()) {
+          <button type="button" class="btn block" (click)="nav.retryGps()"><app-icon name="locate" />{{ 'nav.retryGps' | t }}</button>
+        }
+        @if (features.enabled('TRIP_SHARING') && nav.trip()) {
+          <button type="button" class="btn ghost block" [disabled]="sharing()" (click)="share()"><app-icon name="share" />{{ (nav.share() ? 'share.newLink' : 'share.action') | t }}</button>
+        }
+        <button type="button" class="btn ghost block" (click)="nav.stop()">{{ 'nav.stop' | t }}</button>
+      </div>
+      @if (nav.share(); as active) {
+        <p class="small-text muted sharing"><span>{{ 'share.active' | t: { time: i18n.time(active.expiresAt) } }}</span><button type="button" class="link" (click)="revoke()">{{ 'share.revoke' | t }}</button></p>
+      }
+      <p class="small-text muted tip">{{ (nav.screenLockPrevented() ? 'nav.screenOn' : 'nav.screenOff') | t }}</p>
+    }
+  </div>
+</section>
+
+@if (nav.state() === 'arrived' && nav.destinationPhoto(); as photo) {
+  <app-modal [heading]="'nav.arrived' | t" (closed)="nav.clearPhoto()">
+    <img class="arrival" [src]="photo.url" [alt]="photo.name">
+    <p class="lead">{{ photo.name }}</p>
+  </app-modal>
+}
+@if (shareUrl(); as url) {
+  <app-modal [heading]="'share.title' | t" (closed)="shareUrl.set(null)">
+    <p class="muted">{{ 'share.explain' | t }}</p>
+    <input class="mt" type="text" readonly [value]="url" [attr.aria-label]="'share.link' | t" (focus)="$any($event.target).select()">
+    <div class="grid mt">
+      <a class="btn" [href]="whatsapp(url)" target="_blank" rel="noopener noreferrer"><app-icon name="send" />{{ 'share.whatsapp' | t }}</a>
+      <button type="button" class="btn ghost" (click)="copy(url)">{{ 'share.copy' | t }}</button>
+    </div>
+  </app-modal>
+}

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+backups/
+uploads/
+backend/target/
+backend/uploads/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+.idea/
+.vscode/
+*.iml
+*.log

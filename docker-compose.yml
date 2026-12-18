@@ -1,0 +1,62 @@
+# Environnement local : MySQL, messagerie de test, voix du guidage, backend et sauvegardes.
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: wakacm
+      MYSQL_USER: ${WAKACM_DB_USERNAME}
+      MYSQL_PASSWORD: ${WAKACM_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --default-time-zone=+00:00
+    ports: ["127.0.0.1:${WAKACM_DB_PORT:-3306}:3306"]
+    volumes: ["mysql-data:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+
+  # Voix du guidage, en français et en anglais, pour les téléphones sans synthèse vocale.
+  voice:
+    build: ./voice
+    restart: unless-stopped
+    ports: ["127.0.0.1:5050:5050"]
+
+  backend:
+    build: ./backend
+    profiles: ["complet"]
+    env_file: .env
+    environment:
+      WAKACM_DB_URL: jdbc:mysql://mysql:3306/wakacm?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false
+      WAKACM_SMTP_HOST: mail
+      WAKACM_VOICE_URL: http://voice:5050
+      WAKACM_UPLOAD_DIR: /data/uploads
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["uploads:/data"]
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  backup:
+    image: mysql:8.0
+    profiles: ["complet"]
+    environment:
+      DB_HOST: mysql
+      DB_NAME: wakacm
+      DB_USER: ${WAKACM_DB_USERNAME}
+      DB_PASSWORD: ${WAKACM_DB_PASSWORD}
+      BACKUP_DIR: /backups
+    # Quatre sauvegardes par jour, 28 versions conservées (7 jours).
+    entrypoint: ["bash", "-c", "while true; do bash /scripts/backup.sh || true; sleep 21600; done"]
+    volumes: ["./scripts:/scripts:ro", "./backups:/backups"]
+    depends_on:
+      mysql: { condition: service_healthy }
+
+volumes:
+  mysql-data:
+  uploads:

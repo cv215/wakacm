@@ -1,0 +1,177 @@
+package com.wakacm.featuremanagement;
+
+import com.wakacm.administration.AdminLogService;
+import com.wakacm.exception.BusinessException;
+import com.wakacm.security.AppPrincipal;
+import java.time.Instant;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Service
+@RequiredArgsConstructor
+public class FeatureService {
+    /** État d'une fonctionnalité, gardé en mémoire : il est consulté à presque chaque requête. */
+    record Flag(FeatureState state, int percentage, Instant startsAt, Instant endsAt, Map<String, Integer> config) {}
+
+    private record Snapshot(Map<FeatureCode, Flag> flags, long expiresAt) {}
+
+    /** Une modification faite sur ce serveur s'applique aussitôt ; sur un autre, sous 5 s. */
+    private static final long TTL_MS = 5_000;
+
+    private final FeatureFlagRepository repository;
+    private final AdminLogService adminLog;
+    private final TransactionTemplate transactions;
+    private volatile Snapshot snapshot;
+
+    public FeatureDtos.ActiveFeatures activeFor(AppPrincipal principal) {
+        Map<FeatureCode, Map<String, Integer>> active = new EnumMap<>(FeatureCode.class);
+        Instant now = Instant.now();
+        flags().forEach((code, flag) -> {
+            if (isActive(code, flag, principal, now)) {
+                active.put(code, flag.config());
+            }
+        });
+        return new FeatureDtos.ActiveFeatures(active);
+    }
+
+    public boolean isActive(FeatureCode code, AppPrincipal principal) {
+        Flag flag = flags().get(code);
+        return flag != null && isActive(code, flag, principal, Instant.now());
+    }
+
+    static boolean isActive(FeatureCode code, Flag flag, AppPrincipal principal, Instant now) {
+        boolean staff = principal != null && !"USER".equals(principal.role());
+        if (flag.state() == FeatureState.DISABLED) {
+            return false;
+        }
+        if (flag.state() == FeatureState.TEST) {
+            return staff;
+        }
+        if (flag.startsAt() != null && now.isBefore(flag.startsAt())
+                || flag.endsAt() != null && !now.isBefore(flag.endsAt())) {
+            return false;
+        }
+        if (flag.percentage() >= 100 || staff) {
+            return true;
+        }
+        // Répartition stable : un utilisateur garde la fonctionnalité quand le pourcentage augmente.
+        return principal != null && Math.floorMod((code.name() + principal.id()).hashCode(), 100) < flag.percentage();
+    }
+
+    public int config(FeatureCode code, String key) {
+        Flag flag = flags().get(code);
+        Integer value = flag == null ? null : flag.config().get(key);
+        if (value == null) {
+            throw new IllegalStateException("Configuration absente : " + code + "." + key);
+        }
+        return value;
+    }
+
+    private Map<FeatureCode, Flag> flags() {
+        Snapshot current = snapshot;
+        long now = System.currentTimeMillis();
+        if (current == null || current.expiresAt() <= now) {
+            current = new Snapshot(load(), now + TTL_MS);
+            snapshot = current;
+        }
+        return current.flags();
+    }
+
+    private Map<FeatureCode, Flag> load() {
+        return Objects.requireNonNull(transactions.execute(status -> read()));
+    }
+
+    private Map<FeatureCode, Flag> read() {
+        Map<FeatureCode, Flag> flags = new EnumMap<>(FeatureCode.class);
+        for (FeatureFlag f : repository.findAll()) {
+            FeatureRollout r = f.rollout();
+            flags.put(f.getCode(), new Flag(f.getState(), r.getPercentage(), r.getStartsAt(), r.getEndsAt(),
+                    f.getConfigurations().stream().collect(Collectors.toUnmodifiableMap(
+                            FeatureConfiguration::getConfigKey, FeatureConfiguration::getConfigValue))));
+        }
+        return flags;
+    }
+
+    /** Après une modification, la prochaine lecture repart de la base, une fois l'enregistrement terminé. */
+    private void forget() {
+        snapshot = null;
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    snapshot = null;
+                }
+            });
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<FeatureDtos.AdminFeature> listForAdmin() {
+        return repository.findAll().stream().map(this::toAdmin).toList();
+    }
+
+    @Transactional
+    public FeatureDtos.AdminFeature update(AppPrincipal actor, Long id, FeatureDtos.UpdateFeature request) {
+        FeatureFlag flag = load(id);
+        String before = describe(flag);
+        flag.setState(request.state());
+        flag.rollout().setPercentage(request.percentage());
+        if (request.configuration() != null) {
+            request.configuration().forEach((key, value) -> applyConfig(flag, key, value));
+        }
+        forget();
+        adminLog.record(actor, "FEATURE_UPDATED", flag.getCode().name(), before + " -> " + describe(flag));
+        return toAdmin(flag);
+    }
+
+    @Transactional
+    public FeatureDtos.AdminFeature schedule(AppPrincipal actor, Long id, FeatureDtos.ScheduleFeature request) {
+        if (request.startsAt() != null && request.endsAt() != null && !request.startsAt().isBefore(request.endsAt())) {
+            throw BusinessException.badRequest("SCHEDULE_INVALID");
+        }
+        FeatureFlag flag = load(id);
+        String before = describe(flag);
+        flag.rollout().setStartsAt(request.startsAt());
+        flag.rollout().setEndsAt(request.endsAt());
+        forget();
+        adminLog.record(actor, "FEATURE_SCHEDULED", flag.getCode().name(), before + " -> " + describe(flag));
+        return toAdmin(flag);
+    }
+
+    private void applyConfig(FeatureFlag flag, String key, Integer value) {
+        FeatureConfiguration config = flag.getConfigurations().stream()
+                .filter(c -> c.getConfigKey().equals(key)).findFirst()
+                .orElseThrow(() -> BusinessException.badRequest("CONFIG_UNKNOWN"));
+        if (value == null || value < config.getMinValue() || value > config.getMaxValue()) {
+            throw BusinessException.badRequest("SETTING_VALUE_INVALID");
+        }
+        config.setConfigValue(value);
+    }
+
+    private FeatureFlag load(Long id) {
+        return repository.findById(id).orElseThrow(() -> BusinessException.notFound("FEATURE_NOT_FOUND"));
+    }
+
+    private String describe(FeatureFlag flag) {
+        FeatureRollout r = flag.rollout();
+        return flag.getState() + " " + r.getPercentage() + "% [" + r.getStartsAt() + " ; " + r.getEndsAt() + "] "
+                + flag.getConfigurations().stream().map(c -> c.getConfigKey() + "=" + c.getConfigValue())
+                .collect(Collectors.joining(","));
+    }
+
+    private FeatureDtos.AdminFeature toAdmin(FeatureFlag f) {
+        return new FeatureDtos.AdminFeature(f.getId(), f.getCode(), f.getState(), f.rollout().getPercentage(),
+                f.rollout().getStartsAt(), f.rollout().getEndsAt(), f.getConfigurations().stream()
+                .map(c -> new FeatureDtos.ConfigDto(c.getConfigKey(), c.getConfigValue(), c.getMinValue(),
+                        c.getMaxValue())).toList());
+    }
+}

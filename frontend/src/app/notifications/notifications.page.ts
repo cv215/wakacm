@@ -1,0 +1,75 @@
+import { Component, inject, signal } from '@angular/core';
+import { Api } from '../core/api';
+import { I18n, TranslatePipe } from '../core/i18n/i18n.service';
+import { AppNotification, Page } from '../core/models';
+import { ToastService } from '../core/toast.service';
+import { Icon, IconName } from '../shared/icon';
+import { Pager } from '../shared/pager';
+import { NotificationStore } from './notification.store';
+
+@Component({
+  selector: 'app-notifications',
+  imports: [Icon, Pager, TranslatePipe],
+  template: `
+    <div class="page narrow">
+      <div class="page-head"><h1>{{ 'nav.notifications' | t }}</h1>
+        @if (store.unread()) { <button type="button" class="btn ghost small" (click)="readAll()">{{ 'notifications.readAll' | t }}</button> }</div>
+      @if (page(); as p) {
+        <ul class="list">
+          @for (item of p.items; track item.id) {
+            <li [class.unread]="!item.read"><span class="tile"><app-icon [name]="icon(item)" /></span>
+              <div class="grow"><strong>{{ title(item) }}</strong>@if (item.comment) { <p>{{ item.comment }}</p> }<p class="muted small-text">{{ i18n.dateTime(item.createdAt) }}</p></div>
+              @if (!item.read) { <button type="button" class="link" (click)="read(item)">{{ 'notifications.read' | t }}</button> }</li>
+          } @empty { <li class="card empty">{{ 'notifications.empty' | t }}</li> }
+        </ul>
+        <app-pager [page]="p" (go)="load($event)" />
+      }
+    </div>`,
+  styles: `.unread { background: var(--primary-soft); border-color: var(--soft-border); } .unread .tile { background: var(--card); }`,
+})
+export class NotificationsPage {
+  protected readonly store = inject(NotificationStore);
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(Api);
+  private readonly toasts = inject(ToastService);
+  protected readonly page = signal<Page<AppNotification> | null>(null);
+
+  constructor() {
+    void this.load(0);
+  }
+
+  async load(page: number): Promise<void> {
+    try {
+      this.page.set((await this.store.load(page)).page);
+    } catch (error) {
+      this.toasts.error(error);
+    }
+  }
+
+  async read(item: AppNotification): Promise<void> {
+    await this.mark(`/notifications/${item.id}/read`);
+  }
+
+  async readAll(): Promise<void> {
+    await this.mark('/notifications/read-all');
+  }
+
+  title(item: AppNotification): string {
+    const subject = item.type.startsWith('REPORT') ? this.i18n.code('reportType', item.subject ?? '')
+      : item.type === 'ACCOUNT_ROLE_CHANGED' ? this.i18n.code('role', item.subject ?? '') : item.subject ?? '';
+    return this.i18n.code('notification', item.type).replace('{subject}', subject);
+  }
+
+  icon(item: AppNotification): IconName {
+    return item.type.startsWith('TRIP') ? 'route' : item.type.startsWith('REPORT') ? 'warning' : item.type.startsWith('ACCOUNT') ? 'shield' : 'pin-plus';
+  }
+
+  private async mark(path: string): Promise<void> {
+    try {
+      await this.api.post(path);
+      await this.load(this.page()?.page ?? 0);
+    } catch (error) {
+      this.toasts.error(error);
+    }
+  }
+}

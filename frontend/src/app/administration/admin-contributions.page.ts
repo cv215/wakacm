@@ -1,0 +1,80 @@
+import { Component, signal } from '@angular/core';
+import { CodePipe, TranslatePipe } from '../core/i18n/i18n.service';
+import { ContributionStatus, Landmark, Page, RoadCondition } from '../core/models';
+import { Pager } from '../shared/pager';
+import { Rating } from '../shared/rating';
+import { SecureImage } from '../shared/secure-image';
+import { AdminBase } from './admin-base';
+import { Decision, DecisionBar } from './decision-bar';
+
+@Component({
+  selector: 'app-admin-contributions',
+  imports: [CodePipe, DecisionBar, Pager, Rating, SecureImage, TranslatePipe],
+  template: `
+    <div class="page-head"><h1>{{ 'nav.contributions' | t }}</h1><div class="chips">@for (item of statuses; track item) { <button type="button" class="chip" [attr.aria-pressed]="status() === item" (click)="choose(item)">{{ item | code: 'status' }}</button> }</div></div>
+    <h2>{{ 'contributions.places' | t }}</h2>
+    @if (landmarks(); as p) {
+      <ul class="list">@for (item of p.items; track item.id) {
+        <li><div class="grow"><div class="row between wrap"><strong>{{ item.name }}</strong><span class="badge">{{ item.category | code: 'category' }}</span></div>
+          <p>{{ item.address }}</p>
+          <p class="muted small-text">{{ item.localNames.length ? item.localNames.join(', ') + ' · ' : '' }}{{ item.lat.toFixed(5) }}, {{ item.lon.toFixed(5) }} · <a [href]="osm(item)" target="_blank" rel="noopener">OpenStreetMap</a></p>
+          @if (item.accuracyM; as metres) { <p class="small-text">{{ 'onSite.admin' | t: { metres: ceil(metres) } }}</p> }
+          @if (item.description) { <p>{{ item.description }}</p> }
+          @if (item.photoPath; as path) { <img class="photo" [secureSrc]="path" [alt]="item.name"><button type="button" class="link" [disabled]="busy()" (click)="removePhoto(item.id)">{{ 'photo.remove' | t }}</button> }
+          @if (item.status === 'PENDING') { <app-decision-bar [busy]="busy()" (decided)="decide('contributions', item.id, $event)" /> }</div></li>
+      } @empty { <li class="muted">{{ 'admin.nothingHere' | t }}</li> }</ul><app-pager [page]="p" (go)="loadLandmarks($event)" />
+    }
+    <h2>{{ 'contributions.roads' | t }}</h2>
+    @if (roads(); as p) {
+      <ul class="list">@for (item of p.items; track item.id) {
+        <li><div class="grow"><div class="row between wrap"><strong>{{ item.roadName || ('contributions.unnamedRoad' | t) }}</strong><app-rating [value]="item.rating" [readonly]="true" /></div>
+          <p class="muted small-text">{{ i18n.dateTime(item.createdAt) }} · {{ item.lat.toFixed(5) }}, {{ item.lon.toFixed(5) }} · <a [href]="osm(item)" target="_blank" rel="noopener">OpenStreetMap</a></p>@if (item.comment) { <p>{{ item.comment }}</p> }
+          @if (item.status === 'PENDING') { <app-decision-bar [busy]="busy()" (decided)="decide('road-conditions', item.id, $event)" /> }</div></li>
+      } @empty { <li class="muted">{{ 'admin.nothingHere' | t }}</li> }</ul><app-pager [page]="p" (go)="loadRoads($event)" />
+    }`,
+  styles: `.photo { display: block; width: min(100%, 320px); max-height: 220px; object-fit: cover; border-radius: 12px; margin: 10px 0 6px; background: var(--input); } h2 { margin: 22px 0 12px; }`,
+})
+export class AdminContributionsPage extends AdminBase {
+  protected readonly ceil = Math.ceil;
+  protected readonly statuses: ContributionStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
+  protected readonly status = signal<ContributionStatus>('PENDING');
+  protected readonly landmarks = signal<Page<Landmark> | null>(null);
+  protected readonly roads = signal<Page<RoadCondition> | null>(null);
+
+  constructor() {
+    super();
+    this.choose('PENDING');
+  }
+
+  choose(status: ContributionStatus): void {
+    this.status.set(status);
+    void this.loadLandmarks(0);
+    void this.loadRoads(0);
+  }
+
+  loadLandmarks(page: number): Promise<void> {
+    return this.run(async () => this.landmarks.set(await this.api.get<Page<Landmark>>('/admin/contributions', { status: this.status(), page })));
+  }
+
+  loadRoads(page: number): Promise<void> {
+    return this.run(async () => this.roads.set(await this.api.get<Page<RoadCondition>>('/admin/road-conditions', { status: this.status(), page })));
+  }
+
+  decide(kind: 'contributions' | 'road-conditions', id: number, decision: Decision): Promise<void> {
+    return this.run(async () => {
+      await this.api.put(`/admin/${kind}/${id}`, decision);
+      await (kind === 'contributions' ? this.loadLandmarks(0) : this.loadRoads(0));
+    }, this.i18n.t('common.saved'));
+  }
+
+  removePhoto(id: number): Promise<void> {
+    return this.run(async () => {
+      await this.api.delete(`/admin/landmarks/${id}/photo`);
+      await this.loadLandmarks(this.landmarks()?.page ?? 0);
+    }, this.i18n.t('common.saved'));
+  }
+
+  osm({ lat, lon }: { lat: number; lon: number }): string {
+    return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`;
+  }
+}

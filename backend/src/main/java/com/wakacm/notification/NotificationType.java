@@ -1,0 +1,17 @@
+package com.wakacm.notification;
+
+/** Le texte est composé par le frontend dans la langue de l'utilisateur, à partir du type. */
+public enum NotificationType {
+    REPORT_VALIDATED(Group.REPORTS), REPORT_REJECTED(Group.REPORTS),
+    CONTRIBUTION_APPROVED(Group.CONTRIBUTIONS), CONTRIBUTION_REJECTED(Group.CONTRIBUTIONS),
+    TRIP_FINISHED(Group.TRIPS), TRIP_SHARED(Group.TRIPS),
+    ACCOUNT_ROLE_CHANGED(Group.ALWAYS);
+
+    enum Group { REPORTS, CONTRIBUTIONS, TRIPS, ALWAYS }
+
+    final Group group;
+
+    NotificationType(Group group) {
+        this.group = group;
+    }
+}

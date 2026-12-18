@@ -1,0 +1,109 @@
+export type Lang = 'fr' | 'en';
+export type TransportMode = 'WALK' | 'BICYCLE' | 'MOTORCYCLE' | 'CAR';
+export type Role = 'USER' | 'ADMIN' | 'SUPER_ADMIN';
+export type FeatureCode =
+  | 'VOICE_GUIDANCE' | 'MAP_3D' | 'OFFLINE_MAPS' | 'REPORTS' | 'ROAD_RATINGS' | 'CONTRIBUTIONS' | 'TRIP_SHARING'
+  | 'FAVORITES' | 'HISTORY' | 'NEARBY' | 'BUSINESSES' | 'TOURISM' | 'NOTIFICATIONS';
+
+export const MODES: TransportMode[] = ['WALK', 'BICYCLE', 'MOTORCYCLE', 'CAR'];
+export const REPORT_TYPES = [
+  'TRAFFIC_JAM', 'ACCIDENT', 'ROAD_BLOCKED', 'ROADWORKS', 'ROAD_DEGRADED', 'ROAD_IMPASSABLE',
+  'DANGEROUS_INTERSECTION', 'ACCIDENT_PRONE_AREA', 'MAP_ERROR', 'WRONG_LOCATION'] as const;
+export type ReportType = (typeof REPORT_TYPES)[number];
+export const BUSINESS_CATEGORIES = [
+  'MARKET', 'HOSPITAL', 'PHARMACY', 'UNIVERSITY', 'SCHOOL', 'RESTAURANT', 'HOTEL', 'FUEL', 'GARAGE',
+  'ADMINISTRATION', 'OTHER'] as const;
+export const NEARBY_CATEGORIES = [
+  'PHARMACY', 'HOSPITAL', 'FUEL', 'RESTAURANT', 'HOTEL', 'MARKET', 'GARAGE', 'SCHOOL', 'UNIVERSITY',
+  'ADMINISTRATION', 'MONUMENT', 'TOURISM'] as const;
+export const LANDMARK_CATEGORIES = [
+  'CROSSROADS', 'MARKET', 'HOSPITAL', 'PHARMACY', 'UNIVERSITY', 'SCHOOL', 'RESTAURANT', 'HOTEL', 'FUEL', 'GARAGE',
+  'ADMINISTRATION', 'MONUMENT', 'TOURISM', 'TRANSPORT', 'WORSHIP', 'SHOP', 'HOME', 'OTHER'] as const;
+
+export interface LatLon { lat: number; lon: number }
+export interface Page<T> { items: T[]; page: number; size: number; total: number; totalPages: number }
+
+export interface Profile {
+  id: number; firstName: string; lastName: string; phone?: string; email: string; role: Role; permissions: string[];
+  mustChangePassword: boolean; language: Lang; theme: 'light' | 'dark'; historyRetentionDays?: number; createdAt: string;
+}
+export interface TokenResponse { accessToken: string; expiresIn: number; user: Profile }
+export interface SessionInfo { id: number; userAgent?: string; createdAt: string; lastUsedAt: string; current: boolean }
+
+export interface Place extends LatLon {
+  source: 'WAKACM' | 'OSM' | 'USER'; type: string; name: string; detail?: string; distanceM?: number; businessId?: number;
+}
+export interface Endpoint { label: string; point: LatLon }
+export interface RouteStep {
+  kind: string; instruction: string; distanceM: number; durationS: number; shapeIndex: number; street?: string;
+  voice: string; voiceAlert?: string;
+}
+export interface RouteLandmark extends LatLon { name: string; category: string; alongM: number }
+export interface AlertInfo extends LatLon { id: number; type: ReportType; validatedAt: string }
+export interface RouteInfo {
+  id: number; recommended: boolean; mode: TransportMode; origin: Endpoint; destination: Endpoint; distanceM: number;
+  durationS: number; shape: string; steps: RouteStep[]; landmarks: RouteLandmark[]; alerts: AlertInfo[];
+  roadRating?: number; toll: boolean; highway: boolean; ferry: boolean;
+  /** Langue des instructions ; absente des trajets gardés par les anciennes versions. */
+  language?: Lang;
+}
+export interface RouteTranslation { id: number; language: Lang; steps: RouteStep[] }
+export interface RouteResponse { routes: RouteInfo[]; trafficAware: boolean; avoided: number }
+
+export interface Trip {
+  id: number; mode: TransportMode; status: 'IN_PROGRESS' | 'FINISHED' | 'CANCELLED'; origin: string; destination: string;
+  startedAt: string; endedAt?: string; distanceM: number; durationS?: number; rerouteCount: number;
+}
+export interface TripDetail { trip: Trip; events: { type: string; at: string }[]; route?: RouteInfo }
+export interface SharedTrip {
+  destination: string; destinationPoint: LatLon; mode: TransportMode; status: Trip['status']; shape: string;
+  position?: LatLon; positionAt?: string; remainingM?: number; remainingS?: number; totalM: number; expiresAt: string;
+}
+export interface Favorite extends LatLon { id: number; label: string; detail?: string }
+export interface Report extends LatLon {
+  id: number; type: ReportType; status: 'PENDING' | 'VALIDATED' | 'REJECTED'; description?: string; createdAt: string;
+  expiresAt?: string; photoIds: number[];
+}
+export type ContributionStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export interface Landmark extends LatLon {
+  id: number; name: string; address: string; localNames: string[]; category: string; description?: string; city?: string;
+  neighborhood?: string; sector?: string | null; photoPath?: string | null; accuracyM?: number | null; status: ContributionStatus; createdAt: string;
+}
+export interface RoadCondition extends LatLon {
+  id: number; roadName?: string; rating: number; comment?: string; status: ContributionStatus; createdAt: string;
+}
+export interface Business extends LatLon {
+  id: number; category: string; name: string; description?: string; address?: string; city?: string; phone?: string;
+  openingHours?: string; services?: string; rating?: number; reviewCount: number; photoIds: number[];
+}
+export interface Review { author: string; rating: number; comment?: string; createdAt: string; mine: boolean }
+export interface BusinessDetail { business: Business; reviews: Review[] }
+export interface TouristPlace extends LatLon { id: number; name: string; description: string; city?: string; hasPhoto: boolean }
+export interface AppNotification { id: number; type: string; subject?: string; comment?: string; read: boolean; createdAt: string }
+export interface NotificationList { unread: number; page: Page<AppNotification> }
+export interface NotificationPreferences { reports: boolean; contributions: boolean; trips: boolean }
+export interface Region { id: number; name: string; capital: string; departments: string[] }
+export interface City extends LatLon { id: number; regionId: number; name: string }
+export interface Neighborhood extends LatLon { id: number; cityId: number; name: string }
+
+export interface Count { name: string; total: number }
+export interface AdminLog { id: number; actor: string; action: string; target?: string; detail?: string; createdAt: string }
+export interface Dashboard {
+  days: number; users: number; newUsers: number; trips: number; periodTrips: number; activeTrips: number; reports: number;
+  pendingReports: number; contributions: number; pendingContributions: number; businesses: number; tripsPerDay: Count[];
+  tripsPerMode: Count[]; tripsPerCity: Count[]; recentActivity: AdminLog[];
+}
+export interface UserRow {
+  id: number; firstName: string; lastName: string; email: string; phone?: string; role: Role; enabled: boolean;
+  createdAt: string; lastLoginAt?: string;
+}
+export interface AdminFeature {
+  id: number; code: FeatureCode; state: 'DISABLED' | 'TEST' | 'ENABLED'; percentage: number; startsAt?: string;
+  endsAt?: string; configuration: { key: string; value: number; min: number; max: number }[];
+}
+export interface PermissionInfo { code: string; superAdminOnly: boolean; granted: boolean }
+export interface Setting { key: string; value: number; description: string }
+export interface SystemStatus {
+  components: { name: string; up: boolean; latencyMs: number }[]; mailConfigured: boolean; usedMemoryMb: number;
+  maxMemoryMb: number; uptimeSeconds: number;
+}

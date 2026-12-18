@@ -1,0 +1,219 @@
+package com.wakacm.landmark;
+
+import com.wakacm.administration.AdminLogService;
+import com.wakacm.common.FileStorage;
+import com.wakacm.common.GeoUtils;
+import com.wakacm.common.PageResponse;
+import com.wakacm.exception.BusinessException;
+import com.wakacm.location.PlaceService;
+import com.wakacm.notification.NotificationService;
+import com.wakacm.notification.NotificationType;
+import com.wakacm.security.AppPrincipal;
+import java.util.LinkedHashSet;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+@Service
+@RequiredArgsConstructor
+public class LandmarkService {
+    /** Au-delà, le point peut tomber chez le voisin. */
+    private static final int MAX_ACCURACY_M = 30;
+    /** Deux adresses ne partagent jamais le même point : il faut au moins cet écart, celui de deux portes voisines. */
+    static final int MIN_GAP_M = 5;
+
+    private final LandmarkRepository landmarks;
+    private final LandmarkCategoryRepository categories;
+    private final LandmarkMapper mapper;
+    private final NotificationService notifications;
+    private final AdminLogService adminLog;
+    private final FileStorage storage;
+    private final PlaceService places;
+
+    @Transactional(readOnly = true)
+    public List<LandmarkDtos.LandmarkDto> inBox(GeoUtils.BoundingBox box) {
+        return landmarks.findApprovedInBox(box.south(), box.west(), box.north(), box.east()).stream()
+                .map(mapper::toDto).toList();
+    }
+
+    /** Proposition d'un utilisateur, localisé sur place : invisible tant qu'elle n'est pas validée. */
+    @Transactional
+    public LandmarkDtos.LandmarkDto contribute(Long userId, LandmarkDtos.Contribution request) {
+        if (request.accuracyM() == null || request.accuracyM() > MAX_ACCURACY_M) {
+            throw BusinessException.badRequest("POSITION_NOT_PRECISE");
+        }
+        PlaceService.Area area = places.area(request.lat(), request.lon());
+        String neighborhood = area.nearby().contains(request.neighborhood()) ? request.neighborhood()
+                : area.neighborhood();
+        Landmark landmark = new Landmark();
+        landmark.setStatus(ContributionStatus.PENDING);
+        landmark.setCreatedBy(userId);
+        apply(landmark, new LandmarkDtos.SaveLandmark(request.name(), request.localNames(), request.category(),
+                request.description(), area.city(), neighborhood, request.sector(), request.lat(), request.lon()));
+        landmark.setAccuracyM(request.accuracyM());
+        return mapper.toDto(landmarks.save(landmark));
+    }
+
+    @Transactional(readOnly = true)
+    public List<LandmarkDtos.LandmarkDto> mine(Long userId) {
+        return landmarks.findByCreatedByOrderByIdDesc(userId).stream().map(mapper::toDto).toList();
+    }
+
+    /** L'auteur peut joindre ou remplacer la photo tant que le lieu n'a pas été examiné. */
+    @Transactional
+    public LandmarkDtos.LandmarkDto contributePhoto(Long userId, Long id, MultipartFile file) {
+        Landmark landmark = load(id);
+        if (!userId.equals(landmark.getCreatedBy())) {
+            throw BusinessException.notFound("LANDMARK_NOT_FOUND");
+        }
+        if (landmark.getStatus() != ContributionStatus.PENDING) {
+            throw BusinessException.conflict("ALREADY_PROCESSED");
+        }
+        replacePhoto(landmark, storage.storeImage(file));
+        return mapper.toDto(landmark);
+    }
+
+    @Transactional
+    public LandmarkDtos.LandmarkDto setPhoto(AppPrincipal actor, Long id, MultipartFile file) {
+        Landmark landmark = load(id);
+        replacePhoto(landmark, storage.storeImage(file));
+        adminLog.record(actor, "LANDMARK_PHOTO_UPDATED", "landmark:" + id, landmark.getName());
+        return mapper.toDto(landmark);
+    }
+
+    @Transactional
+    public LandmarkDtos.LandmarkDto removePhoto(AppPrincipal actor, Long id) {
+        Landmark landmark = load(id);
+        replacePhoto(landmark, null);
+        adminLog.record(actor, "LANDMARK_PHOTO_REMOVED", "landmark:" + id, landmark.getName());
+        return mapper.toDto(landmark);
+    }
+
+    /** Avant validation, la photo n'est visible que de son auteur et des personnes qui l'examinent. */
+    @Transactional(readOnly = true)
+    public Resource photo(AppPrincipal me, Long id) {
+        Landmark landmark = load(id);
+        boolean visible = landmark.getStatus() == ContributionStatus.APPROVED
+                || me.id().equals(landmark.getCreatedBy())
+                || me.permissions().contains("CONTRIBUTIONS_VALIDATE") || me.permissions().contains("LANDMARKS_MANAGE");
+        if (!visible || landmark.getPhotoFile() == null) {
+            throw BusinessException.notFound("PHOTO_NOT_FOUND");
+        }
+        return storage.load(landmark.getPhotoFile());
+    }
+
+    /** Les lieux validés restent sur la carte après la suppression d'un compte, mais ses photos partent avec lui. */
+    @Transactional
+    public void deletePhotosOf(Long userId) {
+        landmarks.findByCreatedByAndPhotoFileIsNotNull(userId).forEach(l -> replacePhoto(l, null));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<LandmarkDtos.LandmarkDto> byStatus(ContributionStatus status, int page, int size) {
+        return PageResponse.of(landmarks.findByStatusOrderByIdDesc(status, PageResponse.request(page, size)),
+                mapper::toDto);
+    }
+
+    @Transactional
+    public LandmarkDtos.LandmarkDto decide(AppPrincipal actor, Long id, boolean approved, String comment) {
+        Landmark landmark = load(id);
+        if (landmark.getStatus() != ContributionStatus.PENDING) {
+            throw BusinessException.conflict("ALREADY_PROCESSED");
+        }
+        landmark.setStatus(approved ? ContributionStatus.APPROVED : ContributionStatus.REJECTED);
+        if (!approved) {
+            landmark.setAddressKey(null);
+        }
+        if (landmark.getCreatedBy() != null) {
+            notifications.notify(landmark.getCreatedBy(),
+                    approved ? NotificationType.CONTRIBUTION_APPROVED : NotificationType.CONTRIBUTION_REJECTED,
+                    subject(landmark), comment);
+        }
+        adminLog.record(actor, approved ? "CONTRIBUTION_APPROVED" : "CONTRIBUTION_REJECTED", "landmark:" + id,
+                landmark.getName());
+        return mapper.toDto(landmark);
+    }
+
+    @Transactional
+    public LandmarkDtos.LandmarkDto save(AppPrincipal actor, Long id, LandmarkDtos.SaveLandmark request) {
+        Landmark landmark = id == null ? new Landmark() : load(id);
+        if (id == null) {
+            landmark.setStatus(ContributionStatus.APPROVED);
+        }
+        apply(landmark, request);
+        landmarks.save(landmark);
+        adminLog.record(actor, id == null ? "LANDMARK_CREATED" : "LANDMARK_UPDATED", "landmark:" + landmark.getId(),
+                landmark.getName());
+        return mapper.toDto(landmark);
+    }
+
+    @Transactional
+    public void delete(AppPrincipal actor, Long id) {
+        Landmark landmark = load(id);
+        replacePhoto(landmark, null);
+        landmarks.delete(landmark);
+        adminLog.record(actor, "LANDMARK_DELETED", "landmark:" + id, landmark.getName());
+    }
+
+    /** L'auteur reçoit l'adresse complète, prête à partager. */
+    private static String subject(Landmark landmark) {
+        String address = landmark.address();
+        return address.length() <= 200 ? address : landmark.getName();
+    }
+
+    private void apply(Landmark landmark, LandmarkDtos.SaveLandmark request) {
+        if (!GeoUtils.CAMEROON.contains(request.lat(), request.lon())) {
+            throw BusinessException.badRequest("OUTSIDE_COVERAGE");
+        }
+        categories.lockForPlaces();
+        GeoUtils.BoundingBox box = GeoUtils.BoundingBox.around(request.lat(), request.lon(), MIN_GAP_M + 1);
+        boolean pointTaken = landmarks.findActiveInBox(box.south(), box.west(), box.north(), box.east()).stream()
+                .filter(other -> !other.getId().equals(landmark.getId()))
+                .anyMatch(other -> GeoUtils.distance(request.lat(), request.lon(), other.getLatitude(),
+                        other.getLongitude()) < MIN_GAP_M);
+        if (pointTaken) {
+            throw BusinessException.conflict("ADDRESS_POINT_TAKEN");
+        }
+        String sector = request.sector() == null || request.sector().isBlank() ? null : request.sector().trim();
+        String name = AddressKey.placeName(AddressKey.placeName(request.name(), request.neighborhood(), request.city()),
+                sector == null ? request.neighborhood() : sector, request.city());
+        String addressKey = AddressKey.of(name, request.neighborhood(), request.city());
+        if (landmarks.findByAddressKey(addressKey).filter(other -> !other.getId().equals(landmark.getId())).isPresent()) {
+            throw BusinessException.conflict("ADDRESS_ALREADY_USED");
+        }
+        if (landmark.getLatitude() != request.lat() || landmark.getLongitude() != request.lon()) {
+            landmark.setAccuracyM(null);
+        }
+        landmark.setAddressKey(landmark.getStatus() == ContributionStatus.REJECTED ? null : addressKey);
+        landmark.setCategory(categories.findByCode(request.category())
+                .orElseThrow(() -> BusinessException.badRequest("CATEGORY_UNKNOWN")));
+        landmark.setName(name);
+        landmark.setDescription(request.description());
+        landmark.setCity(request.city().trim());
+        landmark.setNeighborhood(request.neighborhood().trim());
+        landmark.setSector(sector);
+        landmark.setLatitude(request.lat());
+        landmark.setLongitude(request.lon());
+        landmark.getLocalNames().clear();
+        if (request.localNames() != null) {
+            request.localNames().stream().map(String::trim)
+                    .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
+                    .forEach(landmark.getLocalNames()::add);
+        }
+    }
+
+    private void replacePhoto(Landmark landmark, String fileName) {
+        String previous = landmark.getPhotoFile();
+        landmark.setPhotoFile(fileName);
+        if (previous != null) {
+            storage.delete(previous);
+        }
+    }
+
+    private Landmark load(Long id) {
+        return landmarks.findById(id).orElseThrow(() -> BusinessException.notFound("LANDMARK_NOT_FOUND"));
+    }
+}

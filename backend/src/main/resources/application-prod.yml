@@ -1,0 +1,8 @@
+# Profil production : Swagger désactivé par défaut, cookies toujours sécurisés (HTTPS).
+springdoc:
+  api-docs:
+    enabled: ${WAKACM_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${WAKACM_SWAGGER_ENABLED:false}
+wakacm:
+  cookie-secure: true

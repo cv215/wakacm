@@ -1,0 +1,50 @@
+# Render : backend Docker, MySQL en service privé (chacun avec un disque persistant) et voix du guidage.
+services:
+  - type: pserv
+    name: wakacm-mysql
+    runtime: image
+    image: { url: docker.io/library/mysql:8.0 }
+    plan: starter
+    region: frankfurt
+    dockerCommand: docker-entrypoint.sh mysqld --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --default-time-zone=+00:00
+    disk: { name: mysql, mountPath: /var/lib/mysql, sizeGB: 10 }
+    envVars:
+      - { key: MYSQL_DATABASE, value: wakacm }
+      - { key: MYSQL_USER, value: wakacm }
+      - { key: MYSQL_PASSWORD, generateValue: true }
+      - { key: MYSQL_ROOT_PASSWORD, generateValue: true }
+
+  # Voix du guidage (français et anglais), joignable seulement par le backend.
+  - type: pserv
+    name: wakacm-voice
+    runtime: docker
+    rootDir: voice
+    plan: starter
+    region: frankfurt
+
+  - type: web
+    name: wakacm-backend
+    runtime: docker
+    rootDir: backend
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /actuator/health
+    disk: { name: uploads, mountPath: /data, sizeGB: 5 }
+    envVars:
+      - { key: SPRING_PROFILES_ACTIVE, value: prod }
+      - { key: WAKACM_DB_URL, value: "jdbc:mysql://wakacm-mysql:3306/wakacm?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false" }
+      - { key: WAKACM_DB_USERNAME, value: wakacm }
+      - key: WAKACM_DB_PASSWORD
+        fromService: { type: pserv, name: wakacm-mysql, envVarKey: MYSQL_PASSWORD }
+      - { key: WAKACM_JWT_SECRET, generateValue: true }
+      - { key: WAKACM_UPLOAD_DIR, value: /data/uploads }
+      - { key: WAKACM_VOICE_URL, value: "http://wakacm-voice:5050" }
+      # Valeurs demandées par Render au déploiement ; elles ne figurent jamais dans le dépôt.
+      - { key: WAKACM_SUPERADMIN_EMAIL, sync: false }
+      - { key: WAKACM_SUPERADMIN_INITIAL_PASSWORD, sync: false }
+      - { key: WAKACM_CORS_ORIGINS, sync: false }
+      - { key: WAKACM_FRONTEND_URL, sync: false }
+      - { key: WAKACM_SMTP_HOST, sync: false }
+      - { key: WAKACM_SMTP_USERNAME, sync: false }
+      - { key: WAKACM_SMTP_PASSWORD, sync: false }
+      - { key: WAKACM_MAIL_FROM, sync: false }

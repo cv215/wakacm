@@ -1,0 +1,133 @@
+<div class="page">
+  <div class="layout" [class.choosing]="!store.routes().length && !nav.active()">
+    <div class="side">
+      @if (nav.active()) {
+        <app-guidance-panel />
+      } @else {
+        <form class="card" [class.compact]="store.routes().length && !editing()" (submit)="calculate($event)">
+          <div class="card-head">
+            <span class="tile"><app-icon name="route" /></span>
+            <div><h1>{{ 'planner.title' | t }}</h1><p>{{ 'planner.subtitle' | t }}</p></div>
+          </div>
+
+          <div class="ends">
+            <app-place-search #origin [label]="'planner.origin' | t" icon="origin" [placeholder]="'planner.originPlaceholder' | t" [(value)]="store.origin" [near]="store.destination()" (typed)="manualOrigin()" (picked)="originPicked($event)">
+              <button type="button" class="icon-btn bare" [disabled]="location.locating()" (click)="locate()" [attr.aria-label]="'planner.locate' | t" [title]="'planner.locate' | t"><app-icon name="locate" /></button>
+            </app-place-search>
+            @if (store.followsDevice()) {
+              @if (locationError(); as message) {
+                <div class="notice warn small-text located"><app-icon name="warning" [size]="18" /><span>{{ message }} <button type="button" class="retry" (click)="locate()">{{ 'nav.retryGps' | t }}</button></span></div>
+              } @else {
+                <p class="located muted small-text" role="status"><i [class.wait]="!location.position()"></i>{{ locationText() }}</p>
+              }
+            }
+            <button type="button" class="swap" (click)="swap()" [attr.aria-label]="'planner.swap' | t" [title]="'planner.swap' | t"><app-icon name="swap" [size]="17" /></button>
+            <app-place-search #destination [label]="'planner.whereTo' | t" icon="pin" [placeholder]="'planner.destinationPlaceholder' | t" [(value)]="store.destination" [near]="store.origin()" (typed)="destinationTyped()" (picked)="destinationPicked()" />
+          </div>
+          <button type="button" class="recap" (click)="editing.set(true)" [attr.aria-label]="'planner.change' | t">
+            <app-icon name="route" /><span class="grow"><span class="clip muted">{{ store.origin()?.name }}</span><strong class="clip">{{ store.destination()?.name }}</strong></span><span class="change">{{ 'common.edit' | t }}</span>
+          </button>
+
+          <fieldset class="modes">
+            <legend>{{ 'planner.mode' | t }}</legend>
+            @for (mode of modes; track mode) {
+              <button type="button" [attr.aria-pressed]="store.mode() === mode" (click)="store.mode.set(mode)"><app-icon [name]="modeIcons[mode]" />{{ mode | code: 'mode' }}</button>
+            }
+          </fieldset>
+          <button type="submit" class="btn block go" [disabled]="calculating()"><app-icon name="send" [size]="18" />{{ (calculating() ? 'planner.calculating' : 'planner.calculate') | t }}</button>
+          @if (!store.destination() && !problem()) { <p class="tap muted small-text">{{ 'planner.tapHint' | t }}</p> }
+          @if (problem(); as text) { <p class="notice warn problem" role="alert"><app-icon name="warning" [size]="18" />{{ text }}</p> }
+        </form>
+
+        @if (savedRoutes().length) {
+          <section class="card">
+            <h2>{{ 'offline.available' | t }}</h2>
+            <div class="routes mt">
+              @for (item of savedRoutes(); track $index) {
+                <button type="button" class="route" (click)="store.openSaved(item)">
+                  <span class="thumb"><app-icon [name]="modeIcons[item.routes[0].mode]" [size]="18" /></span>
+                  <span class="grow"><strong>{{ short(item.routes[0].destination.label) }}</strong><span class="muted small-text">{{ 'offline.from' | t: { name: short(item.routes[0].origin.label) } }} · {{ i18n.distance(item.routes[0].distanceM) }}</span></span>
+                  <span class="time num">{{ i18n.duration(item.routes[0].durationS) }}</span><app-icon name="chevron" [size]="17" />
+                </button>
+              }
+            </div>
+          </section>
+        }
+        @if (store.routes().length) {
+          <section class="card" aria-live="polite">
+            <div class="row between head"><h2>{{ 'planner.routes' | t }}</h2>@if (store.routes().length > 1) { <span class="badge">{{ 'planner.options' | t: { n: store.routes().length } }}</span> }</div>
+            @if (store.fromStorage()) { <p class="notice small-text"><app-icon name="offline" [size]="18" />{{ 'planner.savedRoute' | t }}</p> }
+            @if (store.avoided()) { <p class="notice small-text"><app-icon name="shield-alert" [size]="18" />{{ 'planner.avoided' | t: { n: store.avoided() } }}</p> }
+            @if (offline.ready().has(store.selectedId()!)) { <p class="saved small-text"><app-icon name="check" [size]="16" />{{ 'offline.routeReady' | t }}</p> }
+            @else if (offline.progress(); as percent) { <p class="saved muted small-text"><app-icon name="download" [size]="16" />{{ 'offline.saving' | t: { percent } }}</p> }
+            <p class="hint muted small-text">{{ 'planner.pathHint' | t }}</p>
+            <div class="routes">
+              @for (route of store.routes(); track route.id) {
+                <button type="button" class="route" [class.on]="route.id === store.selectedId()" [attr.aria-expanded]="pathOpen() && route.id === store.selectedId()" (click)="openRoute(route)">
+                  <span class="thumb"><app-icon [name]="route.recommended ? 'route' : 'layers'" [size]="18" /></span>
+                  <span class="grow">
+                    <strong>{{ (route.recommended ? 'planner.recommended' : 'planner.alternative') | t }}</strong>
+                    <span class="muted num">{{ i18n.distance(route.distanceM) }} · {{ 'planner.arrival' | t: { time: arrival(route) } }}</span>
+                    @if (route.id === store.selectedId()) {
+                      @if (mainLandmarks(route); as names) { <span class="muted small-text">{{ 'planner.via' | t: { names } }}</span> }
+                      <span class="traits">
+                        @for (trait of traits(route); track trait) { <span class="badge">{{ trait }}</span> }
+                        @if (route.alerts.length) { <span class="badge warn">{{ 'route.alerts' | t: { n: route.alerts.length } }}</span> }
+                      </span>
+                    }
+                  </span>
+                  <span class="time num">{{ i18n.duration(route.durationS) }}</span><app-icon class="chevron" name="chevron" [size]="17" />
+                </button>
+                @if (pathOpen() && route.id === store.selectedId()) {
+                  <app-route-path [route]="route" [stops]="stops()" [departure]="now()" [active]="focus()" (picked)="focus.set($event)" />
+                }
+              }
+            </div>
+            @if (store.mode() === 'BICYCLE') { <p class="notice warn small-text"><app-icon name="warning" [size]="18" />{{ 'planner.bikeNotice' | t }}</p> }
+            @if (store.mode() === 'MOTORCYCLE') { <p class="notice warn small-text"><app-icon name="warning" [size]="18" />{{ 'planner.motoNotice' | t }}</p> }
+            <button type="button" class="btn block start" (click)="start()"><app-icon name="send" [size]="18" />{{ 'planner.start' | t }}</button>
+            <div class="row center wrap">
+              <button type="button" class="link" (click)="showSteps.set(true)">{{ 'planner.steps' | t }}<app-icon name="arrow-right" [size]="17" /></button>
+              @if (features.enabled('FAVORITES')) { <button type="button" class="link" (click)="addFavorite()"><app-icon name="heart" [size]="17" />{{ 'favorites.add' | t }}</button> }
+            </div>
+          </section>
+        }
+      }
+    </div>
+
+    <section class="card map-card">
+      <header>
+        <span class="tile"><app-icon name="map" /></span><h2>{{ 'map.title' | t }}</h2>
+        <span class="muted row city"><app-icon name="pin" [size]="17" />{{ city() }}</span>
+      </header>
+      <div class="map-area">
+        <app-map [routes]="mapRoutes()" [selectedId]="mapSelected()" [origin]="originPoint()" [destination]="destinationPoint()" [alerts]="alerts()"
+                 [landmarks]="landmarks()" [user]="nav.user()" [center]="center()" [focus]="focus()" [pin]="picked()" [guidance]="nav.active()" [allow3d]="features.enabled('MAP_3D')" [publicPlaces]="publicPlaces()" (moved)="moved($event)" (mapClick)="pickPoint($event)" />
+        @if (picked(); as place) {
+          <div class="picked" role="dialog" [attr.aria-label]="place.name">
+            <p class="row"><app-icon name="pin" [size]="18" /><strong class="clip grow">{{ place.name }}</strong><button type="button" class="icon-btn bare" (click)="picked.set(null)" [attr.aria-label]="'common.close' | t"><app-icon name="close" [size]="18" /></button></p>
+            <div class="row"><button type="button" class="btn small" (click)="usePoint('destination')">{{ 'planner.goHere' | t }}</button><button type="button" class="btn ghost small" (click)="usePoint('origin')">{{ 'planner.startHere' | t }}</button></div>
+          </div>
+        }
+        <span class="status" [class.idle]="network.online() && !nav.active()"><i [class.wait]="!network.online() || (nav.active() && !nav.progress())"></i>
+          {{ (!network.online() ? 'map.offline' : nav.state() === 'waiting' ? 'map.waitingGps' : nav.active() ? 'map.gpsActive' : 'map.interactive') | t }}</span>
+        @if (mapRoutes().length) {
+          <span class="legend"><i class="solid"></i>{{ (nav.active() ? 'map.toFollow' : 'map.selected') | t }}@if (mapRoutes().length > 1) { <i class="dash"></i>{{ 'map.alternative' | t }} }</span>
+        }
+      </div>
+    </section>
+  </div>
+  <p class="foot muted"><span class="row"><app-icon name="help" [size]="17" />{{ 'planner.noTraffic' | t }}</span></p>
+</div>
+
+@if (showSteps() && store.selected(); as route) {
+  <app-modal [heading]="'planner.stepsTitle' | t" [width]="540" (closed)="showSteps.set(false)">
+    <p class="muted">{{ short(route.origin.label) }} → {{ short(route.destination.label) }}</p>
+    <p class="summary row"><app-icon [name]="modeIcons[route.mode]" [size]="18" />{{ route.mode | code: 'mode' }} · {{ i18n.duration(route.durationS) }} · {{ i18n.distance(route.distanceM) }}</p>
+    <ol class="steps">
+      @for (step of route.steps; track $index) {
+        <li><span class="n num">{{ $index + 1 }}</span><app-icon [name]="stepIcon(step.kind)" [size]="18" /><span class="grow">{{ step.instruction }}</span>@if (step.distanceM) { <span class="muted num">{{ i18n.distance(step.distanceM) }}</span> }</li>
+      }
+    </ol>
+  </app-modal>
+}

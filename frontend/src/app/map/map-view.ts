@@ -1,0 +1,371 @@
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import * as maplibregl from 'maplibre-gl';
+import { I18n, TranslatePipe } from '../core/i18n/i18n.service';
+import { AlertInfo, Endpoint, LatLon, Place, RouteInfo, RouteLandmark } from '../core/models';
+import { shortName } from '../core/place-names';
+import { ThemeService } from '../core/theme.service';
+import { Icon, MODE_ICONS, iconElement } from '../shared/icon';
+import { CAMEROON, Coord, decodeShape, toCoord } from './geo';
+import { refineStyle } from './map-style';
+import { PROTOCOL, STYLE_URL, TILE_HOST, fetchResource, mapProtocol } from './offline-tiles';
+
+maplibregl.addProtocol(PROTOCOL, mapProtocol);
+
+export interface MapPoint extends LatLon { name?: string }
+export interface UserPosition extends LatLon { heading: number }
+
+/** Couleur des grands lieux selon leur famille, en thème clair puis sombre. */
+const PLACE_COLORS: Record<string, [string, string]> = {
+  CROSSROADS: ['#1c6b35', '#8fd6a3'], HOSPITAL: ['#c0293f', '#f0909d'], PHARMACY: ['#c0293f', '#f0909d'], FUEL: ['#b0590a', '#f0b27a'],
+  MARKET: ['#8a3fa0', '#d3a3e2'], TRANSPORT: ['#1f5fa8', '#93bdeb'], ADMINISTRATION: ['#46566b', '#b4c2d4'],
+};
+const OTHER_PLACE: [string, string] = ['#55605a', '#b5c0b8'];
+/** Au-delà de ce zoom, le fond de carte écrit lui-même les commerces et services ; les carrefours, jamais. */
+const TILE_NAMES_ZOOM = 16;
+
+const SEVERE = new Set(['ACCIDENT', 'ROAD_BLOCKED', 'ROAD_IMPASSABLE']);
+
+@Component({
+  selector: 'app-map',
+  imports: [Icon, TranslatePipe],
+  template: `
+    <div #container class="map" role="application" [attr.aria-label]="'map.title' | t"></div>
+    @if (failed()) {
+      <p class="unavailable notice warn"><app-icon name="offline" />{{ 'map.unavailable' | t }}</p>
+    }
+    <div class="controls">
+      @if (allow3d()) {
+        <button type="button" class="ctl single" [class.on]="view3d()" [attr.aria-pressed]="view3d()" (click)="toggle3d()"
+                [attr.aria-label]="'map.view3d' | t" [title]="'map.view3d' | t">3D</button>
+      }
+      <div class="pair">
+        <button type="button" class="ctl" (click)="map?.zoomIn()" [attr.aria-label]="'map.zoomIn' | t"><app-icon name="plus" [size]="18" /></button>
+        <button type="button" class="ctl" (click)="map?.zoomOut()" [attr.aria-label]="'map.zoomOut' | t"><app-icon name="minus" [size]="18" /></button>
+      </div>
+      @if (user() && !following()) {
+        <button type="button" class="ctl single on" (click)="following.set(true)" [attr.aria-label]="'map.recenter' | t"><app-icon name="locate" [size]="18" /></button>
+      } @else if (!user()) {
+        <button type="button" class="ctl single" (click)="frame()" [attr.aria-label]="'map.fit' | t"><app-icon name="expand" [size]="18" /></button>
+      }
+    </div>`,
+  styles: `
+    :host { display: block; position: relative; min-height: 260px; background: var(--input); }
+    .map { position: absolute; inset: 0; }
+    .controls { position: absolute; right: 16px; bottom: 40px; display: grid; gap: 8px; }
+    .pair { display: grid; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .ctl { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: var(--card); color: var(--text); cursor: pointer; font-weight: 750; font-size: 14px; }
+    .ctl + .ctl { border-top: 1px solid var(--border); }
+    .ctl:hover { background: var(--primary-soft); }
+    .single { border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+    .single.on { background: var(--primary); color: var(--on-primary); }
+    .unavailable { position: absolute; left: 16px; right: 76px; top: 64px; }
+    /* Au doigt, on zoome en pinçant : la place revient à la carte. */
+    @media (max-width: 640px) and (pointer: coarse) { .pair { display: none; } .controls { right: 12px; bottom: 34px; } }`,
+})
+export class MapView {
+  readonly routes = input<RouteInfo[]>([]);
+  readonly selectedId = input<number | null>(null);
+  readonly origin = input<Endpoint | null>(null);
+  readonly destination = input<Endpoint | null>(null);
+  readonly alerts = input<AlertInfo[]>([]);
+  readonly landmarks = input<RouteLandmark[]>([]);
+  readonly places = input<Place[]>([]);
+  readonly user = input<UserPosition | null>(null);
+  readonly center = input<LatLon | null>(null);
+  /** Zoom quand un seul point est affiché. */
+  readonly pointZoom = input(14.5);
+  /** Lieu à montrer de près ; null rend la vue d'ensemble. */
+  readonly focus = input<(LatLon & { name: string }) | null>(null);
+  /** Point touché, marqué sans déplacer la carte. */
+  readonly pin = input<LatLon | null>(null);
+  readonly allow3d = input(false);
+  readonly guidance = input(false);
+  /** Grands lieux publics écrits sur la carte, du plus important au moins important. */
+  readonly publicPlaces = input<Place[]>([]);
+  /** Point touché, avec le nom du lieu s'il y en a un sous le doigt. */
+  readonly mapClick = output<MapPoint>();
+  readonly placeClick = output<Place>();
+  readonly moved = output<maplibregl.LngLatBounds>();
+
+  protected map?: maplibregl.Map;
+  protected readonly failed = signal(false);
+  protected readonly view3d = signal(false);
+  protected readonly following = signal(true);
+
+  private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
+  private readonly i18n = inject(I18n);
+  private readonly theme = inject(ThemeService).theme;
+  private readonly ready = signal(0);
+  private readonly lines = computed(() => this.routes().map((route) => ({ route, coords: decodeShape(route.shape) })));
+  private markers: maplibregl.Marker[] = [];
+  private focused = false;
+  private userMarker?: maplibregl.Marker;
+  /** Thème et langue du fond affiché. */
+  private loadedStyle?: string;
+  private readonly resizer = new ResizeObserver(() => this.map?.resize());
+
+  constructor() {
+    afterNextRender(() => this.create());
+    inject(DestroyRef).onDestroy(() => {
+      this.resizer.disconnect();
+      this.map?.remove();
+    });
+
+    effect(() => {
+      const [theme, lang] = [this.theme(), this.i18n.lang()];
+      if (this.map && this.loadedStyle !== theme + lang) untracked(() => void this.applyStyle());
+    });
+    effect(() => {
+      if (!this.ready()) return;
+      this.drawRoutes();
+      this.drawMarkers();
+    });
+    effect(() => {
+      if (this.ready()) this.drawPublicPlaces();
+    });
+    effect(() => {
+      this.routes();
+      this.places();
+      this.center();
+      if (this.ready()) untracked(() => !this.user() && this.frame());
+    });
+    effect(() => {
+      const focus = this.focus();
+      if (!this.ready()) return;
+      untracked(() => {
+        if (focus) this.map!.easeTo({ center: toCoord(focus), zoom: Math.max(this.map!.getZoom(), 15), duration: 800 });
+        else if (this.focused && !this.user()) this.frame();
+        this.focused = !!focus;
+      });
+    });
+    effect(() => {
+      const user = this.user();
+      if (!this.ready()) return;
+      this.drawUser(user);
+      if (user && this.following()) this.follow(user);
+    });
+  }
+
+  toggle3d(): void {
+    this.view3d.update((on) => !on);
+    this.setBuildings();
+    this.map?.easeTo({ pitch: this.view3d() ? 55 : 0 });
+  }
+
+  /** Cadre la carte sur l'itinéraire, les lieux trouvés, ou le point central demandé. */
+  frame(): void {
+    const points: Coord[] = [...this.lines().flatMap((line) => line.coords), ...this.places().map(toCoord)];
+    for (const end of [this.origin(), this.destination()]) if (end) points.push(toCoord(end.point));
+    const center = this.center();
+    if (points.length > 1) {
+      const bounds = points.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(points[0], points[0]));
+      this.map?.fitBounds(bounds, { padding: { top: 76, bottom: 64, left: 56, right: 90 }, maxZoom: 16, duration: 600 });
+    } else if (points.length === 1 || center) {
+      this.map?.easeTo({ center: points[0] ?? toCoord(center!), zoom: this.pointZoom() });
+    }
+  }
+
+  private create(): void {
+    const { west, south, east, north } = CAMEROON;
+    const start = this.center();
+    try {
+      this.map = new maplibregl.Map({
+        container: this.container().nativeElement,
+        style: { version: 8, sources: {}, layers: [] },
+        center: start ? toCoord(start) : [11.5167, 3.8667],
+        zoom: 11.5,
+        maxBounds: [[west - 3, south - 2], [east + 3, north + 2]],
+        // La licence des données (ODbL) impose un crédit : il est affiché dans les mentions légales (legal.page.ts).
+        attributionControl: false,
+        transformRequest: (url) => ({ url: url.startsWith(TILE_HOST) ? url.replace(TILE_HOST, `${PROTOCOL}://`) : url }),
+      });
+    } catch (error) {
+      console.error('WebGL indisponible', error);
+      this.failed.set(true);
+      return;
+    }
+    const map = this.map;
+    this.resizer.observe(this.container().nativeElement);
+    // Quelques lieux n'ont pas de pictogramme dans la planche du fournisseur : seul leur nom s'affiche.
+    map.on('styleimagemissing', ({ id }) => map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) }));
+    map.on('click', (event) => this.click(event));
+    map.on('moveend', () => this.moved.emit(map.getBounds()));
+    map.on('dragstart', () => this.following.set(false));
+    void this.applyStyle();
+  }
+
+  private async applyStyle(): Promise<void> {
+    const [theme, lang] = [this.theme(), this.i18n.lang()];
+    this.loadedStyle = theme + lang;
+    let style: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': theme === 'dark' ? '#151d19' : '#f5f4ef' } }] };
+    try {
+      style = refineStyle(JSON.parse(new TextDecoder().decode(await fetchResource(STYLE_URL))) as maplibregl.StyleSpecification, theme, lang);
+      this.failed.set(false);
+    } catch {
+      this.failed.set(true);
+    }
+    if (this.loadedStyle !== theme + lang || !this.map) return;
+    this.map.once('styledata', () => {
+      this.setBuildings();
+      this.ready.update((n) => n + 1);
+    });
+    this.map.setStyle(style, { diff: false });
+  }
+
+  private drawRoutes(): void {
+    const map = this.map!;
+    const css = getComputedStyle(document.documentElement);
+    this.theme();
+    const features = this.lines().map(({ route, coords }) => ({
+      type: 'Feature' as const, properties: { id: route.id, selected: route.id === this.selectedId() },
+      geometry: { type: 'LineString' as const, coordinates: coords },
+    }));
+    const data = { type: 'FeatureCollection' as const, features };
+    const source = map.getSource('routes') as maplibregl.GeoJSONSource | undefined;
+    if (source) {
+      source.setData(data);
+      return;
+    }
+    map.addSource('routes', { type: 'geojson', data });
+    // Le tracé passe sous les numéros de route et les quartiers ; son liseré le détache de toutes les voies.
+    const color = (name: string) => css.getPropertyValue(name).trim();
+    const width = (low: number, high: number) => ['interpolate', ['linear'], ['zoom'], 10, low, 17, high] as maplibregl.ExpressionSpecification;
+    const below = map.getLayer('highway-shield-non-us') ? 'highway-shield-non-us' : undefined;
+    const line = (id: string, selected: boolean, lineColor: string, lineWidth: maplibregl.ExpressionSpecification) => map.addLayer({
+      id, type: 'line', source: 'routes', filter: selected ? ['get', 'selected'] : ['!', ['get', 'selected']],
+      layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': lineColor, 'line-width': lineWidth },
+    }, below);
+    line('route-alt-casing', false, color('--map-casing'), width(5, 11));
+    line('route-alt', false, color('--map-alt'), width(3, 7));
+    line('route-casing', true, color('--map-casing'), width(8, 16));
+    line('route-main', true, color('--map-route'), width(5, 11));
+  }
+
+  private drawPublicPlaces(): void {
+    const map = this.map!;
+    const dark = this.theme() === 'dark' ? 1 : 0;
+    const features = this.publicPlaces().map((place, rank) => ({
+      type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: toCoord(place) },
+      properties: { name: place.name, type: place.type, rank, color: (PLACE_COLORS[place.type] ?? OTHER_PLACE)[dark] },
+    }));
+    const data = { type: 'FeatureCollection' as const, features };
+    const source = map.getSource('public-places') as maplibregl.GeoJSONSource | undefined;
+    if (source) {
+      source.setData(data);
+      return;
+    }
+    map.addSource('public-places', { type: 'geojson', data });
+    const layer = (id: string, filter: maplibregl.FilterSpecification, maxzoom: number) => map.addLayer({
+      id, type: 'symbol', source: 'public-places', filter, maxzoom,
+      layout: {
+        'text-field': ['concat', '●\n', ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 11.5, 'text-max-width': 9,
+        'text-line-height': 1.1, 'symbol-sort-key': ['get', 'rank'], 'text-padding': 6,
+      },
+      paint: { 'text-color': ['get', 'color'], 'text-halo-color': dark ? '#151d19' : '#ffffff', 'text-halo-width': 1.5 },
+    });
+    layer('public-crossroads', ['==', ['get', 'type'], 'CROSSROADS'], 24);
+    layer('public-others', ['!=', ['get', 'type'], 'CROSSROADS'], TILE_NAMES_ZOOM);
+  }
+
+  private click({ point, lngLat, originalEvent }: maplibregl.MapMouseEvent): void {
+    if ((originalEvent.target as Element).closest?.('.maplibregl-marker')) return;
+    const map = this.map!;
+    const layers = map.getStyle().layers.filter(({ id }) => /^(public-|poi)/.test(id)).map(({ id }) => id);
+    const reach = 14; // Un doigt couvre bien plus qu'un pixel.
+    const found = map.queryRenderedFeatures([[point.x - reach, point.y - reach], [point.x + reach, point.y + reach]], { layers })
+      .find(({ geometry, properties }) => geometry.type === 'Point' && properties['name']);
+    const [lon, lat] = found ? (found.geometry as GeoJSON.Point).coordinates : [lngLat.lng, lngLat.lat];
+    this.mapClick.emit({ lat, lon, name: found?.properties['name'] as string | undefined });
+  }
+
+  private drawMarkers(): void {
+    this.i18n.lang();
+    this.markers.forEach((marker) => marker.remove());
+    this.markers = [];
+    const origin = this.origin();
+    const destination = this.destination();
+    if (origin && !this.guidance()) this.add(labelled('wk-origin', shortName(origin.label)), toCoord(origin.point));
+    if (destination) this.add(labelled('wk-dest', shortName(destination.label)), toCoord(destination.point), 'bottom');
+    const selected = this.lines().find((line) => line.route.id === this.selectedId());
+    if (selected && !this.guidance()) {
+      const badge = element('div', 'wk-time');
+      badge.append(iconElement(MODE_ICONS[selected.route.mode], 16), this.i18n.duration(selected.route.durationS));
+      this.add(badge, selected.coords[Math.floor(selected.coords.length * 0.55)], 'left');
+    }
+    const focus = this.focus();
+    if (focus && focus.name !== shortName(destination?.label ?? '') && focus.name !== shortName(origin?.label ?? '')) this.add(labelled('wk-stop', focus.name), toCoord(focus));
+    const pin = this.pin();
+    if (pin) this.add(element('div', 'wk-stop'), toCoord(pin));
+    for (const landmark of this.landmarks()) this.popup(element('div', 'wk-landmark'), landmark.name, toCoord(landmark));
+    for (const alert of this.alerts()) {
+      const node = element('button', `wk-alert${SEVERE.has(alert.type) ? ' severe' : ''}`);
+      const text = this.i18n.code('reportType', alert.type);
+      node.append(iconElement('warning', 17));
+      node.setAttribute('aria-label', text);
+      this.popup(node, `${text} · ${this.i18n.t('alert.verified')} ${this.i18n.dateTime(alert.validatedAt)}`, toCoord(alert));
+    }
+    for (const place of this.places()) {
+      const node = element('button', 'wk-place');
+      node.setAttribute('aria-label', place.name);
+      node.addEventListener('click', (event) => {
+        event.stopPropagation();
+        this.placeClick.emit(place);
+      });
+      this.add(node, toCoord(place));
+    }
+  }
+
+  private drawUser(user: UserPosition | null): void {
+    if (!user) {
+      this.userMarker?.remove();
+      this.userMarker = undefined;
+      return;
+    }
+    if (!this.userMarker) {
+      const node = element('div', 'wk-user');
+      node.innerHTML = '<svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><path d="M21 4 34 36l-13-7-13 7z" fill="#1c6b35" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
+      this.userMarker = new maplibregl.Marker({ element: node, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(toCoord(user)).addTo(this.map!);
+    }
+    this.userMarker.setLngLat(toCoord(user)).setRotation(user.heading);
+  }
+
+  private follow(user: UserPosition): void {
+    const height = this.container().nativeElement.clientHeight;
+    this.map!.easeTo({ center: toCoord(user), bearing: user.heading, zoom: Math.max(this.map!.getZoom(), 16.5), pitch: this.view3d() ? 55 : 0, offset: [0, height * 0.18], duration: 900, easing: (t) => t });
+  }
+
+  private setBuildings(): void {
+    const map = this.map;
+    if (!map?.getSource('openmaptiles')) return;
+    if (!this.view3d()) {
+      if (map.getLayer('buildings-3d')) map.removeLayer('buildings-3d');
+    } else if (!map.getLayer('buildings-3d')) {
+      map.addLayer({ id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, paint: { 'fill-extrusion-color': this.theme() === 'dark' ? '#2c3832' : '#dcdad1', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 5], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.8 } }, map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id);
+    }
+  }
+
+  private add(node: HTMLElement, at: Coord, anchor: maplibregl.PositionAnchor = 'center'): maplibregl.Marker {
+    const marker = new maplibregl.Marker({ element: node, anchor }).setLngLat(at).addTo(this.map!);
+    this.markers.push(marker);
+    return marker;
+  }
+
+  private popup(node: HTMLElement, text: string, at: Coord): void {
+    this.add(node, at).setPopup(new maplibregl.Popup({ offset: 16 }).setText(text));
+  }
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (node instanceof HTMLButtonElement) node.type = 'button';
+  return node;
+}
+
+function labelled(shape: string, text: string): HTMLElement {
+  const wrapper = document.createElement('div');
+  const label = element('span', 'wk-label');
+  label.textContent = text;
+  wrapper.append(element('div', shape), label);
+  return wrapper;
+}
