@@ -24,7 +24,8 @@ public record WakacmProperties(
         }
     }
 
-    public record Superadmin(String email, String initialPassword) {
+    /** @param reset {@code true} : au démarrage, remet le compte au mot de passe initial (secours, à retirer ensuite) */
+    public record Superadmin(String email, String initialPassword, boolean reset) {
         @Override
         public String toString() {
             return "Superadmin[initialPassword=***]";

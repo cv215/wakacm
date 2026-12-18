@@ -80,6 +80,7 @@ wakacm:
   superadmin:
     email: ${WAKACM_SUPERADMIN_EMAIL:}
     initial-password: ${WAKACM_SUPERADMIN_INITIAL_PASSWORD:}
+    reset: ${WAKACM_SUPERADMIN_RESET:false}
   routing:
     valhalla-url: ${WAKACM_VALHALLA_URL:https://valhalla1.openstreetmap.de}
   geocoding:

@@ -21,6 +21,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -78,7 +79,7 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource(WakacmProperties properties) {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(properties.corsOrigins());
+        config.setAllowedOriginPatterns(origins(properties.corsOrigins()));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept-Language"));
         config.setAllowCredentials(true);
@@ -86,6 +87,22 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
         return source;
+    }
+
+    /**
+     * Nettoie la liste saisie chez l'hébergeur : espaces, guillemets et « / » final sont retirés, car une seule
+     * différence avec l'adresse du site suffit à refuser toutes les requêtes du navigateur (connexion comprise).
+     * Les motifs comme {@code https://*.vercel.app} sont acceptés.
+     */
+    static List<String> origins(List<String> raw) {
+        List<String> clean = (raw == null ? List.<String>of() : raw).stream()
+                .map(o -> o == null ? "" : o.trim().replace("\"", "").replace("'", ""))
+                .map(o -> o.endsWith("/") ? o.substring(0, o.length() - 1) : o)
+                .filter(o -> !o.isEmpty())
+                .distinct()
+                .toList();
+        LoggerFactory.getLogger(SecurityConfig.class).info("Origines autorisées (CORS) : {}", clean);
+        return clean;
     }
 
     private void write(HttpServletResponse response, int status, String code) throws IOException {

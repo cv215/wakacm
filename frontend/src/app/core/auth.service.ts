@@ -30,14 +30,17 @@ export class AuthService {
     // Anciennes données enregistrées sans compte associé.
     for (const key of ['user', 'routes', 'pendingFinish']) storage.remove(key);
     const cached = account.id ? storage.get<Profile>(account.key('user')) : null;
+    // L'appli s'affiche tout de suite avec le dernier profil et les derniers réglages connus : on n'attend pas le
+    // serveur, qui peut mettre longtemps à se réveiller sur un hébergement gratuit. La vérification suit en fond.
     if (cached) {
-      try {
-        if (!(await this.refresh())) this.clear();
-      } catch {
-        this.user.set(cached);
-      }
+      this.user.set(cached);
+      this.refresh()
+        .then((valid) => {
+          if (!valid) this.clear();
+        })
+        .catch(() => undefined); // Hors connexion : le profil connu reste utilisable.
     }
-    await this.features.load();
+    void this.features.load();
   }
 
   async login(email: string, password: string): Promise<void> {

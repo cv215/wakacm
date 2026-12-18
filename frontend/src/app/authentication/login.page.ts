@@ -16,6 +16,7 @@ import { AuthSplit } from './auth-split';
       <form (ngSubmit)="submit()">
         @if (incomplete()) { <p class="notice bad" role="alert"><app-icon name="alert" />{{ 'form.required' | t }}</p> }
         <app-attempt-notice #notice />
+        @if (waking()) { <p class="notice" role="status"><app-icon name="clock" />{{ 'auth.waking' | t }}</p> }
         <label class="field"><span>{{ 'auth.email' | t }}</span><input type="email" name="email" [(ngModel)]="email" (ngModelChange)="notice.clear()" autocomplete="username" placeholder="vous@exemple.cm" required></label>
         <div class="field">
           <label for="password">{{ 'auth.password' | t }}</label>
@@ -38,6 +39,8 @@ export class LoginPage {
   protected readonly shown = signal(false);
   protected readonly busy = signal(false);
   protected readonly incomplete = signal(false);
+  /** Réponse lente : le serveur se réveille (hébergement gratuit mis en veille). */
+  protected readonly waking = signal(false);
 
   async submit(): Promise<void> {
     const notice = this.notice();
@@ -46,6 +49,7 @@ export class LoginPage {
     this.incomplete.set(!this.email || !this.password);
     if (this.incomplete()) return;
     this.busy.set(true);
+    const slow = setTimeout(() => this.waking.set(true), 4000);
     try {
       await this.auth.login(this.email.trim(), this.password);
       // Seules les adresses internes sont acceptées : pas de redirection vers un autre site.
@@ -54,6 +58,8 @@ export class LoginPage {
     } catch (error) {
       notice.show(error);
     } finally {
+      clearTimeout(slow);
+      this.waking.set(false);
       this.busy.set(false);
     }
   }
