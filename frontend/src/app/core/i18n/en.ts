@@ -126,7 +126,7 @@ export const en: Dictionary = {
   'auth.resetTitle': 'New password',
   'auth.showPassword': 'Show password',
   'auth.space': 'Your WAKACM space',
-  'auth.waking': 'The server is starting up; this can take up to a minute. Please wait…',
+  'auth.waking': 'The server is waking up; this can take up to 2 minutes. You will be logged in automatically, please wait…',
   'businesses.address': 'Address',
   'businesses.empty': 'The first listings are being prepared. Meanwhile, the “Nearby” page finds places known to OpenStreetMap.',
   'businesses.emptyTitle': 'No place in this category',

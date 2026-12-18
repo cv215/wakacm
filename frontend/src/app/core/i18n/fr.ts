@@ -125,7 +125,7 @@ export const fr = {
   'auth.resetTitle': 'Nouveau mot de passe',
   'auth.showPassword': 'Afficher le mot de passe',
   'auth.space': 'Votre espace WAKACM',
-  'auth.waking': "Le serveur démarre, cela peut prendre jusqu'à une minute. Merci de patienter…",
+  'auth.waking': "Le serveur se réveille, cela peut prendre jusqu'à 2 minutes. La connexion se fera toute seule, merci de patienter…",
   'businesses.address': 'Adresse',
   'businesses.empty': 'Les premières fiches sont en préparation. En attendant, la page « À proximité » trouve les lieux connus d’OpenStreetMap.',
   'businesses.emptyTitle': 'Aucun établissement dans cette catégorie',

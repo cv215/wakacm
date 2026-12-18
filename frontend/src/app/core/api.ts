@@ -30,6 +30,12 @@ export class ApiError extends Error {
   }
 }
 
+/** Réponses du relais pendant que le serveur se réveille (hébergement gratuit mis en veille). */
+const WAKING = [502, 503, 504];
+/** Demandes sans effet si elles sont rejouées : on peut les retenter pendant le réveil du serveur. */
+const RETRY_WHILE_WAKING = ['/auth/login', '/auth/refresh', '/features'];
+const WAKE_LIMIT_MS = 150_000;
+
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
@@ -71,10 +77,15 @@ export class Api {
     for (const [key, value] of Object.entries(query)) {
       if (value !== null && value !== undefined && value !== '') params = params.set(key, value);
     }
-    try {
-      return await firstValueFrom(this.http.request<T>(method, this.base + path, { body, params }));
-    } catch (error) {
-      throw ApiError.from(error);
+    const until = Date.now() + WAKE_LIMIT_MS;
+    for (let wait = 2000; ; wait = Math.min(wait * 1.5, 8000)) {
+      try {
+        return await firstValueFrom(this.http.request<T>(method, this.base + path, { body, params }));
+      } catch (error) {
+        const waking = error instanceof HttpErrorResponse && WAKING.includes(error.status) && navigator.onLine;
+        if (!waking || !RETRY_WHILE_WAKING.includes(path) || Date.now() + wait > until) throw ApiError.from(error);
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
     }
   }
 }
