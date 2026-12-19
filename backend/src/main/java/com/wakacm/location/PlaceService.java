@@ -12,6 +12,7 @@ import com.wakacm.geography.CityRepository;
 import com.wakacm.geography.Neighborhood;
 import com.wakacm.geography.NeighborhoodRepository;
 import com.wakacm.landmark.AddressKey;
+import com.wakacm.landmark.AddressMatch;
 import com.wakacm.landmark.ContributionStatus;
 import com.wakacm.landmark.Landmark;
 import com.wakacm.landmark.LandmarkRepository;
@@ -97,30 +98,56 @@ public class PlaceService {
         return new SearchResult(found.stream().limit(LIMIT).toList(), partial);
     }
 
-    /** Adresse tapée en entier ou en partie : « laverie sawa ngousso yaoundé ». L'adresse exacte passe en premier. */
+    /**
+     * Adresse tapée en entier ou en partie : « laverie sawa ngousso yaoundé ». Les lieux qui partagent au moins un mot
+     * sont relus, puis classés par {@link AddressMatch} : l'adresse exacte d'abord, puis celle qui reprend le plus de
+     * mots. Un mot en trop, une lettre de travers ou un quartier voisin n'empêchent plus de la retrouver.
+     */
     private Stream<Landmark> byAddress(String text, List<Landmark> named) {
-        Set<String> words = AddressKey.words(text).stream().limit(12).collect(Collectors.toSet());
-        Specification<Landmark> all = (landmark, query, sql) -> {
-            Predicate[] each = words.stream().map(word -> sql.or(sql.like(landmark.get("addressKey"), "%" + word + "%"),
-                    sql.like(landmark.get("sector"), "%" + word + "%"))).toArray(Predicate[]::new);
-            return sql.and(sql.equal(landmark.get("status"), ContributionStatus.APPROVED), sql.and(each));
+        List<String> typed = AddressMatch.typed(text);
+        List<String> searchable = typed.stream().filter(w -> w.length() >= 3 && w.matches("[\\p{L}\\p{N}]+"))
+                .limit(12).toList();
+        Specification<Landmark> any = (landmark, query, sql) -> {
+            Predicate[] each = searchable.stream()
+                    // Pour un mot long, ses quatre premières lettres suffisent : « tallla » retrouve « talla ».
+                    .map(word -> "%" + (word.length() >= 5 ? word.substring(0, 4) : word) + "%")
+                    .map(like -> sql.or(sql.like(landmark.get("addressKey"), like), sql.like(landmark.get("sector"), like)))
+                    .toArray(Predicate[]::new);
+            return sql.and(sql.equal(landmark.get("status"), ContributionStatus.APPROVED), sql.or(each));
         };
-        boolean comparable = words.stream().allMatch(word -> word.matches("[\\p{L}\\p{N}]+"));
-        List<Landmark> matching = comparable ? landmarks.findAll(all, PageRequest.of(0, 50)).getContent() : List.of();
-        return Stream.concat(matching.stream(), named.stream()).distinct()
-                .sorted(Comparator.comparing((Landmark l) -> !words.equals(addressWords(l)))
-                        .thenComparing(l -> !named.contains(l)))
-                .limit(5);
+        List<Landmark> candidates = searchable.isEmpty() ? List.of()
+                : landmarks.findAll(any, PageRequest.of(0, 200)).getContent();
+        Set<String> exact = new HashSet<>(typed);
+        record Scored(Landmark landmark, int score, boolean exact) {}
+        return Stream.concat(named.stream(), candidates.stream()).distinct()
+                .map(l -> {
+                    Set<String> all = addressWords(l);
+                    int score = AddressMatch.score(typed, nameWords(l), all);
+                    return new Scored(l, named.contains(l) ? Math.max(score, typed.size()) : score, exact.equals(all));
+                })
+                .filter(s -> s.score() >= 0)
+                .sorted(Comparator.comparing((Scored s) -> !s.exact()).thenComparing(s -> -s.score()))
+                .limit(5)
+                .map(Scored::landmark);
+    }
+
+    private static Set<String> nameWords(Landmark l) {
+        Set<String> words = new HashSet<>(AddressKey.words(l.getName()));
+        l.getLocalNames().forEach(n -> words.addAll(AddressKey.words(n)));
+        return words;
     }
 
     private static Set<String> addressWords(Landmark l) {
-        Set<String> words = new HashSet<>();
+        Set<String> words = new HashSet<>(AddressMatch.typed(l.getName()));
         if (l.getAddressKey() != null) {
-            words.addAll(AddressKey.words(l.getAddressKey()));
+            words.addAll(AddressMatch.typed(l.getAddressKey()));
         }
-        if (l.getSector() != null) {
-            words.addAll(AddressKey.words(l.getSector()));
+        for (String part : new String[] {l.getSector(), l.getNeighborhood(), l.getCity()}) {
+            if (part != null) {
+                words.addAll(AddressMatch.typed(part));
+            }
         }
+        l.getLocalNames().forEach(n -> words.addAll(AddressMatch.typed(n)));
         return words;
     }
 
