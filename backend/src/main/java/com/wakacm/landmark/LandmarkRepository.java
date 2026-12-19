@@ -24,17 +24,17 @@ public interface LandmarkRepository extends JpaRepository<Landmark, Long>, JpaSp
 
     List<Landmark> findByCreatedByAndPhotoFileIsNotNull(Long userId);
 
-    /** La collation utf8mb4_0900_ai_ci ignore les accents et la casse. */
+    /** wk_plain (minuscules, sans accents) : « ebanda » retrouve « Ébanda ». */
     @Query("""
             select distinct l from Landmark l left join l.localNames n
             where l.status = com.wakacm.landmark.ContributionStatus.APPROVED
-              and (l.name like concat('%', :text, '%') escape '!' or n like concat('%', :text, '%') escape '!')""")
+              and (wk_plain(l.name) like concat('%', wk_plain(:text), '%') escape '!' or wk_plain(n) like concat('%', wk_plain(:text), '%') escape '!')""")
     List<Landmark> search(String text, Pageable pageable);
 
     @Query(nativeQuery = true, value = """
             SELECT l.* FROM landmarks l
             WHERE l.status = 'APPROVED'
-              AND MBRContains(ST_SRID(LineString(Point(:west, :south), Point(:east, :north)), 4326), l.location)
+              AND l.location && ST_MakeEnvelope(:west, :south, :east, :north, 4326)
             LIMIT 500""")
     List<Landmark> findApprovedInBox(double south, double west, double north, double east);
 
@@ -45,7 +45,7 @@ public interface LandmarkRepository extends JpaRepository<Landmark, Long>, JpaSp
     @Query(nativeQuery = true, value = """
             SELECT l.* FROM landmarks l
             WHERE l.status IN ('PENDING', 'APPROVED')
-              AND MBRContains(ST_SRID(LineString(Point(:west, :south), Point(:east, :north)), 4326), l.location)
+              AND l.location && ST_MakeEnvelope(:west, :south, :east, :north, 4326)
             FOR UPDATE""")
     List<Landmark> findActiveInBox(double south, double west, double north, double east);
 }

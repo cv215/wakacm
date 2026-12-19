@@ -1,11 +1,11 @@
 # WAKACM
 
 Navigation GPS à pied, à moto et en voiture au Cameroun.
-Angular 21, Spring Boot 3.5 (Java 17), MySQL 8. Monolithe modulaire.
+Angular 21, Spring Boot 3.5 (Java 17), PostgreSQL 16 avec PostGIS. Monolithe modulaire.
 
 ## Démarrer en local
 
-Prérequis : Java 17, Maven 3.9, Node.js 22, et Docker Desktop **ou** MySQL 8.
+Prérequis : Java 17, Maven 3.9, Node.js 22, et Docker Desktop **ou** PostgreSQL 14+ avec l'extension PostGIS.
 
 **1. Créer le fichier `.env`** (demande le mot de passe initial du Super Administrateur et génère les autres secrets) :
 
@@ -15,13 +15,15 @@ powershell -ExecutionPolicy Bypass -File scripts\init-env.ps1
 
 Sur macOS ou Linux : `bash scripts/init-env.sh`
 
-**2. Lancer MySQL, la messagerie de test et la voix du guidage :**
+**2. Lancer PostgreSQL, la messagerie de test et la voix du guidage :**
 
 ```
-docker compose up -d mysql mail voice
+docker compose up -d postgres mail voice
 ```
 
-Sans Docker : adaptez puis exécutez `scripts/create-local-database.sql` dans MySQL.
+Sans Docker : adaptez puis exécutez `scripts/create-local-database.sql` dans PostgreSQL (`psql -U postgres -f ...`).
+
+Vous aviez des données dans l'ancienne base MySQL ? Voir [la migration vers PostgreSQL](docs/migration-postgresql.md).
 
 **3. Lancer le backend** (http://localhost:8080, documentation sur `/swagger-ui.html`) :
 
@@ -52,7 +54,7 @@ Elles sont toutes décrites dans [.env.example](.env.example). En local, le back
 |---|---|
 | `WAKACM_SUPERADMIN_EMAIL`, `WAKACM_SUPERADMIN_INITIAL_PASSWORD` | Compte créé une seule fois, au premier démarrage |
 | `WAKACM_JWT_SECRET` | Signature des jetons, 32 caractères minimum |
-| `WAKACM_DB_URL`, `WAKACM_DB_USERNAME`, `WAKACM_DB_PASSWORD` | Connexion MySQL |
+| `WAKACM_DB_URL`, `WAKACM_DB_USERNAME`, `WAKACM_DB_PASSWORD` | Connexion PostgreSQL (`jdbc:postgresql://hôte:port/base`) |
 | `WAKACM_COOKIE_SECURE` | `true` en production |
 | `WAKACM_FRONTEND_URL`, `WAKACM_CORS_ORIGINS` | Adresse publique de l'interface |
 | `WAKACM_SMTP_*`, `WAKACM_MAIL_FROM` | E-mails de réinitialisation |
@@ -74,8 +76,8 @@ Les tests d'intégration du backend demandent une base **dédiée, vidée à cha
 ignorés :
 
 ```powershell
-$env:WAKACM_TEST_DB_URL = "jdbc:mysql://localhost:3306/wakacm_test"
-$env:WAKACM_TEST_DB_PASSWORD = "Mamane02*"
+$env:WAKACM_TEST_DB_URL = "jdbc:postgresql://localhost:5433/wakacm_test"
+$env:WAKACM_TEST_DB_PASSWORD = "<valeur de WAKACM_DB_PASSWORD dans .env>"
 mvn test
 ```
 
@@ -83,5 +85,6 @@ mvn test
 
 - [État du projet et conformité au cahier des charges](docs/ETAT-DU-PROJET.md) : ce qui est testé, ce qui reste à faire
 - [Architecture](docs/ARCHITECTURE.md)
+- [Migration de MySQL vers PostgreSQL](docs/migration-postgresql.md)
 - [Déploiement, sauvegardes et surveillance](docs/DEPLOIEMENT.md)
 - [Collection Postman](docs/WAKACM.postman_collection.json) et [contrat OpenAPI](docs/openapi.json)

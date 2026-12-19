@@ -22,7 +22,7 @@ public class MonitoringService {
     public AdminDtos.SystemStatus status() {
         Runtime runtime = Runtime.getRuntime();
         return new AdminDtos.SystemStatus(
-                List.of(probe("MYSQL", this::databaseUp), probe("ROUTING", routing::isAvailable),
+                List.of(probe("DATABASE", this::databaseUp), probe("ROUTING", routing::isAvailable),
                         probe("GEOCODING", geocoding::isAvailable)),
                 mail.isConfigured(), (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576,
                 runtime.maxMemory() / 1_048_576, ManagementFactory.getRuntimeMXBean().getUptime() / 1000);

@@ -1,19 +1,6 @@
-# Render : backend Docker, MySQL en service privé (chacun avec un disque persistant) et voix du guidage.
+# Render : backend Docker (disque persistant pour les photos) et voix du guidage.
+# La base PostgreSQL (avec PostGIS) est hébergée à part, par exemple sur Aiven : voir docs/migration-postgresql.md.
 services:
-  - type: pserv
-    name: wakacm-mysql
-    runtime: image
-    image: { url: docker.io/library/mysql:8.0 }
-    plan: starter
-    region: frankfurt
-    dockerCommand: docker-entrypoint.sh mysqld --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --default-time-zone=+00:00
-    disk: { name: mysql, mountPath: /var/lib/mysql, sizeGB: 10 }
-    envVars:
-      - { key: MYSQL_DATABASE, value: wakacm }
-      - { key: MYSQL_USER, value: wakacm }
-      - { key: MYSQL_PASSWORD, generateValue: true }
-      - { key: MYSQL_ROOT_PASSWORD, generateValue: true }
-
   # Voix du guidage (français et anglais), joignable seulement par le backend.
   - type: pserv
     name: wakacm-voice
@@ -32,10 +19,10 @@ services:
     disk: { name: uploads, mountPath: /data, sizeGB: 5 }
     envVars:
       - { key: SPRING_PROFILES_ACTIVE, value: prod }
-      - { key: WAKACM_DB_URL, value: "jdbc:mysql://wakacm-mysql:3306/wakacm?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false" }
-      - { key: WAKACM_DB_USERNAME, value: wakacm }
-      - key: WAKACM_DB_PASSWORD
-        fromService: { type: pserv, name: wakacm-mysql, envVarKey: MYSQL_PASSWORD }
+      # jdbc:postgresql://HÔTE:PORT/BASE?sslmode=require
+      - { key: WAKACM_DB_URL, sync: false }
+      - { key: WAKACM_DB_USERNAME, sync: false }
+      - { key: WAKACM_DB_PASSWORD, sync: false }
       - { key: WAKACM_JWT_SECRET, generateValue: true }
       - { key: WAKACM_UPLOAD_DIR, value: /data/uploads }
       - { key: WAKACM_VOICE_URL, value: "http://wakacm-voice:5050" }

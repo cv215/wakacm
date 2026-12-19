@@ -31,10 +31,10 @@ public class TripRoute extends BaseEntity {
     @Column(name = "duration_s")
     private int durationS;
 
-    @Column(columnDefinition = "MEDIUMTEXT")
+    @Column(columnDefinition = "TEXT")
     private String shape;
 
     /** RouteDto sérialisé en JSON. */
-    @Column(columnDefinition = "MEDIUMTEXT")
+    @Column(columnDefinition = "TEXT")
     private String payload;
 }

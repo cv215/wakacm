@@ -111,7 +111,8 @@ public class PlaceService {
             Predicate[] each = searchable.stream()
                     // Pour un mot long, ses quatre premières lettres suffisent : « tallla » retrouve « talla ».
                     .map(word -> "%" + (word.length() >= 5 ? word.substring(0, 4) : word) + "%")
-                    .map(like -> sql.or(sql.like(landmark.get("addressKey"), like), sql.like(landmark.get("sector"), like)))
+                    .map(like -> sql.or(sql.like(landmark.get("addressKey"), like),
+                            sql.like(sql.function("wk_plain", String.class, landmark.get("sector")), like)))
                     .toArray(Predicate[]::new);
             return sql.and(sql.equal(landmark.get("status"), ContributionStatus.APPROVED), sql.or(each));
         };

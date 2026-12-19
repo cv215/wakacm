@@ -17,7 +17,7 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
     @Query(nativeQuery = true, value = """
             SELECT r.* FROM reports r
             WHERE r.status = 'VALIDATED' AND r.expires_at > :now
-              AND MBRContains(ST_SRID(LineString(Point(:west, :south), Point(:east, :north)), 4326), r.location)
+              AND r.location && ST_MakeEnvelope(:west, :south, :east, :north, 4326)
             ORDER BY r.validated_at DESC LIMIT 300""")
     List<Report> findActiveInBox(double south, double west, double north, double east, Instant now);
 }

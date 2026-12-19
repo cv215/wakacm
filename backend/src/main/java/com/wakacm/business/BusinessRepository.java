@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface BusinessRepository extends JpaRepository<Business, Long> {
-    @Query("select b from Business b where b.name like concat('%', :text, '%') escape '!' order by b.name")
+    @Query("select b from Business b where wk_plain(b.name) like concat('%', wk_plain(:text), '%') escape '!' order by b.name")
     List<Business> search(String text, Pageable pageable);
 
     @Query("""

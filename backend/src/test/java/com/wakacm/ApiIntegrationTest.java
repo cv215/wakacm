@@ -51,7 +51,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Parcours complets de l'API sur un vrai MySQL. Nécessite une base DÉDIÉE, vidée à chaque exécution :
+ * Parcours complets de l'API sur un vrai PostgreSQL (avec PostGIS). Nécessite une base DÉDIÉE, vidée à chaque exécution :
  * WAKACM_TEST_DB_URL (dont le nom doit se terminer par _test). Sans cette variable, la classe est ignorée.
  */
 @EnabledIfEnvironmentVariable(named = "WAKACM_TEST_DB_URL", matches = ".*_test(\\?.*)?$")
@@ -206,7 +206,7 @@ class ApiIntegrationTest {
         Cookie second = refreshCookie(rotated);
         assertThat(second.getValue()).isNotEqualTo(first.getValue());
 
-        jdbc.update("UPDATE user_sessions SET rotated_at = rotated_at - INTERVAL 1 MINUTE");
+        jdbc.update("UPDATE user_sessions SET rotated_at = rotated_at - INTERVAL '1 minute'");
         mvc.perform(account("refresh", registered).cookie(first)).andExpect(status().isUnauthorized());
         mvc.perform(account("refresh", registered).cookie(second)).andExpect(status().isUnauthorized());
     }

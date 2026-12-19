@@ -12,13 +12,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
+    /** Sans tenir compte des majuscules, comme l'ancienne base MySQL. */
     @EntityGraph(attributePaths = "role")
+    @Query("select u from User u where lower(u.email) = lower(:email)")
     Optional<User> findByEmail(String email);
 
     @EntityGraph(attributePaths = {"role", "role.permissions"})
     @Query("select u from User u where u.id = :id")
     Optional<User> findWithPermissions(Long id);
 
+    @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
     boolean existsByEmail(String email);
 
     boolean existsByPhone(String phone);

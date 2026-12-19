@@ -1,7 +1,26 @@
-# Environnement local : MySQL, messagerie de test, voix du guidage, backend et sauvegardes.
+# Environnement local : PostgreSQL (PostGIS), messagerie de test, voix du guidage, backend et sauvegardes.
 services:
+  postgres:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wakacm
+      POSTGRES_USER: ${WAKACM_DB_USERNAME}
+      POSTGRES_PASSWORD: ${WAKACM_DB_PASSWORD}
+      TZ: UTC
+    # Crée aussi la base wakacm_test des tests d'intégration.
+    volumes: ["postgres-data:/var/lib/postgresql/data", "./scripts/postgres-init.sh:/docker-entrypoint-initdb.d/20-wakacm-test.sh:ro"]
+    ports: ["127.0.0.1:${WAKACM_PG_PORT:-5433}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d wakacm"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Ancienne base, gardée le temps d'importer ses données : docker compose --profile ancien-mysql up -d mysql
   mysql:
     image: mysql:8.0
+    profiles: ["ancien-mysql"]
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: wakacm
@@ -33,20 +52,20 @@ services:
     profiles: ["complet"]
     env_file: .env
     environment:
-      WAKACM_DB_URL: jdbc:mysql://mysql:3306/wakacm?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false
+      WAKACM_DB_URL: jdbc:postgresql://postgres:5432/wakacm
       WAKACM_SMTP_HOST: mail
       WAKACM_VOICE_URL: http://voice:5050
       WAKACM_UPLOAD_DIR: /data/uploads
     ports: ["127.0.0.1:8080:8080"]
     volumes: ["uploads:/data"]
     depends_on:
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   backup:
-    image: mysql:8.0
+    image: postgis/postgis:16-3.5
     profiles: ["complet"]
     environment:
-      DB_HOST: mysql
+      DB_HOST: postgres
       DB_NAME: wakacm
       DB_USER: ${WAKACM_DB_USERNAME}
       DB_PASSWORD: ${WAKACM_DB_PASSWORD}
@@ -55,8 +74,10 @@ services:
     entrypoint: ["bash", "-c", "while true; do bash /scripts/backup.sh || true; sleep 21600; done"]
     volumes: ["./scripts:/scripts:ro", "./backups:/backups"]
     depends_on:
-      mysql: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
 volumes:
+  postgres-data:
+  # Données de l'ancienne base MySQL : ne pas supprimer avant d'avoir vérifié l'import.
   mysql-data:
   uploads:

@@ -10,7 +10,7 @@ public interface NeighborhoodRepository extends JpaRepository<Neighborhood, Long
 
     boolean existsByCityId(Long cityId);
 
-    @Query("select n from Neighborhood n where n.name like concat('%', :text, '%') escape '!' order by n.name")
+    @Query("select n from Neighborhood n where wk_plain(n.name) like concat('%', wk_plain(:text), '%') escape '!' order by n.name")
     List<Neighborhood> search(String text, Pageable pageable);
 
     @Query("""

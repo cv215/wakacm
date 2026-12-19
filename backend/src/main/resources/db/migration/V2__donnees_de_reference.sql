@@ -3,10 +3,10 @@
 INSERT INTO roles (name) VALUES ('SUPER_ADMIN'), ('ADMIN'), ('USER');
 
 INSERT INTO permissions (code, super_admin_only) VALUES
-  ('STATS_VIEW', b'0'), ('USERS_MANAGE', b'0'), ('GEOGRAPHY_MANAGE', b'0'), ('LANDMARKS_MANAGE', b'0'),
-  ('CONTRIBUTIONS_VALIDATE', b'0'), ('REPORTS_VALIDATE', b'0'), ('BUSINESSES_MANAGE', b'0'),
-  ('LOGS_VIEW', b'0'), ('MONITORING_VIEW', b'0'),
-  ('ADMINS_MANAGE', b'1'), ('SETTINGS_MANAGE', b'1'), ('FEATURES_MANAGE', b'1');
+  ('STATS_VIEW', FALSE), ('USERS_MANAGE', FALSE), ('GEOGRAPHY_MANAGE', FALSE), ('LANDMARKS_MANAGE', FALSE),
+  ('CONTRIBUTIONS_VALIDATE', FALSE), ('REPORTS_VALIDATE', FALSE), ('BUSINESSES_MANAGE', FALSE),
+  ('LOGS_VIEW', FALSE), ('MONITORING_VIEW', FALSE),
+  ('ADMINS_MANAGE', TRUE), ('SETTINGS_MANAGE', TRUE), ('FEATURES_MANAGE', TRUE);
 
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.name = 'SUPER_ADMIN';
@@ -26,7 +26,7 @@ SELECT r.id, d.name FROM regions r JOIN (
   UNION ALL SELECT 'Centre', 'Haute-Sanaga' UNION ALL SELECT 'Centre', 'Lekié' UNION ALL SELECT 'Centre', 'Mbam-et-Inoubou'
   UNION ALL SELECT 'Centre', 'Mbam-et-Kim' UNION ALL SELECT 'Centre', 'Méfou-et-Afamba' UNION ALL SELECT 'Centre', 'Méfou-et-Akono'
   UNION ALL SELECT 'Centre', 'Mfoundi' UNION ALL SELECT 'Centre', 'Nyong-et-Kellé' UNION ALL SELECT 'Centre', 'Nyong-et-Mfoumou'
-  UNION ALL SELECT 'Centre', 'Nyong-et-So\'o'
+  UNION ALL SELECT 'Centre', 'Nyong-et-So''o'
   UNION ALL SELECT 'Est', 'Boumba-et-Ngoko' UNION ALL SELECT 'Est', 'Haut-Nyong' UNION ALL SELECT 'Est', 'Kadey'
   UNION ALL SELECT 'Est', 'Lom-et-Djérem'
   UNION ALL SELECT 'Extrême-Nord', 'Diamaré' UNION ALL SELECT 'Extrême-Nord', 'Logone-et-Chari'
@@ -88,6 +88,9 @@ INSERT INTO feature_configurations (feature_id, config_key, config_value, min_va
   UNION ALL SELECT id, 'radiusMeters', 3000, 500, 20000 FROM feature_flags WHERE code = 'NEARBY';
 
 INSERT INTO application_settings (setting_key, setting_value, description, internal) VALUES
-  ('alerts.traffic.hours', '2', 'Durée d''affichage d''un embouteillage validé (heures)', b'0'),
-  ('alerts.accident.hours', '6', 'Durée d''affichage d''un accident validé (heures)', b'0'),
-  ('alerts.road.days', '30', 'Durée d''affichage d''un problème de route validé (jours)', b'0');
+  ('alerts.traffic.hours', '2', 'Durée d''affichage d''un embouteillage validé (heures)', FALSE),
+  ('alerts.accident.hours', '6', 'Durée d''affichage d''un accident validé (heures)', FALSE),
+  ('alerts.road.days', '30', 'Durée d''affichage d''un problème de route validé (jours)', FALSE);
+
+-- Catégories ajoutées avec les adresses des particuliers.
+INSERT INTO landmark_categories (code) VALUES ('HOME'), ('SHOP');

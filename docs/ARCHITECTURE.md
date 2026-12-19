@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 ```
-Navigateur (Angular, PWA) ── /api ──> Spring Boot ──> MySQL
+Navigateur (Angular, PWA) ── /api ──> Spring Boot ──> PostgreSQL (PostGIS)
         │                                  ├──> Valhalla (itinéraires)
         └──> OpenFreeMap (tuiles)          └──> Photon (recherche de lieux)
 ```

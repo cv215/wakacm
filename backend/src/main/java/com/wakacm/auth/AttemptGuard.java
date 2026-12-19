@@ -35,7 +35,7 @@ AttemptGuard {
     public Attempt begin(String kind, String subject) {
         String id = id(kind, subject);
         long now = System.currentTimeMillis();
-        jdbc.update("INSERT INTO access_attempts (id) VALUES (?) ON DUPLICATE KEY UPDATE failures = failures", id);
+        jdbc.update("INSERT INTO access_attempts (id) VALUES (?) ON CONFLICT (id) DO NOTHING", id);
         long[] row = jdbc.queryForObject(
                 "SELECT failures, last_at, locked_until FROM access_attempts WHERE id = ? FOR UPDATE",
                 (rs, n) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3)}, id);

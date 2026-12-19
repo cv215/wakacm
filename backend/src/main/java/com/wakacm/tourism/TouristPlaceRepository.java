@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 public interface TouristPlaceRepository extends JpaRepository<TouristPlace, Long> {
     Page<TouristPlace> findAllByOrderByName(Pageable pageable);
 
-    @Query("select t from TouristPlace t where t.name like concat('%', :text, '%') escape '!' order by t.name")
+    @Query("select t from TouristPlace t where wk_plain(t.name) like concat('%', wk_plain(:text), '%') escape '!' order by t.name")
     List<TouristPlace> search(String text, Pageable pageable);
 
     List<TouristPlace> findByPhotoFileIsNotNullAndLatitudeBetweenAndLongitudeBetween(double south, double north,

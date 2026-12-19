@@ -5,7 +5,7 @@ spring:
     # Le fichier .env (racine du projet) est lu en local ; en production les variables viennent de l'hébergeur.
     import: "optional:file:./.env[.properties],optional:file:../.env[.properties]"
   datasource:
-    url: ${WAKACM_DB_URL:jdbc:mysql://localhost:3306/wakacm?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false}
+    url: ${WAKACM_DB_URL:jdbc:postgresql://localhost:5433/wakacm}
     username: ${WAKACM_DB_USERNAME:wakacm}
     password: ${WAKACM_DB_PASSWORD:}
     hikari:

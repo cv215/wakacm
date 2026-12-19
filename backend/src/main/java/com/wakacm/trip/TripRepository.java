@@ -39,8 +39,8 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
     List<Trip> findByStatusAndStartedAtBefore(TripStatus status, Instant limit);
 
     @Query(nativeQuery = true, value = """
-            SELECT DATE_FORMAT(started_at, '%Y-%m-%d') AS name, COUNT(*) AS total FROM trips
-            WHERE started_at >= :since GROUP BY name ORDER BY name""")
+            SELECT to_char(started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS name, COUNT(*) AS total FROM trips
+            WHERE started_at >= :since GROUP BY 1 ORDER BY 1""")
     List<NamedCount> countPerDay(Instant since);
 
     @Query(nativeQuery = true, value = """
@@ -53,10 +53,10 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
             SELECT c.name AS name, COUNT(*) AS total FROM trips t
             JOIN cities c ON c.id = (
               SELECT c2.id FROM cities c2
-              WHERE ST_Distance_Sphere(POINT(c2.longitude, c2.latitude),
-                                       POINT(t.destination_longitude, t.destination_latitude)) < 25000
-              ORDER BY ST_Distance_Sphere(POINT(c2.longitude, c2.latitude),
-                                          POINT(t.destination_longitude, t.destination_latitude)) LIMIT 1)
+              WHERE ST_DistanceSphere(ST_MakePoint(c2.longitude, c2.latitude),
+                                      ST_MakePoint(t.destination_longitude, t.destination_latitude)) < 25000
+              ORDER BY ST_DistanceSphere(ST_MakePoint(c2.longitude, c2.latitude),
+                                         ST_MakePoint(t.destination_longitude, t.destination_latitude)) LIMIT 1)
             WHERE t.started_at >= :since GROUP BY c.id, c.name ORDER BY total DESC LIMIT 8""")
     List<NamedCount> countPerCity(Instant since);
 }
