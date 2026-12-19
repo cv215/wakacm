@@ -5,7 +5,7 @@ import { AlertInfo, Endpoint, LatLon, Place, RouteInfo, RouteLandmark } from '..
 import { shortName } from '../core/place-names';
 import { ThemeService } from '../core/theme.service';
 import { Icon, MODE_ICONS, iconElement } from '../shared/icon';
-import { CAMEROON, Coord, decodeShape, toCoord } from './geo';
+import { CAMEROON, Coord, decodeShape, distance, toCoord } from './geo';
 import { refineStyle } from './map-style';
 import { PROTOCOL, STYLE_URL, TILE_HOST, fetchResource, mapProtocol } from './offline-tiles';
 
@@ -22,6 +22,8 @@ const PLACE_COLORS: Record<string, [string, string]> = {
 const OTHER_PLACE: [string, string] = ['#55605a', '#b5c0b8'];
 /** Au-delà de ce zoom, le fond de carte écrit lui-même les commerces et services ; les carrefours, jamais. */
 const TILE_NAMES_ZOOM = 16;
+/** Durée du suivi de la position, pour la carte comme pour la flèche (ms). */
+const FOLLOW_MS = 900;
 
 const SEVERE = new Set(['ACCIDENT', 'ROAD_BLOCKED', 'ROAD_IMPASSABLE']);
 
@@ -100,6 +102,9 @@ export class MapView {
   private markers: maplibregl.Marker[] = [];
   private focused = false;
   private userMarker?: maplibregl.Marker;
+  /** Position et cap affichés par la flèche, qui glisse d'une position GPS à la suivante. */
+  private shownUser?: { lon: number; lat: number; heading: number };
+  private userAnimation = 0;
   /** Thème et langue du fond affiché. */
   private loadedStyle?: string;
   private readonly resizer = new ResizeObserver(() => this.map?.resize());
@@ -107,6 +112,7 @@ export class MapView {
   constructor() {
     afterNextRender(() => this.create());
     inject(DestroyRef).onDestroy(() => {
+      cancelAnimationFrame(this.userAnimation);
       this.resizer.disconnect();
       this.map?.remove();
     });
@@ -316,22 +322,44 @@ export class MapView {
   }
 
   private drawUser(user: UserPosition | null): void {
+    cancelAnimationFrame(this.userAnimation);
     if (!user) {
       this.userMarker?.remove();
       this.userMarker = undefined;
+      this.shownUser = undefined;
       return;
     }
+    const to = { lon: user.lon, lat: user.lat, heading: user.heading };
     if (!this.userMarker) {
       const node = element('div', 'wk-user');
       node.innerHTML = '<svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><path d="M21 4 34 36l-13-7-13 7z" fill="#1c6b35" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
-      this.userMarker = new maplibregl.Marker({ element: node, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(toCoord(user)).addTo(this.map!);
+      this.userMarker = new maplibregl.Marker({ element: node, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([to.lon, to.lat]).addTo(this.map!);
     }
-    this.userMarker.setLngLat(toCoord(user)).setRotation(user.heading);
+    const from = this.shownUser ?? to;
+    // Un saut de plus de 300 m (GPS retrouvé, onglet rouvert) s'affiche directement : le glissement serait faux.
+    if (from === to || document.hidden || distance([from.lon, from.lat], [to.lon, to.lat]) > 300) {
+      this.place(to);
+      return;
+    }
+    // La flèche glisse au même rythme que la carte (follow) : pas de saut entre deux positions GPS.
+    const turn = ((to.heading - from.heading + 540) % 360) - 180;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / FOLLOW_MS);
+      this.place({ lon: from.lon + (to.lon - from.lon) * t, lat: from.lat + (to.lat - from.lat) * t, heading: from.heading + turn * t });
+      if (t < 1) this.userAnimation = requestAnimationFrame(step);
+    };
+    this.userAnimation = requestAnimationFrame(step);
+  }
+
+  private place(at: { lon: number; lat: number; heading: number }): void {
+    this.shownUser = at;
+    this.userMarker?.setLngLat([at.lon, at.lat]).setRotation(at.heading);
   }
 
   private follow(user: UserPosition): void {
     const height = this.container().nativeElement.clientHeight;
-    this.map!.easeTo({ center: toCoord(user), bearing: user.heading, zoom: Math.max(this.map!.getZoom(), 16.5), pitch: this.view3d() ? 55 : 0, offset: [0, height * 0.18], duration: 900, easing: (t) => t });
+    this.map!.easeTo({ center: toCoord(user), bearing: user.heading, zoom: Math.max(this.map!.getZoom(), 16.5), pitch: this.view3d() ? 55 : 0, offset: [0, height * 0.18], duration: FOLLOW_MS, easing: (t) => t });
   }
 
   private setBuildings(): void {

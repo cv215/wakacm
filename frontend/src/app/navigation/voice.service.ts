@@ -18,6 +18,8 @@ const SOUND_TIMEOUT = 5000;
 /** Certaines voix d'appareil acceptent la phrase sans jamais la prononcer (ms). */
 const START_TIMEOUT = 3000;
 const CACHED_SOUNDS = 60;
+/** Après un échec de la voix de WAKACM, on laisse parler l'appareil pendant ce temps avant de réessayer (ms). */
+const SERVER_PAUSE = 10 * 60_000;
 /** Un instant de silence : joué pendant un toucher, il autorise les sons suivants. */
 const SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
 
@@ -48,6 +50,8 @@ export class VoiceService {
   private queue: Phrase[] = [];
   private last: Phrase | null = null;
   private busy = false;
+  /** Jusqu'à quand la voix de WAKACM est tenue pour absente (service non déployé, réseau coupé…). */
+  private serverDownUntil = 0;
   /** Change à chaque interruption : une phrase coupée ne doit plus rien déclencher. */
   private run = 0;
   private interrupt: () => void = () => undefined;
@@ -91,6 +95,12 @@ export class VoiceService {
     if (this.busy) return;
     this.player.src = SILENCE;
     void this.player.play().catch(() => undefined);
+    // Safari (iPhone) n'accepte la synthèse vocale qu'après une première phrase prononcée pendant un toucher.
+    if (this.synthesis && !this.synthesis.speaking) {
+      const primer = new SpeechSynthesisUtterance(' ');
+      primer.volume = 0;
+      this.synthesis.speak(primer);
+    }
   }
 
   /** Réactive la voix depuis un bouton et redit la dernière phrase. */
@@ -111,7 +121,7 @@ export class VoiceService {
 
   /** Charge une phrase à l'avance, pour qu'elle parte au bon moment même si le réseau est lent. */
   prepare(text: string, lang: Lang): void {
-    if (!this.muted() && this.online() && !this.device(lang)) void this.sound({ text, lang }).catch(() => undefined);
+    if (!this.muted() && this.serverUsable() && !this.device(lang)) void this.sound({ text, lang }).catch(() => undefined);
   }
 
   silence(): void {
@@ -141,11 +151,13 @@ export class VoiceService {
     if (preferred && (this.online() || preferred.localService) && (await this.utter(phrase, preferred)) === 'done') return 'done';
     if (!current()) return 'done';
     // Une phrase chargée d'avance reste jouable une fois le réseau perdu.
-    const played = this.online() || this.sounds.has(`${phrase.lang}:${phrase.text}`) ? await this.play(phrase, current) : 'failed';
+    const played = this.serverUsable() || this.sounds.has(`${phrase.lang}:${phrase.text}`) ? await this.play(phrase, current) : 'failed';
     if (played === 'done' || !current()) return 'done';
-    const backup = this.inLanguage(phrase.lang).find((voice) => voice.localService && voice !== preferred) ?? null;
-    // Sans liste de voix, on confie la langue au système : mieux vaut tenter que se taire.
-    if (this.synthesis && (backup || !this.voices().length) && (await this.utter(phrase, backup)) === 'done') return 'done';
+    // Voix de l'appareil à défaut : d'abord celles installées sur le téléphone, puis les autres de la langue. Sans
+    // voix connue, on confie la langue au système : mieux vaut tenter que se taire.
+    const others = this.inLanguage(phrase.lang).filter((voice) => voice !== preferred);
+    const backup = others.find((voice) => voice.localService) ?? others[0] ?? null;
+    if (this.synthesis && (await this.utter(phrase, backup)) === 'done') return 'done';
     return played;
   }
 
@@ -155,6 +167,8 @@ export class VoiceService {
       const late = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('late')), SOUND_TIMEOUT));
       url = await Promise.race([this.sound(phrase), late]);
     } catch {
+      // Inutile d'attendre la voix de WAKACM à chaque phrase : l'appareil prend le relais quelques minutes.
+      this.serverDownUntil = Date.now() + SERVER_PAUSE;
       return 'failed';
     }
     if (!current()) return 'done';
@@ -212,6 +226,10 @@ export class VoiceService {
       void url.then((old) => URL.revokeObjectURL(old), () => undefined);
     }
     return sound;
+  }
+
+  private serverUsable(): boolean {
+    return this.online() && Date.now() >= this.serverDownUntil;
   }
 
   private inLanguage(lang: Lang): SpeechSynthesisVoice[] {

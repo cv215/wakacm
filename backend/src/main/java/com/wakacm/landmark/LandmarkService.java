@@ -62,17 +62,50 @@ public class LandmarkService {
         return landmarks.findByCreatedByOrderByIdDesc(userId).stream().map(mapper::toDto).toList();
     }
 
-    /** L'auteur peut joindre ou remplacer la photo tant que le lieu n'a pas été examiné. */
+    /**
+     * L'auteur peut joindre ou remplacer la photo tant que le lieu n'a pas été examiné, puis en ajouter une à son lieu
+     * publié qui n'en a pas (photo refusée par un administrateur). La nouvelle photo attend d'être vérifiée.
+     */
     @Transactional
     public LandmarkDtos.LandmarkDto contributePhoto(Long userId, Long id, MultipartFile file) {
         Landmark landmark = load(id);
         if (!userId.equals(landmark.getCreatedBy())) {
             throw BusinessException.notFound("LANDMARK_NOT_FOUND");
         }
-        if (landmark.getStatus() != ContributionStatus.PENDING) {
+        boolean open = landmark.getStatus() == ContributionStatus.PENDING
+                || landmark.getStatus() == ContributionStatus.APPROVED && landmark.getPhotoFile() == null;
+        if (!open) {
             throw BusinessException.conflict("ALREADY_PROCESSED");
         }
         replacePhoto(landmark, storage.storeImage(file));
+        landmark.setPhotoChecked(false);
+        return mapper.toDto(landmark);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<LandmarkDtos.LandmarkDto> photosToCheck(int page, int size) {
+        return PageResponse.of(landmarks.findByPhotoFileIsNotNullAndPhotoCheckedFalseOrderByIdDesc(
+                PageResponse.request(page, size)), mapper::toDto);
+    }
+
+    /** Photo acceptée, ou supprimée avec un message à son auteur pour qu'il en envoie une autre. */
+    @Transactional
+    public LandmarkDtos.LandmarkDto decidePhoto(AppPrincipal actor, Long id, boolean approved, String comment) {
+        Landmark landmark = load(id);
+        if (landmark.getPhotoFile() == null) {
+            throw BusinessException.notFound("PHOTO_NOT_FOUND");
+        }
+        if (approved) {
+            landmark.setPhotoChecked(true);
+        } else {
+            replacePhoto(landmark, null);
+            landmark.setPhotoChecked(false);
+            if (landmark.getCreatedBy() != null) {
+                notifications.notify(landmark.getCreatedBy(), NotificationType.PHOTO_REJECTED, subject(landmark),
+                        comment);
+            }
+        }
+        adminLog.record(actor, approved ? "PHOTO_APPROVED" : "PHOTO_REJECTED", "landmark:" + id, landmark.getName());
         return mapper.toDto(landmark);
     }
 
@@ -80,6 +113,7 @@ public class LandmarkService {
     public LandmarkDtos.LandmarkDto setPhoto(AppPrincipal actor, Long id, MultipartFile file) {
         Landmark landmark = load(id);
         replacePhoto(landmark, storage.storeImage(file));
+        landmark.setPhotoChecked(true);
         adminLog.record(actor, "LANDMARK_PHOTO_UPDATED", "landmark:" + id, landmark.getName());
         return mapper.toDto(landmark);
     }
@@ -124,6 +158,8 @@ public class LandmarkService {
             throw BusinessException.conflict("ALREADY_PROCESSED");
         }
         landmark.setStatus(approved ? ContributionStatus.APPROVED : ContributionStatus.REJECTED);
+        // La photo jointe a été vue en même temps que le lieu.
+        landmark.setPhotoChecked(approved && landmark.getPhotoFile() != null);
         if (!approved) {
             landmark.setAddressKey(null);
         }

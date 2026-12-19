@@ -629,6 +629,31 @@ class ApiIntegrationTest {
         call(delete(image.replace("/api/v1/", "/api/v1/admin/")), other, null, 403, null);
         call(delete(image.replace("/api/v1/", "/api/v1/admin/")), admin, null, 200, null);
         destinationPhoto(other, "Marché des Photos", 4.061, 9.721).andExpect(status().isNoContent());
+
+        // Lieu publié sans photo : l'auteur en envoie une, qui attend la vérification d'un administrateur.
+        long id = created.path("id").asLong();
+        String review = "/api/v1/admin/photos/" + id;
+        mvc.perform(auth(multipart(contribution).file(file), author)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.photoChecked").value(false));
+        mvc.perform(auth(get("/api/v1/admin/photos"), admin)).andExpect(jsonPath("$.items[*].id", hasItem((int) id)));
+        call(get("/api/v1/admin/photos"), other, null, 403, null);
+        call(put(review), other, "{\"approved\":false}", 403, null);
+
+        // Photo refusée : supprimée, et l'auteur est prévenu avec le motif.
+        call(put(review), admin, "{\"approved\":false,\"comment\":\"Photo floue, reprenez la façade\"}", 200, null);
+        mvc.perform(auth(get(image), other)).andExpect(status().isNotFound());
+        mvc.perform(auth(get("/api/v1/notifications"), author))
+                .andExpect(jsonPath("$.page.items[0].type").value("PHOTO_REJECTED"))
+                .andExpect(jsonPath("$.page.items[0].comment").value("Photo floue, reprenez la façade"));
+        call(put(review), admin, "{\"approved\":true}", 404, "PHOTO_NOT_FOUND");
+
+        // Nouvelle photo acceptée : elle quitte la liste et s'affiche à l'arrivée.
+        mvc.perform(auth(multipart(contribution).file(file), author)).andExpect(status().isOk());
+        call(put(review), admin, "{\"approved\":true}", 200, null);
+        mvc.perform(auth(get("/api/v1/admin/photos"), admin))
+                .andExpect(jsonPath("$.items[*].id", not(hasItem((int) id))));
+        destinationPhoto(other, "Marché des Photos", 4.061, 9.721).andExpect(status().isOk());
+        mvc.perform(auth(multipart(contribution).file(file), author)).andExpect(status().isConflict());
     }
 
     private ResultActions destinationPhoto(String token, String label, double lat, double lon) throws Exception {

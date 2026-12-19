@@ -59,6 +59,14 @@ Mettez dans `.env` :
 Démarrez le backend une fois, puis videz les trois variables d'import. Le volume Docker `mysql-data` garde l'ancienne
 base : ne le supprimez qu'après avoir vérifié vos données.
 
+## Photos
+
+Les photos sont enregistrées dans la base (table `stored_files`), et plus sur le disque : le disque d'un hébergeur
+gratuit comme Render est effacé à chaque redémarrage.
+
+Une photo restée sur le disque d'un ancien serveur est relue puis recopiée en base. En revanche, une photo déjà effacée
+par Render est perdue : son auteur doit la renvoyer.
+
 Différences à connaître pour le code :
 
 - Les recherches sans accents ni majuscules passent par la fonction SQL `wk_plain(texte)`. MySQL faisait ce travail

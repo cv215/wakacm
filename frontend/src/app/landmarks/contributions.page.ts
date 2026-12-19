@@ -46,7 +46,8 @@ import { AddressShare } from './address-share';
               @if (item.photoPath; as path) { <img class="thumb" [secureSrc]="path" [alt]="item.name"> }
               <div class="grow"><strong>{{ item.address }}</strong><p class="muted small-text">{{ item.category | code: 'category' }} · {{ i18n.dateTime(item.createdAt) }}</p>
                 @if (item.status === 'APPROVED') { <app-address-share [address]="item.address" [published]="true" /> }
-                @if (item.status === 'PENDING' && !item.photoPath) { <label class="btn ghost small add-photo"><app-icon name="camera" [size]="17" />{{ 'photo.add' | t }}<input #file type="file" class="sr-only" accept="image/*" [disabled]="busy()" (change)="addPhoto(item.id, file)"></label> }</div><span class="badge" [class.ok]="item.status === 'APPROVED'" [class.bad]="item.status === 'REJECTED'">{{ item.status | code: 'status' }}</span></li> } @empty { <li class="muted">{{ 'contributions.empty' | t }}</li> }</ul></section>
+                @if (item.photoPath && !item.photoChecked && item.status === 'APPROVED') { <p class="small-text muted">{{ 'photo.checking' | t }}</p> }
+                @if (item.status !== 'REJECTED' && !item.photoPath) { <label class="btn ghost small add-photo"><app-icon name="camera" [size]="17" />{{ 'photo.add' | t }}<input #file type="file" class="sr-only" accept="image/*" [disabled]="busy()" (change)="addPhoto(item.id, file)"></label> }</div><span class="badge" [class.ok]="item.status === 'APPROVED'" [class.bad]="item.status === 'REJECTED'">{{ item.status | code: 'status' }}</span></li> } @empty { <li class="muted">{{ 'contributions.empty' | t }}</li> }</ul></section>
         </div>
       </div>
     </div>`,

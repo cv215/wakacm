@@ -12,7 +12,7 @@ public final class LandmarkDtos {
 
     public record LandmarkDto(Long id, String name, List<String> localNames, String category, String description,
                               String city, String neighborhood, String sector, String address, double lat, double lon, ContributionStatus status,
-                              String photoPath, Double accuracyM, Instant createdAt) {}
+                              String photoPath, boolean photoChecked, Double accuracyM, Instant createdAt) {}
 
     /**
      * Proposition faite sur place : la ville et le quartier se déduisent de la position.

@@ -11,8 +11,18 @@ import { Decision, DecisionBar } from './decision-bar';
   selector: 'app-admin-contributions',
   imports: [CodePipe, DecisionBar, Pager, Rating, SecureImage, TranslatePipe],
   template: `
-    <div class="page-head"><h1>{{ 'nav.contributions' | t }}</h1><div class="chips">@for (item of statuses; track item) { <button type="button" class="chip" [attr.aria-pressed]="status() === item" (click)="choose(item)">{{ item | code: 'status' }}</button> }</div></div>
-    <h2>{{ 'contributions.places' | t }}</h2>
+    <div class="page-head"><h1>{{ 'nav.contributions' | t }}</h1></div>
+    <h2>{{ 'photos.title' | t }}@if (photos()?.total; as total) { <span class="badge">{{ total }}</span> }</h2>
+    <p class="muted">{{ 'photos.text' | t }}</p>
+    @if (photos(); as p) {
+      <ul class="list">@for (item of p.items; track item.id) {
+        <li><div class="grow"><img class="photo big" [secureSrc]="item.photoPath!" [alt]="item.name">
+          <div class="row between wrap"><strong>{{ item.address }}</strong><span class="badge" [class.ok]="item.status === 'APPROVED'">{{ item.status | code: 'status' }}</span></div>
+          <p class="muted small-text">{{ item.category | code: 'category' }} · {{ i18n.dateTime(item.createdAt) }} · <a [href]="osm(item)" target="_blank" rel="noopener">OpenStreetMap</a></p>
+          <app-decision-bar [busy]="busy()" approveLabel="photo.approve" rejectLabel="photo.reject" placeholder="photo.rejectReason" (decided)="decidePhoto(item.id, $event)" /></div></li>
+      } @empty { <li class="muted">{{ 'photos.empty' | t }}</li> }</ul><app-pager [page]="p" (go)="loadPhotos($event)" />
+    }
+    <div class="row between wrap places"><h2>{{ 'contributions.places' | t }}</h2><div class="chips">@for (item of statuses; track item) { <button type="button" class="chip" [attr.aria-pressed]="status() === item" (click)="choose(item)">{{ item | code: 'status' }}</button> }</div></div>
     @if (landmarks(); as p) {
       <ul class="list">@for (item of p.items; track item.id) {
         <li><div class="grow"><div class="row between wrap"><strong>{{ item.name }}</strong><span class="badge">{{ item.category | code: 'category' }}</span></div>
@@ -32,7 +42,9 @@ import { Decision, DecisionBar } from './decision-bar';
           @if (item.status === 'PENDING') { <app-decision-bar [busy]="busy()" (decided)="decide('road-conditions', item.id, $event)" /> }</div></li>
       } @empty { <li class="muted">{{ 'admin.nothingHere' | t }}</li> }</ul><app-pager [page]="p" (go)="loadRoads($event)" />
     }`,
-  styles: `.photo { display: block; width: min(100%, 320px); max-height: 220px; object-fit: cover; border-radius: 12px; margin: 10px 0 6px; background: var(--input); } h2 { margin: 22px 0 12px; }`,
+  styles: `.photo { display: block; width: min(100%, 320px); max-height: 220px; object-fit: cover; border-radius: 12px; margin: 10px 0 6px; background: var(--input); }
+    .photo.big { width: min(100%, 520px); max-height: 380px; object-fit: contain; margin-top: 0; }
+    h2 { margin: 22px 0 12px; display: flex; align-items: center; gap: 10px; } .places { margin-top: 10px; } .places h2 { margin-bottom: 0; }`,
 })
 export class AdminContributionsPage extends AdminBase {
   protected readonly ceil = Math.ceil;
@@ -40,10 +52,24 @@ export class AdminContributionsPage extends AdminBase {
   protected readonly status = signal<ContributionStatus>('PENDING');
   protected readonly landmarks = signal<Page<Landmark> | null>(null);
   protected readonly roads = signal<Page<RoadCondition> | null>(null);
+  protected readonly photos = signal<Page<Landmark> | null>(null);
 
   constructor() {
     super();
+    void this.loadPhotos(0);
     this.choose('PENDING');
+  }
+
+  loadPhotos(page: number): Promise<void> {
+    return this.run(async () => this.photos.set(await this.api.get<Page<Landmark>>('/admin/photos', { page })));
+  }
+
+  /** Refus : la photo est supprimée et l'auteur reçoit une notification avec le motif. */
+  decidePhoto(id: number, decision: Decision): Promise<void> {
+    return this.run(async () => {
+      await this.api.put(`/admin/photos/${id}`, decision);
+      await Promise.all([this.loadPhotos(this.photos()?.page ?? 0), this.loadLandmarks(this.landmarks()?.page ?? 0)]);
+    }, this.i18n.t('common.saved'));
   }
 
   choose(status: ContributionStatus): void {
@@ -63,15 +89,12 @@ export class AdminContributionsPage extends AdminBase {
   decide(kind: 'contributions' | 'road-conditions', id: number, decision: Decision): Promise<void> {
     return this.run(async () => {
       await this.api.put(`/admin/${kind}/${id}`, decision);
-      await (kind === 'contributions' ? this.loadLandmarks(0) : this.loadRoads(0));
+      await (kind === 'contributions' ? Promise.all([this.loadLandmarks(0), this.loadPhotos(0)]) : this.loadRoads(0));
     }, this.i18n.t('common.saved'));
   }
 
   removePhoto(id: number): Promise<void> {
-    return this.run(async () => {
-      await this.api.delete(`/admin/landmarks/${id}/photo`);
-      await this.loadLandmarks(this.landmarks()?.page ?? 0);
-    }, this.i18n.t('common.saved'));
+    return this.decidePhoto(id, { approved: false, comment: null });
   }
 
   osm({ lat, lon }: { lat: number; lon: number }): string {

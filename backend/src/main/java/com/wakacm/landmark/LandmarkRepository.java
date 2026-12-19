@@ -24,6 +24,9 @@ public interface LandmarkRepository extends JpaRepository<Landmark, Long>, JpaSp
 
     List<Landmark> findByCreatedByAndPhotoFileIsNotNull(Long userId);
 
+    /** Photos envoyées par les utilisateurs et pas encore vérifiées, les plus récentes d'abord. */
+    Page<Landmark> findByPhotoFileIsNotNullAndPhotoCheckedFalseOrderByIdDesc(Pageable pageable);
+
     /** wk_plain (minuscules, sans accents) : « ebanda » retrouve « Ébanda ». */
     @Query("""
             select distinct l from Landmark l left join l.localNames n

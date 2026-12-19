@@ -67,7 +67,7 @@ export interface Report extends LatLon {
 export type ContributionStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export interface Landmark extends LatLon {
   id: number; name: string; address: string; localNames: string[]; category: string; description?: string; city?: string;
-  neighborhood?: string; sector?: string | null; photoPath?: string | null; accuracyM?: number | null; status: ContributionStatus; createdAt: string;
+  neighborhood?: string; sector?: string | null; photoPath?: string | null; photoChecked?: boolean; accuracyM?: number | null; status: ContributionStatus; createdAt: string;
 }
 export interface RoadCondition extends LatLon {
   id: number; roadName?: string; rating: number; comment?: string; status: ContributionStatus; createdAt: string;

@@ -37,8 +37,10 @@ public class MysqlImport {
             "report_validations", "road_conditions", "business_categories", "businesses", "business_photos",
             "business_reviews", "tourist_places", "trip_shares", "trip_share_access", "feature_flags",
             "feature_configurations", "feature_rollouts", "admin_logs", "application_settings", "notifications",
-            "notification_preferences", "access_attempts");
+            "notification_preferences", "access_attempts", "stored_files");
     private static final Set<String> NOT_DATA = Set.of("flyway_schema_history", "spatial_ref_sys");
+    /** Colonnes créées après l'abandon de MySQL : absentes de l'ancienne base, elles prennent leur valeur par défaut. */
+    private static final Set<String> NEW_COLUMNS = Set.of("landmarks.photo_checked");
     private static final int BATCH = 500;
 
     private record Column(String name, String type) {}
@@ -89,12 +91,14 @@ public class MysqlImport {
             // Les données de référence créées par les migrations sont remplacées par celles de MySQL, avec leurs id.
             st.execute("TRUNCATE " + String.join(", ", TABLES) + " RESTART IDENTITY CASCADE");
         }
+        Set<String> inMysql = mysqlTables(my);
         Map<String, Long> copied = new LinkedHashMap<>();
         for (String table : TABLES) {
-            copied.put(table, copy(my, pg, table));
+            // Table créée après l'abandon de MySQL (stored_files) : rien à copier.
+            copied.put(table, inMysql.contains(table) ? copy(my, pg, table) : 0L);
         }
         for (String table : TABLES) {
-            long source = count(my, table);
+            long source = inMysql.contains(table) ? count(my, table) : 0;
             long done = count(pg, table);
             if (source != done || done != copied.get(table)) {
                 throw new IllegalStateException("table " + table + " : " + source + " lignes dans MySQL, " + done
@@ -107,7 +111,16 @@ public class MysqlImport {
     }
 
     private long copy(Connection my, Connection pg, String table) throws SQLException {
-        List<Column> columns = columns(pg, table);
+        // Une colonne ajoutée après l'abandon de MySQL (photo_checked…) garde sa valeur par défaut.
+        Set<String> inMysql = mysqlColumns(my, table);
+        List<Column> columns = new ArrayList<>();
+        for (Column c : columns(pg, table)) {
+            if (inMysql.contains(c.name())) {
+                columns.add(c);
+            } else if (!NEW_COLUMNS.contains(table + "." + c.name())) {
+                throw new IllegalStateException("colonne " + table + "." + c.name() + " absente de MySQL");
+            }
+        }
         List<String> read = new ArrayList<>();
         List<String> write = new ArrayList<>();
         for (Column c : columns) {
@@ -165,6 +178,31 @@ public class MysqlImport {
             }
         }
         return columns;
+    }
+
+    private static Set<String> mysqlColumns(Connection my, String table) throws SQLException {
+        Set<String> columns = new TreeSet<>();
+        try (PreparedStatement ps = my.prepareStatement(
+                "SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ?")) {
+            ps.setString(1, table);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    columns.add(rs.getString(1).toLowerCase());
+                }
+            }
+        }
+        return columns;
+    }
+
+    private static Set<String> mysqlTables(Connection my) throws SQLException {
+        Set<String> tables = new TreeSet<>();
+        try (Statement st = my.createStatement();
+             ResultSet rs = st.executeQuery("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()")) {
+            while (rs.next()) {
+                tables.add(rs.getString(1).toLowerCase());
+            }
+        }
+        return tables;
     }
 
     /** Une table oubliée dans {@link #TABLES} serait perdue : on refuse de commencer. */

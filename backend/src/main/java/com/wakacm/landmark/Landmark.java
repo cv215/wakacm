@@ -49,6 +49,8 @@ public class Landmark extends BaseEntity {
 
     private Long createdBy;
     private String photoFile;
+    /** Vrai une fois la photo acceptée par un administrateur ; une nouvelle photo de l'auteur repasse à faux. */
+    private boolean photoChecked;
 
     /** Appellations populaires : la recherche les reconnaît au même titre que le nom officiel. */
     @ElementCollection

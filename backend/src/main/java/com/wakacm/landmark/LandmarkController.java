@@ -85,6 +85,21 @@ public class LandmarkController {
         return service.decide(me, id, decision.approved(), decision.comment());
     }
 
+    @GetMapping("/api/v1/admin/photos")
+    @PreAuthorize("hasAnyAuthority('CONTRIBUTIONS_VALIDATE', 'LANDMARKS_MANAGE')")
+    public PageResponse<LandmarkDtos.LandmarkDto> photosToCheck(@RequestParam(defaultValue = "0") int page,
+                                                                @RequestParam(defaultValue = "20") int size) {
+        return service.photosToCheck(page, size);
+    }
+
+    /** approved = false : la photo est supprimée et son auteur reçoit le commentaire. */
+    @PutMapping("/api/v1/admin/photos/{id}")
+    @PreAuthorize("hasAnyAuthority('CONTRIBUTIONS_VALIDATE', 'LANDMARKS_MANAGE')")
+    public LandmarkDtos.LandmarkDto decidePhoto(@AuthenticationPrincipal AppPrincipal me, @PathVariable Long id,
+                                                @Valid @RequestBody Decision decision) {
+        return service.decidePhoto(me, id, decision.approved(), decision.comment());
+    }
+
     @PostMapping("/api/v1/admin/landmarks")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('LANDMARKS_MANAGE')")
