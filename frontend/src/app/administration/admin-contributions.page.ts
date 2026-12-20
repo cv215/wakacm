@@ -19,7 +19,7 @@ import { Decision, DecisionBar } from './decision-bar';
         <li><div class="grow"><img class="photo big" [secureSrc]="item.photoPath!" [alt]="item.name">
           <div class="row between wrap"><strong>{{ item.address }}</strong><span class="badge" [class.ok]="item.status === 'APPROVED'">{{ item.status | code: 'status' }}</span></div>
           <p class="muted small-text">{{ item.category | code: 'category' }} · {{ i18n.dateTime(item.createdAt) }} · <a [href]="osm(item)" target="_blank" rel="noopener">OpenStreetMap</a></p>
-          <app-decision-bar [busy]="busy()" approveLabel="photo.approve" rejectLabel="photo.reject" placeholder="photo.rejectReason" (decided)="decidePhoto(item.id, $event)" /></div></li>
+          <app-decision-bar [busy]="busy()" [approveLabel]="item.status === 'PENDING' ? 'photo.approvePlace' : 'photo.approve'" rejectLabel="photo.reject" placeholder="photo.rejectReason" (decided)="decidePhoto(item.id, $event)" /></div></li>
       } @empty { <li class="muted">{{ 'photos.empty' | t }}</li> }</ul><app-pager [page]="p" (go)="loadPhotos($event)" />
     }
     <div class="row between wrap places"><h2>{{ 'contributions.places' | t }}</h2><div class="chips">@for (item of statuses; track item) { <button type="button" class="chip" [attr.aria-pressed]="status() === item" (click)="choose(item)">{{ item | code: 'status' }}</button> }</div></div>

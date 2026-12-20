@@ -30,7 +30,7 @@ public class PlaceController {
                                             @RequestParam(required = false) Double lon,
                                             @RequestParam(defaultValue = "fr") @Pattern(regexp = "fr|en") String lang) {
         rateLimiter.check("search", me.id().toString(), 120, Duration.ofMinutes(1));
-        return service.search(q, lat, lon, lang);
+        return service.search(q, lat, lon, lang, me.id());
     }
 
     @GetMapping("/nearby")

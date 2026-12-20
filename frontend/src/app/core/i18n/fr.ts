@@ -525,6 +525,7 @@ export const fr = {
   'photo.add': 'Ajouter une photo',
   'photo.added': 'La photo est ajoutée.',
   'photo.approve': 'Photo correcte',
+  'photo.approvePlace': 'Publier le lieu et la photo',
   'photo.change': 'Changer la photo',
   'photo.checking': 'Photo en cours de vérification',
   'photo.hint': 'Elle s’affichera à l’arrivée des personnes qui s’y rendent. La position enregistrée dans la photo est effacée.',

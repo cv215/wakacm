@@ -16,6 +16,8 @@ import com.wakacm.landmark.AddressMatch;
 import com.wakacm.landmark.ContributionStatus;
 import com.wakacm.landmark.Landmark;
 import com.wakacm.landmark.LandmarkRepository;
+import com.wakacm.navigation.FavoritePlace;
+import com.wakacm.navigation.FavoritePlaceRepository;
 import com.wakacm.tourism.TouristPlace;
 import com.wakacm.tourism.TouristPlaceRepository;
 import jakarta.persistence.criteria.Predicate;
@@ -67,9 +69,19 @@ public class PlaceService {
     private final BusinessPhotoRepository businessPhotos;
     private final TouristPlaceRepository touristPlaces;
     private final FeatureService features;
+    private final FavoritePlaceRepository favorites;
 
     @Transactional(readOnly = true)
     public SearchResult search(String query, Double lat, Double lon, String language) {
+        return search(query, lat, lon, language, null);
+    }
+
+    /**
+     * @param userId la personne qui cherche : s'y ajoutent ses favoris et les lieux qu'elle a proposés, même pas
+     *               encore validés. Sans elle, seuls les lieux publiés.
+     */
+    @Transactional(readOnly = true)
+    public SearchResult search(String query, Double lat, Double lon, String language, Long userId) {
         String text = query.trim();
         if (text.length() < 2) {
             return new SearchResult(List.of(), false);
@@ -77,7 +89,14 @@ public class PlaceService {
         String escaped = text.replace("!", "!!").replace("%", "!%").replace("_", "!_");
         Pageable top = PageRequest.of(0, 5);
         List<Place> found = new ArrayList<>();
-        byAddress(text, landmarks.search(escaped, top)).forEach(l -> found.add(fromLandmark(l, lat, lon)));
+        // L'adresse publiée passe en premier : valider le texte tapé sans choisir mène à elle.
+        byAddress(text, landmarks.search(escaped, userId, top), userId)
+                .forEach(l -> found.add(fromLandmark(l, lat, lon, language)));
+        if (userId != null) {
+            favorites.search(userId, escaped, top).stream().map(f -> fromFavorite(f, lat, lon, language))
+                    .filter(p -> found.stream().noneMatch(f -> same(f, p)))
+                    .toList().forEach(found::add);
+        }
         cities.searchByPrefix(escaped, top).forEach(c -> found.add(fromCity(c, lat, lon)));
         neighborhoods.search(escaped, top).forEach(n -> found.add(fromNeighborhood(n, lat, lon)));
         businesses.search(escaped, top).forEach(b -> found.add(fromBusiness(b, lat, lon)));
@@ -103,7 +122,7 @@ public class PlaceService {
      * sont relus, puis classés par {@link AddressMatch} : l'adresse exacte d'abord, puis celle qui reprend le plus de
      * mots. Un mot en trop, une lettre de travers ou un quartier voisin n'empêchent plus de la retrouver.
      */
-    private Stream<Landmark> byAddress(String text, List<Landmark> named) {
+    private Stream<Landmark> byAddress(String text, List<Landmark> named, Long userId) {
         List<String> typed = AddressMatch.typed(text);
         List<String> searchable = typed.stream().filter(w -> w.length() >= 3 && w.matches("[\\p{L}\\p{N}]+"))
                 .limit(12).toList();
@@ -114,7 +133,12 @@ public class PlaceService {
                     .map(like -> sql.or(sql.like(landmark.get("addressKey"), like),
                             sql.like(sql.function("wk_plain", String.class, landmark.get("sector")), like)))
                     .toArray(Predicate[]::new);
-            return sql.and(sql.equal(landmark.get("status"), ContributionStatus.APPROVED), sql.or(each));
+            Predicate visible = sql.equal(landmark.get("status"), ContributionStatus.APPROVED);
+            if (userId != null) {
+                visible = sql.or(visible, sql.and(sql.equal(landmark.get("status"), ContributionStatus.PENDING),
+                        sql.equal(landmark.get("createdBy"), userId)));
+            }
+            return sql.and(visible, sql.or(each));
         };
         List<Landmark> candidates = searchable.isEmpty() ? List.of()
                 : landmarks.findAll(any, PageRequest.of(0, 200)).getContent();
@@ -161,7 +185,7 @@ public class PlaceService {
                 .forEach(b -> found.add(fromBusiness(b, lat, lon)));
         landmarks.findApprovedInBox(box.south(), box.west(), box.north(), box.east()).stream()
                 .filter(l -> l.getCategory().getCode().equals(category))
-                .map(l -> fromLandmark(l, lat, lon))
+                .map(l -> fromLandmark(l, lat, lon, language))
                 .filter(p -> found.stream().noneMatch(f -> same(f, p)))
                 .toList().forEach(found::add);
         provider.nearby(category, lat, lon, radius, language, 30).stream()
@@ -251,8 +275,20 @@ public class PlaceService {
                 distance(pLat, pLon, lat, lon), businessId);
     }
 
-    private static Place fromLandmark(Landmark l, Double lat, Double lon) {
-        List<String> detail = new ArrayList<>(l.getLocalNames());
+    /** Un favori est un lieu à soi : source USER, comme dans la liste des favoris. */
+    private static Place fromFavorite(FavoritePlace f, Double lat, Double lon, String language) {
+        String star = "en".equals(language) ? "★ Favourite" : "★ Favori";
+        String detail = f.getDetail() == null || f.getDetail().isBlank() ? star : star + " · " + f.getDetail();
+        return new Place("USER", "FAVORITE", f.getLabel(), detail, f.getLatitude(), f.getLongitude(),
+                distance(f.getLatitude(), f.getLongitude(), lat, lon), null);
+    }
+
+    private static Place fromLandmark(Landmark l, Double lat, Double lon, String language) {
+        List<String> detail = new ArrayList<>();
+        if (l.getStatus() == ContributionStatus.PENDING) {
+            detail.add("en".equals(language) ? "Your place · awaiting approval" : "Votre lieu · en attente de validation");
+        }
+        detail.addAll(l.getLocalNames());
         Stream.of(l.getNeighborhood(), l.getSector()).filter(part -> part != null && !part.isBlank())
                 .forEach(detail::add);
         if (l.getCity() != null && !l.getCity().isBlank()) {

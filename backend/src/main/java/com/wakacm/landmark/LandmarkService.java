@@ -95,6 +95,10 @@ public class LandmarkService {
         if (landmark.getPhotoFile() == null) {
             throw BusinessException.notFound("PHOTO_NOT_FOUND");
         }
+        if (approved && landmark.getStatus() == ContributionStatus.PENDING) {
+            // Accepter la photo d'un lieu en attente, c'est l'avoir vu en entier : le lieu est publié avec elle.
+            return decide(actor, id, true, comment);
+        }
         if (approved) {
             landmark.setPhotoChecked(true);
         } else {

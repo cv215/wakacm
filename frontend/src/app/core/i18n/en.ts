@@ -526,6 +526,7 @@ export const en: Dictionary = {
   'photo.add': 'Add a photo',
   'photo.added': 'The photo has been added.',
   'photo.approve': 'Photo is fine',
+  'photo.approvePlace': 'Publish the place and photo',
   'photo.change': 'Change photo',
   'photo.checking': 'Photo being checked',
   'photo.hint': 'It will be shown to people when they arrive there. Location data stored in the photo is removed.',

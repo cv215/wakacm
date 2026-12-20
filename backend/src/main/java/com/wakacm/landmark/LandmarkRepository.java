@@ -27,12 +27,16 @@ public interface LandmarkRepository extends JpaRepository<Landmark, Long>, JpaSp
     /** Photos envoyées par les utilisateurs et pas encore vérifiées, les plus récentes d'abord. */
     Page<Landmark> findByPhotoFileIsNotNullAndPhotoCheckedFalseOrderByIdDesc(Pageable pageable);
 
-    /** wk_plain (minuscules, sans accents) : « ebanda » retrouve « Ébanda ». */
+    /**
+     * wk_plain (minuscules, sans accents) : « ebanda » retrouve « Ébanda ». Les lieux publiés, plus ceux que la
+     * personne a proposés et qui attendent encore la validation : son auteur doit pouvoir y aller tout de suite.
+     */
     @Query("""
             select distinct l from Landmark l left join l.localNames n
-            where l.status = com.wakacm.landmark.ContributionStatus.APPROVED
+            where (l.status = com.wakacm.landmark.ContributionStatus.APPROVED
+                   or l.status = com.wakacm.landmark.ContributionStatus.PENDING and l.createdBy = :userId)
               and (wk_plain(l.name) like concat('%', wk_plain(:text), '%') escape '!' or wk_plain(n) like concat('%', wk_plain(:text), '%') escape '!')""")
-    List<Landmark> search(String text, Pageable pageable);
+    List<Landmark> search(String text, Long userId, Pageable pageable);
 
     @Query(nativeQuery = true, value = """
             SELECT l.* FROM landmarks l

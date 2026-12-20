@@ -530,12 +530,24 @@ class ApiIntegrationTest {
         long id = call(post("/api/v1/contributions"), user, """
                 {"name":"Carrefour de la Réunification","localNames":["Carrefour Tampon"],"category":"CROSSROADS",
                  "city":"Yaoundé","neighborhood":"Mvog-Mbi","lat":3.85,"lon":11.51,"accuracyM":8}""", 201, null).path("id").asLong();
-        assertThat(search(user, "tampon").toString()).doesNotContain("Réunification");
+        JsonNode mine = search(user, "tampon").path("places").get(0);
+        assertThat(mine.path("name").asText()).as("l'auteur retrouve son lieu avant la validation")
+                .isEqualTo("Carrefour de la Réunification");
+        assertThat(mine.path("detail").asText()).startsWith("Votre lieu · en attente de validation");
+        String other = token(register(email()));
+        assertThat(search(other, "tampon").toString()).as("les autres attendent la validation")
+                .doesNotContain("Réunification");
+        call(post("/api/v1/favorites"), other, "{\"label\":\"Chez Tantine Ébanda\",\"lat\":3.86,\"lon\":11.52}", 201, null);
+        JsonNode favorite = search(other, "tantine ebanda").path("places").get(0);
+        assertThat(favorite.path("name").asText()).as("un favori se retrouve par la recherche").isEqualTo("Chez Tantine Ébanda");
+        assertThat(favorite.path("source").asText()).isEqualTo("USER");
+        assertThat(search(user, "tantine ebanda").toString()).doesNotContain("Tantine");
         call(put("/api/v1/admin/contributions/" + id), admin, "{\"approved\":true}", 200, null);
         JsonNode found = search(user, "carrefour tampon").path("places").get(0);
         assertThat(found.path("name").asText()).isEqualTo("Carrefour de la Réunification");
         assertThat(found.path("source").asText()).isEqualTo("WAKACM");
-        assertThat(search(user, "reunification").path("places").get(0).path("name").asText())
+        assertThat(found.path("detail").asText()).doesNotContain("attente");
+        assertThat(search(other, "reunification").path("places").get(0).path("name").asText())
                 .as("la recherche ignore les accents").isEqualTo("Carrefour de la Réunification");
     }
 
@@ -589,6 +601,35 @@ class ApiIntegrationTest {
         call(post(url), other, place.formatted("Salon Bella", "3.9031", here), 409, "ADDRESS_ALREADY_USED");
         call(put(admins + refused), admin, "{\"approved\":false}", 200, null);
         call(post(url), other, place.formatted("Salon Bella", "3.9031", here), 201, null);
+    }
+
+    @Test
+    void acceptingThePhotoOfAPendingPlacePublishesIt() throws Exception {
+        String author = token(register(email()));
+        String other = token(register(email()));
+        long id = call(post("/api/v1/contributions"), author, """
+                {"name":"Boutique Mama Ngono","category":"SHOP","city":"Yaoundé","neighborhood":"Essos",
+                 "lat":3.873,"lon":11.538,"accuracyM":6}""", 201, null).path("id").asLong();
+        mvc.perform(auth(multipart("/api/v1/contributions/" + id + "/photo")
+                .file(new MockMultipartFile("file", "a.png", "image/png", png())), author)).andExpect(status().isOk());
+        assertThat(search(other, "mama ngono").toString()).doesNotContain("Mama Ngono");
+        call(put("/api/v1/admin/photos/" + id), admin, "{\"approved\":true}", 200, null);
+        JsonNode found = search(other, "boutique mama ngono").path("places").get(0);
+        assertThat(found.path("name").asText()).as("« Photo correcte » publie aussi le lieu en attente")
+                .isEqualTo("Boutique Mama Ngono");
+        call(put("/api/v1/admin/contributions/" + id), admin, "{\"approved\":true}", 409, "ALREADY_PROCESSED");
+
+        // N'importe qui tape l'adresse et obtient le chemin depuis sa position, quel que soit le moyen choisi.
+        for (String mode : List.of("WALK", "BICYCLE", "MOTORCYCLE", "CAR")) {
+            JsonNode routes = call(post("/api/v1/routes/calculate"), other, """
+                    {"origin":{"label":"Ma position","point":{"lat":3.8935,"lon":11.5094}},
+                     "destination":{"label":"%s","point":{"lat":%s,"lon":%s}},"mode":"%s","language":"fr"}"""
+                    .formatted(found.path("name").asText(), found.path("lat").asText(), found.path("lon").asText(),
+                            mode), 200, null).path("routes");
+            assertThat(routes).as(mode).isNotEmpty();
+            assertThat(routes.get(0).path("mode").asText()).isEqualTo(mode);
+            assertThat(routes.get(0).path("destination").path("label").asText()).isEqualTo("Boutique Mama Ngono");
+        }
     }
 
     @Test
