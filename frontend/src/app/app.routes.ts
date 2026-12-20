@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
-import { authenticated, featureEnabled, guestOnly, openPlanner, permission, staffOnly } from './core/guards';
+import { MODERATION, PLACES, SETTINGS, hubPermissions } from './administration/admin-hubs';
+import { anyPermission, authenticated, featureEnabled, guestOnly, openPlanner, permission, staffOnly } from './core/guards';
 
 export const routes: Routes = [
   { path: 'suivi/:token', title: 'WAKACM', loadComponent: () => import('./trips/shared-trip.page').then((m) => m.SharedTripPage) },
@@ -37,6 +38,10 @@ export const routes: Routes = [
             loadComponent: () => import('./administration/admin-layout').then((m) => m.AdminLayout),
             children: [
               { path: '', pathMatch: 'full', loadComponent: () => import('./administration/admin-dashboard.page').then((m) => m.AdminDashboardPage) },
+              // Espaces de la maquette : chacun regroupe sous des onglets les pages ci-dessous, qui restent accessibles.
+              { path: 'moderation', canActivate: [anyPermission(hubPermissions(MODERATION))], data: MODERATION, loadComponent: () => import('./administration/admin-hub').then((m) => m.AdminHub) },
+              { path: 'lieux-geographie', canActivate: [anyPermission(hubPermissions(PLACES))], data: PLACES, loadComponent: () => import('./administration/admin-hub').then((m) => m.AdminHub) },
+              { path: 'reglages', canActivate: [anyPermission(hubPermissions(SETTINGS))], data: SETTINGS, loadComponent: () => import('./administration/admin-hub').then((m) => m.AdminHub) },
               { path: 'utilisateurs', canActivate: [permission('USERS_MANAGE')], loadComponent: () => import('./administration/admin-users.page').then((m) => m.AdminUsersPage) },
               { path: 'signalements', canActivate: [permission('REPORTS_VALIDATE')], loadComponent: () => import('./administration/admin-reports.page').then((m) => m.AdminReportsPage) },
               { path: 'contributions', canActivate: [permission('CONTRIBUTIONS_VALIDATE')], loadComponent: () => import('./administration/admin-contributions.page').then((m) => m.AdminContributionsPage) },

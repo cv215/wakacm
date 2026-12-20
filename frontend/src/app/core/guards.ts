@@ -30,5 +30,11 @@ export const staffOnly: CanActivateFn = () =>
 export const permission = (code: string): CanActivateFn => () =>
   inject(AuthService).can(code) || inject(Router).createUrlTree(['/administration']);
 
+/** Laisse passer qui a au moins une de ces permissions (espaces d'administration à onglets). */
+export const anyPermission = (codes: string[]): CanActivateFn => () => {
+  const auth = inject(AuthService);
+  return codes.some((code) => auth.can(code)) || inject(Router).createUrlTree(['/administration']);
+};
+
 export const featureEnabled = (code: FeatureCode): CanActivateFn => () =>
   inject(FeatureService).enabled(code) || inject(Router).createUrlTree(['/planificateur']);

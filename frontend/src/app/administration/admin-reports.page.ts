@@ -22,7 +22,11 @@ import { Decision, DecisionBar } from './decision-bar';
           @if (active(item)) { <div class="row mt"><span class="badge ok">{{ 'admin.activeUntil' | t: { date: i18n.dateTime(item.expiresAt!) } }}</span><button type="button" class="btn ghost small" (click)="close(item)">{{ 'admin.closeAlert' | t }}</button></div> }</div></li>
       } @empty { <li class="muted">{{ 'admin.nothingHere' | t }}</li> }</ul><app-pager [page]="p" (go)="load($event)" />
     }`,
-  styles: `.map { padding: 0; overflow: hidden; margin-bottom: 14px; } app-map { height: 280px; }`,
+  styles: `
+    .map { padding: 0; overflow: hidden; margin-bottom: 14px; border-radius: 16px; } app-map { height: 300px; }
+    .list > li { border-radius: 14px; padding: 16px !important; }
+    .photos { display: flex; gap: 8px; flex-wrap: wrap; }
+    .photos img { width: 132px; height: 96px; object-fit: cover; border-radius: 10px; }`,
 })
 export class AdminReportsPage extends AdminBase {
   protected readonly statuses: Report['status'][] = ['PENDING', 'VALIDATED', 'REJECTED'];

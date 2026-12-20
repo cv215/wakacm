@@ -57,6 +57,10 @@ export class I18n {
     return new Date(date).toLocaleTimeString(this.lang(), { hour: '2-digit', minute: '2-digit' });
   }
 
+  date(date: Date | string): string {
+    return new Date(date).toLocaleDateString(this.lang(), { dateStyle: 'medium' });
+  }
+
   dateTime(date: Date | string): string {
     return new Date(date).toLocaleString(this.lang(), { dateStyle: 'medium', timeStyle: 'short' });
   }
