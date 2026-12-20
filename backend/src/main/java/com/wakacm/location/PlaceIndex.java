@@ -84,7 +84,7 @@ public class PlaceIndex {
             for (String line = in.readLine(); line != null; line = in.readLine()) {
                 String[] c = line.split("\t", -1);
                 List<String> aliases = c[1].isEmpty() ? List.of() : List.of(c[1].split(";"));
-                Entry entry = new Entry(c[0], String.join(" ", tokens(c[0])), aliases, c[2].intern(),
+                Entry entry = new Entry(c[0], String.join(" ", tokens(c[0])), aliases, kind(c[2], c[0], Double.parseDouble(c[7])).intern(),
                         Double.parseDouble(c[3]), Double.parseDouble(c[4]), c[5], Double.parseDouble(c[7]));
                 int id = entries.size();
                 entries.add(entry);
@@ -106,6 +106,51 @@ public class PlaceIndex {
     public int size() {
         return entries.size();
     }
+
+    /**
+     * Affine la catégorie livrée par l'annuaire, pour que « supermarché », « boutique » ou « chefferie » trouvent les
+     * bons lieux autour de soi :
+     * <ul>
+     *   <li>les supermarchés OpenStreetMap sont rangés parmi les marchés avec une importance de 2 (les marchés et
+     *       centres commerciaux ont 3) ; leur nom ou celui des grandes enseignes les trahit aussi ;</li>
+     *   <li>les chefferies, lamidats et palais des Fons sont des lieux divers, administratifs ou touristiques ;</li>
+     *   <li>les commerces sont des lieux divers dont le nom dit clairement qu'ils vendent quelque chose.</li>
+     * </ul>
+     */
+    static String kind(String type, String name, double weight) {
+        String plain = MARKS.matcher(Normalizer.normalize(name, Normalizer.Form.NFD)).replaceAll("")
+                .toLowerCase(Locale.ROOT);
+        boolean shopLike = "OTHER".equals(type) || "MARKET".equals(type) || "SHOP".equals(type);
+        if (shopLike && SUPERMARKET_NAME.matcher(plain).find()) {
+            return "SUPERMARKET";
+        }
+        if ("MARKET".equals(type) && weight < 3 && !MARKET_NAME.matcher(plain).find()) {
+            return "SUPERMARKET";
+        }
+        if (CHIEFDOM_FROM.contains(type) && CHIEFDOM_NAME.matcher(plain).find()) {
+            return "CHIEFDOM";
+        }
+        if ("OTHER".equals(type) && SHOP_NAME.matcher(plain).find() && !NOT_SHOP.matcher(plain).find()) {
+            return "SHOP";
+        }
+        return type;
+    }
+
+    static String kind(String type, String name) {
+        return kind(type, name, 0);
+    }
+
+    private static final Pattern SUPERMARKET_NAME = Pattern.compile("\\b(supermarches?|super marche|supermarkets?"
+            + "|hypermarches?|superettes?|santa lucia|mahima|dovv|super u|spar|casino|carrefour market|niki)\\b");
+    private static final Pattern MARKET_NAME = Pattern.compile("\\b(marches?|markets?|mall|centre commercial)\\b");
+    private static final Set<String> CHIEFDOM_FROM = Set.of("OTHER", "ADMINISTRATION", "TOURISM", "MONUMENT");
+    private static final Pattern CHIEFDOM_NAME = Pattern.compile("\\b(chefferies?|lamidats?|lamido|sultanats?"
+            + "|palais (royal|du roi|du sultan|du lamido)|fon'?s palace|fons palace|chiefdom|chieftaincy)\\b");
+
+    private static final Pattern SHOP_NAME = Pattern.compile("\\b(boutiques?|shop|shopping|store|supermarche|superette"
+            + "|alimentation|quincaillerie|librairie|magasins?|epicerie|mini ?market|bazar|cosmetiques?|boulangerie"
+            + "|cash and carry)\\b");
+    private static final Pattern NOT_SHOP = Pattern.compile("\\b(coffee|restaurant|snack|cafe)\\b");
 
     /** Mots d'un texte, sans accents ni casse. Les mots vides sont ignorés, sauf s'il n'y a qu'eux. */
     static List<String> tokens(String text) {

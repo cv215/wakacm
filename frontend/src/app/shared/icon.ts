@@ -6,6 +6,8 @@ import {
   RefreshCw, RotateCw, Route, Search, Send, Settings, Share2, Shield, ShieldAlert, Ship, Star, Sun, Trash2,
   TriangleAlert, Undo2, User, Users, Volume2, VolumeX, WifiOff, X, createElement, Box, Activity, ScrollText,
   SlidersHorizontal, ToggleRight, Camera, KeyRound, ArrowUpRight, Eye, EyeOff, Lock, Mail, ShieldCheck,
+  BedDouble, Castle, Fuel, GraduationCap, Hospital, Pill, School, ShoppingBag, ShoppingCart, Signpost, Store,
+  UtensilsCrossed, Wrench,
 } from 'lucide';
 
 /** Silhouette de marcheur de la maquette (tracé Tabler Icons, licence MIT), absente de Lucide. */
@@ -26,9 +28,20 @@ const ICONS = {
   user: User, users: Users, volume: Volume2, mute: VolumeX, offline: WifiOff, close: X, cube: Box, walk: WALKER,
   activity: Activity, log: ScrollText, sliders: SlidersHorizontal, toggle: ToggleRight, camera: Camera, key: KeyRound,
   'arrow-up-right': ArrowUpRight, eye: Eye, 'eye-off': EyeOff, lock: Lock, 'shield-check': ShieldCheck,
+  bed: BedDouble, castle: Castle, fuel: Fuel, graduation: GraduationCap, hospital: Hospital, pill: Pill, school: School,
+  bag: ShoppingBag, cart: ShoppingCart, signpost: Signpost, store: Store, utensils: UtensilsCrossed, wrench: Wrench,
 } satisfies Record<string, IconNode>;
 
 export type IconName = keyof typeof ICONS;
+
+/** Icône de chaque type de lieu, comme `categoryIcon` de l'application. */
+export const categoryIcon = (category: string): IconName =>
+  (({
+    PHARMACY: 'pill', HOSPITAL: 'hospital', FUEL: 'fuel', RESTAURANT: 'utensils', HOTEL: 'bed', MARKET: 'store',
+    SUPERMARKET: 'cart', SHOP: 'bag', GARAGE: 'wrench', SCHOOL: 'school', UNIVERSITY: 'graduation', CHIEFDOM: 'castle',
+    CROSSROADS: 'signpost', ADMINISTRATION: 'landmark', MONUMENT: 'landmark', TOURISM: 'camera', STREET: 'route',
+    CITY: 'building',
+  }) as Record<string, IconName>)[category] ?? 'pin';
 
 export const MODE_ICONS = { WALK: 'walk', BICYCLE: 'bike', MOTORCYCLE: 'moto', CAR: 'car' } as const;
 

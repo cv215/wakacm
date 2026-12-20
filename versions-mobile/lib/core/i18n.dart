@@ -1,0 +1,206 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+
+import 'storage.dart';
+
+/// Textes propres au téléphone : écrans de la maquette qui n'existent pas sur le site, et messages du site qui
+/// parlent du navigateur (« l'icône à gauche de l'adresse du site ») réécrits pour une application.
+const Map<String, Map<String, String>> _mobile = {
+  'fr': {
+    'mobile.tagline': 'Le GPS du Cameroun',
+    'mobile.intro.palace': 'Palais de l\'Unité',
+    'mobile.intro.palaceCity': 'Yaoundé',
+    'mobile.intro.coast': 'Golfe de Guinée',
+    'mobile.intro.coastCity': 'Côte atlantique',
+    'mobile.intro.statue': 'La Nouvelle Liberté',
+    'mobile.intro.statueCity': 'Douala',
+    'mobile.slide1': 'Découvrez le Cameroun,\nnaviguez simplement.',
+    'mobile.slide2': 'Itinéraires optimisés pour la marche, le vélo, la moto et la voiture.',
+    'mobile.slide3': 'Alertes vérifiées, cartes hors connexion et guidage vocal.',
+    'mobile.or': 'ou',
+    'mobile.signUp': 'S’inscrire',
+    'mobile.terms':
+        'En créant un compte, vous acceptez les conditions d’utilisation et la politique de confidentialité.',
+    'mobile.legal': 'Conditions et confidentialité',
+    'mobile.whereTo': 'Où souhaitez-vous aller ?',
+    'mobile.more': 'Plus',
+    'mobile.home': 'Accueil',
+    'mobile.profile': 'Profil',
+    'mobile.retry': 'Réessayer',
+    'mobile.gpsSettings': 'Ouvrir les réglages',
+    'error.GPS_DENIED': 'Localisation refusée. Autorisez la position de WAKACM dans les réglages du téléphone, ou saisissez votre départ.',
+    'mobile.explore': 'Explorer',
+    'mobile.usefulPlaces': 'Lieux utiles',
+    'mobile.camera': 'Prendre une photo',
+    'mobile.gallery': 'Choisir dans la galerie',
+    'mobile.presence': 'Je confirme être physiquement devant l’emplacement que je souhaite enregistrer.',
+    'mobile.presenceMissing': 'Cochez cette case pour envoyer votre adresse.',
+    'mobile.removeZone': 'Supprimer « {name} » ? La carte ne sera plus disponible sans connexion.',
+    'mobile.shops': 'Boutique',
+    'mobile.view3d': 'Vue 3D : bâtiments en relief',
+    'privacy.title': 'Confidentialité et sécurité de vos données',
+    'privacy.intro': 'WAKACM ne recueille que ce qui sert à vous guider. Vos données ne sont ni vendues, ni louées, ni utilisées pour de la publicité.',
+    'privacy.transitTitle': 'Échanges chiffrés',
+    'privacy.transit': 'Toutes les communications entre l’application et nos serveurs passent par une connexion chiffrée (HTTPS / TLS) : personne ne peut lire ni modifier vos données en chemin.',
+    'privacy.passwordTitle': 'Mot de passe protégé',
+    'privacy.password': 'Votre mot de passe n’est jamais enregistré en clair. Seule une empreinte BCrypt, impossible à inverser, est conservée : personne, pas même l’équipe WAKACM, ne peut le lire.',
+    'privacy.sessionsTitle': 'Connexions sécurisées',
+    'privacy.sessions': 'Les jetons de connexion sont tirés au hasard (256 bits) et seule leur empreinte SHA-256 est gardée. L’accès expire au bout de 15 minutes et se renouvelle tout seul ; vous voyez vos appareils connectés et pouvez les déconnecter à tout moment.',
+    'privacy.attacksTitle': 'Protection contre les intrusions',
+    'privacy.attacks': 'Après plusieurs tentatives de connexion erronées, les essais sont suspendus un moment. Les codes de réinitialisation du mot de passe ne servent qu’une fois et expirent après 15 minutes.',
+    'privacy.locationTitle': 'Votre position',
+    'privacy.location': 'Votre position sert à calculer vos trajets et à vous proposer les lieux proches. Elle n’est partagée que lorsque vous le décidez : partage de trajet, signalement ou contribution.',
+    'privacy.controlTitle': 'Vous gardez le contrôle',
+    'privacy.control': 'Vous choisissez combien de temps garder votre historique : les trajets plus anciens sont effacés chaque nuit. Vous pouvez supprimer votre compte à tout moment ; vos trajets, favoris, sessions, signalements et photos sont alors effacés définitivement.',
+    'privacy.accessTitle': 'Accès limité',
+    'privacy.access':
+        'Seuls les membres habilités de l’équipe accèdent aux outils de modération, chacun selon ses autorisations.',
+    'mobile.privacy': 'Confidentialité',
+    'mobile.view2d': 'Revenir à la vue à plat',
+    'category.SUPERMARKET': 'Supermarché',
+    'category.CHIEFDOM': 'Chefferie',
+    'mobile.nearYou': 'Près de vous · {category}',
+    'mobile.nearNone': 'Aucun lieu de ce type dans les environs.',
+    'mobile.aroundMe': 'Autour de moi',
+    'mobile.otherResults': 'Autres résultats',
+    'mobile.seeAll': 'Tout voir sur la carte',
+    'mobile.needPosition': 'Activez la localisation pour voir les lieux proches de vous.',
+    'onSite.denied':
+        'Localisation bloquée. Autorisez la position de WAKACM dans les réglages du téléphone, puis réessayez.',
+    'onSite.slow': 'Le GPS n’est pas encore assez précis. Sortez à ciel ouvert, loin des murs, et restez immobile.',
+    'mobile.welcome': 'Trouvez, naviguez, explorez le Cameroun en toute simplicité.',
+  },
+  'en': {
+    'mobile.tagline': 'The GPS of Cameroon',
+    'mobile.intro.palace': 'Unity Palace',
+    'mobile.intro.palaceCity': 'Yaoundé',
+    'mobile.intro.coast': 'Gulf of Guinea',
+    'mobile.intro.coastCity': 'Atlantic coast',
+    'mobile.intro.statue': 'La Nouvelle Liberté',
+    'mobile.intro.statueCity': 'Douala',
+    'mobile.slide1': 'Discover Cameroon,\nfind your way easily.',
+    'mobile.slide2': 'Optimised routes for walking, cycling, motorbikes and cars.',
+    'mobile.slide3': 'Verified alerts, offline maps and voice guidance.',
+    'mobile.or': 'or',
+    'mobile.signUp': 'Sign up',
+    'mobile.terms': 'By creating an account, you accept the terms of use and the privacy policy.',
+    'mobile.legal': 'Terms and privacy',
+    'mobile.whereTo': 'Where do you want to go?',
+    'mobile.more': 'More',
+    'mobile.home': 'Home',
+    'mobile.profile': 'Profile',
+    'mobile.retry': 'Try again',
+    'mobile.gpsSettings': 'Open settings',
+    'error.GPS_DENIED':
+        'Location denied. Allow WAKACM to use your location in the phone settings, or type your starting point.',
+    'mobile.explore': 'Explore',
+    'mobile.usefulPlaces': 'Useful places',
+    'mobile.camera': 'Take a photo',
+    'mobile.gallery': 'Choose from gallery',
+    'mobile.presence': 'I confirm I am physically in front of the place I want to save.',
+    'mobile.presenceMissing': 'Tick this box to send your address.',
+    'mobile.removeZone': 'Delete “{name}”? The map will no longer be available offline.',
+    'mobile.shops': 'Shop',
+    'mobile.view3d': '3D view: buildings in relief',
+    'privacy.title': 'Privacy and security of your data',
+    'privacy.intro':
+        'WAKACM only collects what it needs to guide you. Your data is never sold, rented or used for advertising.',
+    'privacy.transitTitle': 'Encrypted connections',
+    'privacy.transit': 'Everything exchanged between the app and our servers goes through an encrypted connection (HTTPS / TLS): nobody can read or change your data on the way.',
+    'privacy.passwordTitle': 'Protected password',
+    'privacy.password': 'Your password is never stored in plain text. Only a BCrypt fingerprint, which cannot be reversed, is kept: nobody, not even the WAKACM team, can read it.',
+    'privacy.sessionsTitle': 'Secure sign-ins',
+    'privacy.sessions': 'Sign-in tokens are random (256 bits) and only their SHA-256 fingerprint is kept. Access expires after 15 minutes and renews automatically; you can see your signed-in devices and sign them out at any time.',
+    'privacy.attacksTitle': 'Protection against intrusions',
+    'privacy.attacks': 'After several wrong sign-in attempts, further tries are paused for a while. Password reset codes work only once and expire after 15 minutes.',
+    'privacy.locationTitle': 'Your location',
+    'privacy.location': 'Your location is used to compute your trips and suggest nearby places. It is only shared when you decide to: trip sharing, reports or contributions.',
+    'privacy.controlTitle': 'You stay in control',
+    'privacy.control': 'You choose how long your history is kept: older trips are erased every night. You can delete your account at any time; your trips, favourites, sessions, reports and photos are then permanently erased.',
+    'privacy.accessTitle': 'Limited access',
+    'privacy.access': 'Only authorised team members can use the moderation tools, each within their own permissions.',
+    'mobile.privacy': 'Privacy',
+    'mobile.view2d': 'Back to flat view',
+    'category.SUPERMARKET': 'Supermarket',
+    'category.CHIEFDOM': 'Chiefdom',
+    'mobile.nearYou': 'Near you · {category}',
+    'mobile.nearNone': 'No place of this kind nearby.',
+    'mobile.aroundMe': 'Around me',
+    'mobile.otherResults': 'Other results',
+    'mobile.seeAll': 'See all on the map',
+    'mobile.needPosition': 'Turn on location to see places near you.',
+    'onSite.denied': 'Location blocked. Allow WAKACM to use your location in the phone settings, then try again.',
+    'onSite.slow': 'GPS is not precise enough yet. Go outside, away from walls, and stay still.',
+    'mobile.welcome': 'Find, navigate and explore Cameroon with ease.',
+  },
+};
+
+/// Langue de l'application et textes du site (assets/i18n, copiés par tool/sync_i18n.mjs), comme `I18n` du site.
+class I18n extends ChangeNotifier {
+  I18n._();
+
+  static final I18n instance = I18n._();
+
+  final Map<String, Map<String, String>> _dictionaries = {};
+  String lang = 'fr';
+
+  Future<void> init() async {
+    for (final code in ['fr', 'en']) {
+      final json = jsonDecode(await rootBundle.loadString('assets/i18n/$code.json')) as Map<String, dynamic>;
+      _dictionaries[code] = {...json.cast<String, String>(), ..._mobile[code]!};
+    }
+    // Même règle que le site : français, sauf si l'anglais a été choisi.
+    lang = Storage.instance.get<String>('lang') == 'en' ? 'en' : 'fr';
+  }
+
+  void use(String language) {
+    final next = language == 'en' ? 'en' : 'fr';
+    if (next == lang) return;
+    lang = next;
+    Storage.instance.set('lang', lang);
+    notifyListeners();
+  }
+
+  bool has(String key) => _dictionaries['fr']!.containsKey(key);
+
+  /// [language] force une langue : le guidage parle dans la langue de ses instructions, pas forcément celle de l'écran.
+  String t(String key, [Map<String, Object?> params = const {}, String? language]) {
+    final text = _dictionaries[language ?? lang]![key] ?? _dictionaries['fr']![key] ?? key;
+    return text.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => params.containsKey(m[1]) ? '${params[m[1]]}' : m[0]!);
+  }
+
+  /// Traduit une clé construite à partir d'un code serveur ; renvoie le code si aucune traduction n'existe.
+  String code(String prefix, String code) => has('$prefix.$code') ? t('$prefix.$code') : code;
+
+  String error(String code) => has('error.$code') ? t('error.$code') : t('error.INTERNAL_ERROR');
+
+  String distance(num meters) {
+    if (meters < 1000) {
+      final step = meters > 100 ? 10 : 1;
+      return '${(meters / step).round() * step} m';
+    }
+    final digits = meters < 100000 ? 1 : 0;
+    return '${NumberFormat.decimalPatternDigits(locale: lang, decimalDigits: digits).format(meters / 1000)} km';
+  }
+
+  String duration(num seconds) {
+    final minutes = (seconds / 60).round().clamp(1, 1 << 30);
+    if (minutes < 60) return '$minutes min';
+    final rest = minutes % 60;
+    return '${minutes ~/ 60} h${rest > 0 ? ' ${rest.toString().padLeft(2, '0')}' : ''}';
+  }
+
+  String time(Object date) => DateFormat.Hm(lang).format(_date(date));
+
+  String dateTime(Object date) => DateFormat.yMMMd(lang).add_Hm().format(_date(date));
+
+  String date(Object date) => DateFormat.yMMMd(lang).format(_date(date));
+
+  DateTime _date(Object date) => (date is DateTime ? date : DateTime.parse('$date')).toLocal();
+}
+
+/// Raccourci : `t('auth.login')`.
+String t(String key, [Map<String, Object?> params = const {}]) => I18n.instance.t(key, params);

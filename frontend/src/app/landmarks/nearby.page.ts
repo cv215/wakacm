@@ -1,19 +1,20 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { Api } from '../core/api';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Api, ApiError } from '../core/api';
+import { categoryLabel } from '../core/categories';
 import { FeatureService } from '../core/feature.service';
 import { LocationError, currentPosition } from '../core/geolocation';
-import { CodePipe, I18n, TranslatePipe } from '../core/i18n/i18n.service';
+import { I18n, TranslatePipe } from '../core/i18n/i18n.service';
 import { LatLon, NEARBY_CATEGORIES, Place } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { MapView } from '../map/map-view';
 import { PlaceSearch } from '../map/place-search';
 import { PlannerStore } from '../routing/planner.store';
-import { Icon } from '../shared/icon';
+import { Icon, categoryIcon } from '../shared/icon';
 
 @Component({
   selector: 'app-nearby',
-  imports: [CodePipe, Icon, MapView, PlaceSearch, RouterLink, TranslatePipe],
+  imports: [Icon, MapView, PlaceSearch, RouterLink, TranslatePipe],
   template: `
     <div class="page">
       <div class="page-head"><div><h1>{{ 'nav.nearby' | t }}</h1><p>{{ 'nearby.text' | t }}</p></div></div>
@@ -24,7 +25,7 @@ import { Icon } from '../shared/icon';
               <button type="button" class="icon-btn bare" (click)="locate()" [attr.aria-label]="'planner.locate' | t"><app-icon name="locate" /></button>
             </app-place-search>
             @if (error()) { <p class="notice warn small-text mt"><app-icon name="warning" [size]="18" />{{ error() }}</p> }
-            <div class="chips scroll mt">@for (item of categories; track item) { <button type="button" class="chip" [attr.aria-pressed]="category() === item" (click)="choose(item)">{{ item | code: 'category' }}</button> }</div>
+            <div class="chips scroll mt">@for (item of categories; track item) { <button type="button" class="chip" [attr.aria-pressed]="category() === item" (click)="choose(item)"><app-icon [name]="icon(item)" [size]="16" />{{ label(item) }}</button> }</div>
           </section>
           @if (loading()) { <p class="muted">{{ 'common.loading' | t }}</p> }
           @else if (places(); as list) {
@@ -55,7 +56,10 @@ export class NearbyPage {
   private readonly planner = inject(PlannerStore);
   private readonly router = inject(Router);
   protected readonly categories = NEARBY_CATEGORIES;
-  protected readonly category = signal<string>('PHARMACY');
+  protected readonly icon = categoryIcon;
+  protected readonly label = (category: string): string => categoryLabel(this.i18n, category);
+  /** « /a-proximite?categorie=SHOP » : ouverte depuis les favoris ou un lien, la page montre ce type de lieu. */
+  protected readonly category = signal<string>(this.requested());
   protected readonly around = signal<Place | null>(this.planner.origin());
   protected readonly center = signal<LatLon | null>(this.planner.origin());
   protected readonly places = signal<Place[] | null>(null);
@@ -93,6 +97,11 @@ export class NearbyPage {
     void this.search();
   }
 
+  private requested(): string {
+    const asked = inject(ActivatedRoute).snapshot.queryParamMap.get('categorie');
+    return asked && (NEARBY_CATEGORIES as readonly string[]).includes(asked) ? asked : 'PHARMACY';
+  }
+
   go(place: Place): void {
     this.planner.goTo(place);
     void this.router.navigateByUrl('/planificateur');
@@ -105,6 +114,11 @@ export class NearbyPage {
     try {
       this.places.set(await this.api.get<Place[]>('/places/nearby', { category: this.category(), lat: center.lat, lon: center.lon, lang: this.i18n.lang() }));
     } catch (error) {
+      // Serveur pas encore à jour pour ce type de lieu : la liste est simplement vide.
+      if (ApiError.from(error).code === 'CATEGORY_UNKNOWN') {
+        this.places.set([]);
+        return;
+      }
       this.places.set(null);
       this.toasts.error(error);
     } finally {

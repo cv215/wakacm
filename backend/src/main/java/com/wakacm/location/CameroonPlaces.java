@@ -4,6 +4,9 @@ import com.wakacm.common.GeoUtils;
 import com.wakacm.exception.BusinessException;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -14,6 +17,10 @@ import org.springframework.stereotype.Component;
 public class CameroonPlaces implements GeocodingProvider {
     private static final int NEAR_M = 250;
     private static final int AREA_M = 4000;
+
+    /** Catégories qu'on peut chercher autour de soi. */
+    static final Set<String> NEARBY = Stream.concat(PhotonGeocodingProvider.TAGS.keySet().stream(),
+            Stream.of("CROSSROADS", "CHIEFDOM")).collect(Collectors.toUnmodifiableSet());
 
     private final PlaceIndex index;
     private final PhotonGeocodingProvider photon;
@@ -39,7 +46,7 @@ public class CameroonPlaces implements GeocodingProvider {
 
     @Override
     public List<Place> nearby(String category, double lat, double lon, int radiusMeters, String language, int limit) {
-        if (!PhotonGeocodingProvider.TAGS.containsKey(category)) {
+        if (!NEARBY.contains(category)) {
             throw BusinessException.badRequest("CATEGORY_UNKNOWN");
         }
         return index.around(lat, lon, radiusMeters, limit, category::equals);

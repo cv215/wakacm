@@ -8,6 +8,7 @@ import { City, Region } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { PlannerStore, SavedRoutes } from '../routing/planner.store';
 import { Icon, MODE_ICONS } from '../shared/icon';
+import { Modal } from '../shared/modal';
 import { Bounds } from './geo';
 import { MapView } from './map-view';
 import { OfflineMaps, ROUTES_ZONE } from './offline-maps';
@@ -20,7 +21,7 @@ const REGION_MARGIN_DEG = 0.6;
 
 @Component({
   selector: 'app-offline',
-  imports: [CodePipe, FormsModule, Icon, MapView, TranslatePipe],
+  imports: [CodePipe, FormsModule, Icon, MapView, Modal, TranslatePipe],
   template: `
     <div class="page">
       <div class="page-head"><div><h1>{{ 'nav.offline' | t }}</h1><p>{{ 'offline.text' | t }}</p></div></div>
@@ -43,15 +44,18 @@ const REGION_MARGIN_DEG = 0.6;
           </section>
           <section class="card"><h2>{{ 'offline.zones' | t }}</h2>
             <label class="check mt"><input type="checkbox" [checked]="offline.automatic()" (change)="offline.setAutomatic($any($event.target).checked)"><span>{{ 'offline.auto' | t }}<small class="muted auto">{{ 'offline.autoHint' | t }}</small></span></label>
-            <ul class="list mt">@for (zone of offline.zones(); track zone.id) { <li><div class="grow"><strong>{{ zone.id === routesZone ? ('offline.routeMaps' | t) : zone.name }}</strong><p class="muted small-text">{{ size(zone.bytes) }} · {{ i18n.dateTime(zone.savedAt) }}</p></div><button type="button" class="icon-btn" (click)="offline.remove(zone.id)" [attr.aria-label]="('common.delete' | t) + ' ' + (zone.name || ('offline.routeMaps' | t))"><app-icon name="trash" [size]="18" /></button></li> } @empty { <li class="muted">{{ 'offline.noZone' | t }}</li> }</ul>
+            <ul class="list mt">@for (zone of offline.zones(); track zone.id) { <li><div class="grow"><strong>{{ zone.id === routesZone ? ('offline.routeMaps' | t) : zone.name }}</strong><p class="muted small-text">{{ size(zone.bytes) }} · {{ i18n.dateTime(zone.savedAt) }}</p></div><button type="button" class="icon-btn" (click)="removing.set({ id: zone.id, name: zone.id === routesZone ? i18n.t('offline.routeMaps') : zone.name })" [attr.aria-label]="('common.delete' | t) + ' ' + (zone.name || ('offline.routeMaps' | t))"><app-icon name="trash" [size]="18" /></button></li> } @empty { <li class="muted">{{ 'offline.noZone' | t }}</li> }</ul>
             <h2 class="mt2">{{ 'offline.routes' | t }}</h2><p class="muted small-text">{{ 'offline.routesText' | t }}</p>
-            <ul class="list mt">@for (item of saved; track $index) { <li><app-icon [name]="icons[item.routes[0].mode]" /><div class="grow"><strong>{{ item.routes[0].origin.label }} → {{ item.routes[0].destination.label }}</strong><p class="muted small-text">{{ i18n.distance(item.routes[0].distanceM) }} · {{ i18n.dateTime(item.savedAt) }}</p></div><button type="button" class="btn ghost small" (click)="open(item)">{{ 'offline.open' | t }}</button></li> } @empty { <li class="muted">{{ 'offline.noRoute' | t }}</li> }</ul>
+            <ul class="list mt">@for (item of saved; track $index) { <li><app-icon [name]="icons[item.routes[0].mode]" /><div class="grow"><strong>{{ placeLabel(item.routes[0].origin.label) }} → {{ placeLabel(item.routes[0].destination.label) }}</strong><p class="muted small-text">{{ i18n.distance(item.routes[0].distanceM) }} · {{ i18n.dateTime(item.savedAt) }}</p></div><button type="button" class="btn ghost small" (click)="open(item)">{{ 'offline.open' | t }}</button></li> } @empty { <li class="muted">{{ 'offline.noRoute' | t }}</li> }</ul>
           </section>
         </div>
         <section class="card map"><app-map [center]="center()" (moved)="view.set({ south: $event.getSouth(), west: $event.getWest(), north: $event.getNorth(), east: $event.getEast() })" /></section>
       </div>
       <p class="notice mt"><app-icon name="help" />{{ 'offline.limits' | t }}</p>
-    </div>`,
+    </div>
+    @if (removing(); as zone) {
+      <app-modal [heading]="'common.delete' | t" (closed)="removing.set(null)"><p class="muted">{{ 'offline.removeConfirm' | t: { name: zone.name } }}</p><button type="button" class="btn danger block mt" (click)="confirmRemove(zone.id)">{{ 'common.delete' | t }}</button></app-modal>
+    }`,
   styles: `
     .layout { display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); gap: 20px; align-items: start; }
     .map { padding: 0; overflow: hidden; height: 560px; } app-map { height: 100%; }
@@ -61,6 +65,8 @@ const REGION_MARGIN_DEG = 0.6;
 })
 export class OfflinePage {
   protected readonly i18n = inject(I18n);
+  /** Zone dont la suppression attend une confirmation. */
+  protected readonly removing = signal<{ id: string; name: string } | null>(null);
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastService);
   private readonly planner = inject(PlannerStore);
@@ -123,6 +129,16 @@ export class OfflinePage {
     } finally {
       this.progress.set(null);
     }
+  }
+
+  async confirmRemove(id: string): Promise<void> {
+    this.removing.set(null);
+    await this.offline.remove(id);
+  }
+
+  /** « Ma position » est enregistrée dans la langue du moment : on l'affiche dans la langue actuelle. */
+  placeLabel(label: string): string {
+    return ['Ma position', 'My position'].includes(label.trim()) ? this.i18n.t('planner.myPosition') : label;
   }
 
   open(item: SavedRoutes): void {

@@ -1,16 +1,19 @@
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Api } from '../core/api';
+import { categoryLabel } from '../core/categories';
+import { FeatureService } from '../core/feature.service';
 import { I18n, TranslatePipe } from '../core/i18n/i18n.service';
-import { Favorite, Place } from '../core/models';
+import { Favorite, NEARBY_CATEGORIES, Place } from '../core/models';
 import { fullName } from '../core/place-names';
 import { ToastService } from '../core/toast.service';
 import { PlaceSearch } from '../map/place-search';
-import { Icon } from '../shared/icon';
+import { Icon, categoryIcon } from '../shared/icon';
 import { FavoriteList } from './favorite-list';
 
 @Component({
   selector: 'app-favorites',
-  imports: [FavoriteList, Icon, PlaceSearch, TranslatePipe],
+  imports: [FavoriteList, Icon, PlaceSearch, RouterLink, TranslatePipe],
   template: `
     <div class="page narrow">
       <div class="page-head"><div><h1>{{ 'nav.favorites' | t }}</h1><p>{{ 'favorites.text' | t }}</p></div></div>
@@ -20,13 +23,31 @@ import { FavoriteList } from './favorite-list';
         @if (list.length) { <app-favorite-list [items]="list" [removable]="true" (removed)="remove($event)" /> }
         @else { <div class="empty"><app-icon name="heart" [size]="36" /><h2>{{ 'favorites.emptyTitle' | t }}</h2><p>{{ 'favorites.empty' | t }}</p></div> }
       }
+      @if (features.enabled('NEARBY')) {
+        <h2 class="useful-title">{{ 'favorites.usefulPlaces' | t }}</h2>
+        <div class="useful">
+          @for (item of categories; track item) {
+            <a class="card tile" routerLink="/a-proximite" [queryParams]="{ categorie: item }"><span class="tile-icon"><app-icon [name]="icon(item)" [size]="22" /></span>{{ label(item) }}</a>
+          }
+        </div>
+      }
     </div>`,
-  styles: `.add { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 18px; } @media (max-width: 640px) { .add { display: grid; } }`,
+  styles: `
+    .add { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 18px; } @media (max-width: 640px) { .add { display: grid; } }
+    .useful-title { font-size: 18px; margin: 26px 0 12px; }
+    .useful { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .tile { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px; text-align: center; font-weight: 650; color: inherit; text-decoration: none; }
+    .tile:hover { border-color: var(--primary-ink); }
+    .tile-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--primary-soft); color: var(--primary-ink); }`,
 })
 export class FavoritesPage {
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastService);
   private readonly i18n = inject(I18n);
+  protected readonly features = inject(FeatureService);
+  protected readonly categories = NEARBY_CATEGORIES;
+  protected readonly icon = categoryIcon;
+  protected readonly label = (category: string): string => categoryLabel(this.i18n, category);
   protected readonly items = signal<Favorite[] | null>(null);
   protected readonly place = signal<Place | null>(null);
 

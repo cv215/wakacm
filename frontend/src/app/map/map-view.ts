@@ -17,7 +17,8 @@ export interface UserPosition extends LatLon { heading: number }
 /** Couleur des grands lieux selon leur famille, en thème clair puis sombre. */
 const PLACE_COLORS: Record<string, [string, string]> = {
   CROSSROADS: ['#1c6b35', '#8fd6a3'], HOSPITAL: ['#c0293f', '#f0909d'], PHARMACY: ['#c0293f', '#f0909d'], FUEL: ['#b0590a', '#f0b27a'],
-  MARKET: ['#8a3fa0', '#d3a3e2'], TRANSPORT: ['#1f5fa8', '#93bdeb'], ADMINISTRATION: ['#46566b', '#b4c2d4'],
+  MARKET: ['#8a3fa0', '#d3a3e2'], SUPERMARKET: ['#8a3fa0', '#d3a3e2'], SHOP: ['#8a3fa0', '#d3a3e2'],
+  CHIEFDOM: ['#7a5a12', '#e0c27a'], TRANSPORT: ['#1f5fa8', '#93bdeb'], ADMINISTRATION: ['#46566b', '#b4c2d4'],
 };
 const OTHER_PLACE: [string, string] = ['#55605a', '#b5c0b8'];
 /** Au-delà de ce zoom, le fond de carte écrit lui-même les commerces et services ; les carrefours, jamais. */

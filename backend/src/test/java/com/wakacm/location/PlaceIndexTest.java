@@ -92,6 +92,34 @@ class PlaceIndexTest {
                 .isSortedAccordingTo(Comparator.comparing(Place::distanceM));
     }
 
+    @Test
+    void shopsAreRecognisedByTheirName() {
+        assertThat(PlaceIndex.kind("OTHER", "Alimentation Bon Prix")).isEqualTo("SHOP");
+        assertThat(PlaceIndex.kind("OTHER", "Quincaillerie Éléphant")).isEqualTo("SHOP");
+        assertThat(PlaceIndex.kind("OTHER", "Aliacafé coffee shop")).as("un café n'est pas une boutique").isEqualTo("OTHER");
+        assertThat(PlaceIndex.kind("OTHER", "Carrefour Shell")).isEqualTo("OTHER");
+        assertThat(PlaceIndex.kind("PHARMACY", "Boutique santé")).as("la catégorie connue reste").isEqualTo("PHARMACY");
+        List<Place> shops = index.around(YAOUNDE[0], YAOUNDE[1], 5000, 30, "SHOP"::equals);
+        assertThat(shops).isNotEmpty().isSortedAccordingTo(Comparator.comparing(Place::distanceM));
+    }
+
+    @Test
+    void supermarketsChiefdomsAndCrossroadsCanBeFoundAround() {
+        assertThat(PlaceIndex.kind("MARKET", "Santa Lucia", 2)).isEqualTo("SUPERMARKET");
+        assertThat(PlaceIndex.kind("MARKET", "Bon Prix", 2)).as("supermarché OpenStreetMap").isEqualTo("SUPERMARKET");
+        assertThat(PlaceIndex.kind("MARKET", "Marché Mokolo", 3)).isEqualTo("MARKET");
+        assertThat(PlaceIndex.kind("MARKET", "Benakuma local Market", 2)).isEqualTo("MARKET");
+        assertThat(PlaceIndex.kind("ADMINISTRATION", "Chefferie Bafou", 2)).isEqualTo("CHIEFDOM");
+        assertThat(PlaceIndex.kind("TOURISM", "Bafut Fon's palace", 2)).isEqualTo("CHIEFDOM");
+        assertThat(PlaceIndex.kind("NEIGHBORHOOD", "Ancien chefferie", 3)).as("un quartier reste un quartier")
+                .isEqualTo("NEIGHBORHOOD");
+        for (String category : List.of("SUPERMARKET", "CHIEFDOM", "CROSSROADS", "MARKET")) {
+            List<Place> found = index.around(YAOUNDE[0], YAOUNDE[1], 6000, 30, category::equals);
+            assertThat(found).as(category).isNotEmpty().isSortedAccordingTo(Comparator.comparing(Place::distanceM));
+        }
+        assertThat(CameroonPlaces.NEARBY).contains("SHOP", "SUPERMARKET", "CHIEFDOM", "CROSSROADS", "PHARMACY");
+    }
+
     private static void assertNear(Place place, double lat, double lon) {
         assertThat(GeoUtils.distance(place.lat(), place.lon(), lat, lon))
                 .as("%s (%s)", place.name(), place.detail()).isLessThan(400);

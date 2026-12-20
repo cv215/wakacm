@@ -1,15 +1,23 @@
 import { Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { Api, ApiError } from '../core/api';
+import { categoryLabel, categoryOf } from '../core/categories';
+import { FeatureService } from '../core/feature.service';
+import { LocationError, currentPosition } from '../core/geolocation';
 import { CodePipe, I18n, TranslatePipe } from '../core/i18n/i18n.service';
-import { LatLon, Place } from '../core/models';
+import { LocationService } from '../core/location.service';
+import { LatLon, NEARBY_CATEGORIES, Place } from '../core/models';
 import { fullName } from '../core/place-names';
 import { account, storage } from '../core/storage';
-import { Icon, IconName } from '../shared/icon';
+import { Icon, IconName, categoryIcon } from '../shared/icon';
 
 let sequence = 0;
 const RECENT = 6;
+const NEARBY_SHOWN = 10;
 
-/** Champ de lieu avec suggestions pendant la saisie (motif ARIA « combobox »). */
+/**
+ * Champ de lieu avec suggestions pendant la saisie (motif ARIA « combobox »). Taper un type de lieu (« pharmacie »,
+ * « resto », « boutique »…) propose en tête les plus proches de la personne, comme l'application.
+ */
 @Component({
   selector: 'app-place-search',
   imports: [Icon, CodePipe, TranslatePipe],
@@ -24,13 +32,29 @@ const RECENT = 6;
     </div>
     @if (open()) {
       <ul [id]="id + '-list'" role="listbox" [attr.aria-label]="label()">
-        @if (!searched()) {
+        @if (chips()) {
+          <li class="title" role="presentation"><app-icon name="compass" [size]="16" /><span class="grow">{{ 'search.aroundMe' | t }}</span></li>
+          <li class="chips" role="presentation">
+            @for (item of categories; track item) {
+              <button type="button" class="chip" tabindex="-1" (pointerdown)="$event.preventDefault()" (click)="chooseCategory(item)"><app-icon [name]="categoryIcon(item)" [size]="16" />{{ categoryLabel(item) }}</button>
+            }
+          </li>
+        }
+        @if (!searched() && !category() && recent().length) {
           <li class="title" role="presentation"><span class="grow">{{ 'search.recent' | t }}</span><button type="button" tabindex="-1" (pointerdown)="$event.preventDefault()" (click)="clearRecent()">{{ 'search.clearRecent' | t }}</button></li>
         }
+        @if (category(); as kind) {
+          <li class="title" role="presentation"><app-icon [name]="categoryIcon(kind)" [size]="16" /><span class="grow">{{ 'search.nearYou' | t: { category: categoryLabel(kind) } }}</span>@if (nearbyLoading()) { <span class="spinner" aria-hidden="true"></span> }</li>
+          @if (nearbyError()) { <li class="message" role="presentation">{{ nearbyError() }}</li> }
+          @else if (nearby() && !nearby()!.length) { <li class="message" role="presentation">{{ 'search.nearNone' | t }}</li> }
+        }
         @for (place of shown(); track $index) {
+          @if (category() && $index === nearbyCount() && $index > 0) {
+            <li class="title" role="presentation"><span class="grow">{{ 'search.otherResults' | t }}</span></li>
+          }
           <li role="option" [id]="id + '-' + $index" [attr.aria-selected]="$index === active()" [class.active]="$index === active()"
               (pointerdown)="$event.preventDefault()" (click)="pick(place)">
-            <app-icon [name]="iconFor(place)" [size]="18" />
+            <app-icon [name]="$index < nearbyCount() ? categoryIcon(place.type) : iconFor(place)" [size]="18" />
             <span class="grow">
               <span class="name clip">{{ place.name }}</span>
               <span class="detail clip">{{ place.type | code: 'category' }}{{ place.detail ? ' · ' + place.detail : '' }}</span>
@@ -38,7 +62,7 @@ const RECENT = 6;
             @if (place.distanceM !== undefined) { <span class="detail num">{{ i18n.distance(place.distanceM) }}</span> }
           </li>
         } @empty {
-          <li class="message" role="option" aria-disabled="true" aria-selected="false">{{ message() }}</li>
+          @if (searched() && !category()) { <li class="message" role="option" aria-disabled="true" aria-selected="false">{{ message() }}</li> }
         }
       </ul>
     }`,
@@ -56,6 +80,11 @@ const RECENT = 6;
     li.title { min-height: 36px; padding: 4px 10px; font-size: 13px; font-weight: 650; color: var(--muted); cursor: default; background: none; }
     li.title button { border: 0; background: none; color: var(--primary-ink); font: inherit; padding: 6px; cursor: pointer; }
     li.message { color: var(--muted); cursor: default; background: none; }
+    li.title app-icon { color: var(--primary-ink); }
+    li.chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 6px 8px; cursor: default; background: none; scrollbar-width: none; }
+    li.chips .chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+    .spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--primary-ink); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .name, .detail { display: block; }
     @media (max-width: 640px) { li { min-height: 52px; } ul { max-height: 46dvh; } }
     .name { font-weight: 600; }
@@ -73,6 +102,11 @@ export class PlaceSearch {
 
   protected readonly i18n = inject(I18n);
   private readonly api = inject(Api);
+  private readonly features = inject(FeatureService);
+  private readonly location = inject(LocationService);
+  protected readonly categories = NEARBY_CATEGORIES;
+  protected readonly categoryIcon = categoryIcon;
+  protected readonly categoryLabel = (category: string): string => categoryLabel(this.i18n, category);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
   protected readonly id = `place-${++sequence}`;
@@ -83,12 +117,32 @@ export class PlaceSearch {
   protected readonly focused = signal(false);
   protected readonly searched = signal(false);
   /** Derniers lieux choisis, proposés tant que rien n'est tapé. */
-  private readonly recent = signal<Place[]>([]);
-  protected readonly shown = computed(() => (this.searched() ? this.results() : this.recent()));
-  protected readonly open = computed(() => this.focused() && (this.searched() || (!this.text().trim() && this.recent().length > 0)));
+  protected readonly recent = signal<Place[]>([]);
+  /** Type de lieu demandé par le texte, et les lieux de ce type autour de la personne. */
+  protected readonly category = signal<string | null>(null);
+  protected readonly nearby = signal<Place[] | null>(null);
+  protected readonly nearbyLoading = signal(false);
+  protected readonly nearbyError = signal('');
+  private nearbyRequest = 0;
+  protected readonly nearbyCount = computed(() => (this.category() ? (this.nearby()?.length ?? 0) : 0));
+  /** Lieux proposés : d'abord ceux d'à côté, puis les autres résultats sans les répéter. */
+  protected readonly shown = computed(() => {
+    const near = this.category() ? (this.nearby() ?? []) : [];
+    if (!this.searched()) return near.length ? near : this.category() ? [] : this.recent();
+    const others = this.results().filter((r) => !near.some((n) => n.name === r.name && Math.abs(n.lat - r.lat) < 0.002 && Math.abs(n.lon - r.lon) < 0.002));
+    // Recherche d'un type de lieu : le plus proche d'abord (tri stable, sans distance à la fin).
+    if (this.category()) others.sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity));
+    return [...near, ...others];
+  });
+  protected readonly chips = computed(() => this.nearbyOn() && !this.text().trim());
+  protected readonly open = computed(() => this.focused()
+    && (this.searched() || !!this.category() || (!this.text().trim() && (this.recent().length > 0 || this.nearbyOn()))));
   private timer?: ReturnType<typeof setTimeout>;
   private closing?: ReturnType<typeof setTimeout>;
   private pickedAt = -Infinity;
+  private nearbyOn(): boolean {
+    return this.features.enabled('NEARBY');
+  }
   private request = 0;
 
   constructor() {
@@ -118,6 +172,11 @@ export class PlaceSearch {
   async resolve(): Promise<void> {
     const text = this.text().trim();
     if (this.value() || text.length < 2) return;
+    const near = this.nearby();
+    if (this.category() && near?.length) {
+      this.value.set(near[0]);
+      return;
+    }
     clearTimeout(this.timer);
     const request = ++this.request;
     await this.search(text);
@@ -137,6 +196,7 @@ export class PlaceSearch {
     this.typed.emit();
     clearTimeout(this.timer);
     this.request++;
+    this.askNearby(this.nearbyOn() ? categoryOf(text) : null);
     if (text.trim().length < 2) {
       this.searched.set(false);
       return;
@@ -166,6 +226,12 @@ export class PlaceSearch {
     this.picked.emit(place);
   }
 
+  chooseCategory(category: string): void {
+    const label = categoryLabel(this.i18n, category);
+    this.field().nativeElement.value = label;
+    this.type(label);
+  }
+
   clearRecent(): void {
     storage.remove(account.key('recentPlaces'));
     this.recent.set([]);
@@ -192,9 +258,48 @@ export class PlaceSearch {
     return place.source === 'WAKACM' ? 'landmark' : place.type === 'STREET' ? 'route' : place.type === 'CITY' ? 'building' : 'pin';
   }
 
+  /** Position qui compte pour classer les résultats : le point choisi, sinon la personne elle-même. */
+  private around(): LatLon | null {
+    return this.near() ?? this.location.position();
+  }
+
+  private askNearby(category: string | null): void {
+    if (category === this.category()) return;
+    const request = ++this.nearbyRequest;
+    this.category.set(category);
+    this.nearby.set(null);
+    this.nearbyError.set('');
+    this.nearbyLoading.set(!!category);
+    if (category) void this.loadNearby(category, request);
+  }
+
+  private async loadNearby(category: string, request: number): Promise<void> {
+    let places: Place[] | null = null;
+    let error = '';
+    try {
+      const center = this.location.position() ?? this.near() ?? (await currentPosition());
+      places = (await this.api.get<Place[]>('/places/nearby', { category, lat: center.lat, lon: center.lon, lang: this.i18n.lang() }))
+        .slice(0, NEARBY_SHOWN);
+    } catch (failure) {
+      if (failure instanceof LocationError) {
+        error = this.i18n.t('search.needPosition');
+      } else {
+        const code = ApiError.from(failure).code;
+        // Serveur pas encore à jour pour ce type de lieu : rien à proposer, ce n'est pas une panne.
+        if (code === 'CATEGORY_UNKNOWN') places = [];
+        else error = this.i18n.error(code);
+      }
+    }
+    if (request !== this.nearbyRequest) return;
+    this.nearby.set(places);
+    this.nearbyError.set(error);
+    this.nearbyLoading.set(false);
+    this.active.set(-1);
+  }
+
   private async search(text: string): Promise<void> {
     const request = this.request;
-    const near = this.near();
+    const near = this.around();
     let places: Place[] = [];
     let message = this.i18n.t('search.empty');
     try {

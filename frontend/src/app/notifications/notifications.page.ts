@@ -13,13 +13,13 @@ import { NotificationStore } from './notification.store';
   template: `
     <div class="page narrow">
       <div class="page-head"><h1>{{ 'nav.notifications' | t }}</h1>
-        @if (store.unread()) { <button type="button" class="btn ghost small" (click)="readAll()">{{ 'notifications.readAll' | t }}</button> }</div>
+        @if (store.unread()) { <button type="button" class="btn ghost small" [disabled]="busy().has('all')" [attr.aria-busy]="busy().has('all')" (click)="readAll()">{{ 'notifications.readAll' | t }}</button> }</div>
       @if (page(); as p) {
         <ul class="list">
           @for (item of p.items; track item.id) {
             <li [class.unread]="!item.read"><span class="tile"><app-icon [name]="icon(item)" /></span>
               <div class="grow"><strong>{{ title(item) }}</strong>@if (item.comment) { <p>{{ item.comment }}</p> }<p class="muted small-text">{{ i18n.dateTime(item.createdAt) }}</p></div>
-              @if (!item.read) { <button type="button" class="link" (click)="read(item)">{{ 'notifications.read' | t }}</button> }</li>
+              @if (!item.read) { <button type="button" class="link" [disabled]="busy().has(item.id + '') || busy().has('all')" [attr.aria-busy]="busy().has(item.id + '')" (click)="read(item)">{{ busy().has(item.id + '') ? ('common.loading' | t) : ('notifications.read' | t) }}</button> }</li>
           } @empty { <li class="card empty">{{ 'notifications.empty' | t }}</li> }
         </ul>
         <app-pager [page]="p" (go)="load($event)" />
@@ -33,6 +33,8 @@ export class NotificationsPage {
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastService);
   protected readonly page = signal<Page<AppNotification> | null>(null);
+  /** Marquages en cours : le serveur peut mettre plusieurs secondes à répondre, un second clic ne sert à rien. */
+  protected readonly busy = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
     void this.load(0);
@@ -47,11 +49,11 @@ export class NotificationsPage {
   }
 
   async read(item: AppNotification): Promise<void> {
-    await this.mark(`/notifications/${item.id}/read`);
+    await this.mark(`/notifications/${item.id}/read`, `${item.id}`);
   }
 
   async readAll(): Promise<void> {
-    await this.mark('/notifications/read-all');
+    await this.mark('/notifications/read-all', 'all');
   }
 
   title(item: AppNotification): string {
@@ -64,12 +66,20 @@ export class NotificationsPage {
     return item.type.startsWith('TRIP') ? 'route' : item.type.startsWith('REPORT') ? 'warning' : item.type.startsWith('ACCOUNT') ? 'shield' : 'pin-plus';
   }
 
-  private async mark(path: string): Promise<void> {
+  private async mark(path: string, key: string): Promise<void> {
+    if (this.busy().has(key)) return;
+    this.busy.update((keys) => new Set(keys).add(key));
     try {
       await this.api.post(path);
       await this.load(this.page()?.page ?? 0);
     } catch (error) {
       this.toasts.error(error);
+    } finally {
+      this.busy.update((keys) => {
+        const next = new Set(keys);
+        next.delete(key);
+        return next;
+      });
     }
   }
 }

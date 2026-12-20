@@ -25,7 +25,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class PhotonGeocodingProvider {
     /** Catégorie WAKACM vers étiquettes OpenStreetMap. */
     static final Map<String, List<String>> TAGS = Map.ofEntries(
-            Map.entry("MARKET", List.of("amenity:marketplace", "shop:supermarket")),
+            Map.entry("MARKET", List.of("amenity:marketplace", "shop:mall")),
+            Map.entry("SUPERMARKET", List.of("shop:supermarket")),
             Map.entry("HOSPITAL", List.of("amenity:hospital", "amenity:clinic")),
             Map.entry("PHARMACY", List.of("amenity:pharmacy")),
             Map.entry("UNIVERSITY", List.of("amenity:university", "amenity:college")),
@@ -33,6 +34,9 @@ public class PhotonGeocodingProvider {
             Map.entry("RESTAURANT", List.of("amenity:restaurant", "amenity:fast_food")),
             Map.entry("HOTEL", List.of("tourism:hotel", "tourism:guest_house")),
             Map.entry("FUEL", List.of("amenity:fuel")),
+            Map.entry("SHOP", List.of("shop:convenience", "shop:general", "shop:variety_store", "shop:clothes",
+                    "shop:boutique", "shop:shoes", "shop:hardware", "shop:beauty", "shop:cosmetics",
+                    "shop:mobile_phone", "shop:electronics", "shop:bakery", "shop:books", "shop:department_store")),
             Map.entry("GARAGE", List.of("shop:car_repair", "shop:motorcycle")),
             Map.entry("ADMINISTRATION", List.of("amenity:townhall", "office:government", "amenity:police")),
             Map.entry("MONUMENT", List.of("historic:monument", "historic:memorial")),
