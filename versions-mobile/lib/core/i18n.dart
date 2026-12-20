@@ -54,7 +54,7 @@ const Map<String, Map<String, String>> _mobile = {
     'privacy.locationTitle': 'Votre position',
     'privacy.location': 'Votre position sert à calculer vos trajets et à vous proposer les lieux proches. Elle n’est partagée que lorsque vous le décidez : partage de trajet, signalement ou contribution.',
     'privacy.controlTitle': 'Vous gardez le contrôle',
-    'privacy.control': 'Vous choisissez combien de temps garder votre historique : les trajets plus anciens sont effacés chaque nuit. Vous pouvez supprimer votre compte à tout moment ; vos trajets, favoris, sessions, signalements et photos sont alors effacés définitivement.',
+    'privacy.control': 'Vous choisissez combien de temps garder votre historique : les trajets plus anciens sont effacés chaque nuit. Vous pouvez supprimer votre compte à tout moment, sur le site comme dans l\'application (Profil, puis « Supprimer mon compte ») ; vos trajets, favoris, sessions, signalements et photos sont alors effacés définitivement.',
     'privacy.accessTitle': 'Accès limité',
     'privacy.access':
         'Seuls les membres habilités de l’équipe accèdent aux outils de modération, chacun selon ses autorisations.',
@@ -119,7 +119,7 @@ const Map<String, Map<String, String>> _mobile = {
     'privacy.locationTitle': 'Your location',
     'privacy.location': 'Your location is used to compute your trips and suggest nearby places. It is only shared when you decide to: trip sharing, reports or contributions.',
     'privacy.controlTitle': 'You stay in control',
-    'privacy.control': 'You choose how long your history is kept: older trips are erased every night. You can delete your account at any time; your trips, favourites, sessions, reports and photos are then permanently erased.',
+    'privacy.control': 'You choose how long your history is kept: older trips are erased every night. You can delete your account at any time, on the website or in the app (Profile, then “Delete my account”); your trips, favourites, sessions, reports and photos are then permanently erased.',
     'privacy.accessTitle': 'Limited access',
     'privacy.access': 'Only authorised team members can use the moderation tools, each within their own permissions.',
     'mobile.privacy': 'Privacy',

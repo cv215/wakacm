@@ -76,13 +76,13 @@ flutter:
     - assets/splash.png
     - assets/images/
 
-# Icône et écran de démarrage, tirés de l'icône du site (frontend/public/favicon.svg, couleurs WAKA).
+# Icône et écran de démarrage : le logo WAKACM (épingle et collines) sur vert sombre. Anciennes icônes : assets/icon-ancien.png, assets/icon-foreground-ancien.png.
 # Régénérer : dart run flutter_launcher_icons && dart run flutter_native_splash:create
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/icon.png
-  adaptive_icon_background: "#d3fb62"
+  adaptive_icon_background: "#06200f"
   adaptive_icon_foreground: assets/icon-foreground.png
   remove_alpha_ios: true
 
