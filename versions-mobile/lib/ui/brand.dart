@@ -20,7 +20,7 @@ class BrandMark extends StatelessWidget {
   );
 }
 
-/// Nom « MyWakaCM » : « My » vert, « Waka » rouge, « CM » vert ; la devise sous le nom si demandé.
+/// Nom « MyWakaCM » : « My » vert, « Waka » rouge, « CM » jaune ; la devise sous le nom si demandé.
 class BrandName extends StatelessWidget {
   const BrandName({super.key, this.size = 30, this.tagline = false, this.light = false});
 
@@ -35,6 +35,8 @@ class BrandName extends StatelessWidget {
     // Vert vif et rouge clair sur une photo ou un fond sombre ; vert et rouge francs sur fond clair.
     final green = dark ? const Color(0xFF34C85A) : const Color(0xFF1E8E3E);
     final red = dark ? const Color(0xFFFF4D5E) : Palette.red;
+    // Jaune du drapeau sur fond sombre ; jaune plus soutenu sur fond clair pour rester lisible (comme le site).
+    final yellow = dark ? Palette.yellow : const Color(0xFFD99A00);
     final shadows = light ? const [Shadow(color: Colors.black54, blurRadius: 10)] : null;
     final style = TextStyle(
       fontSize: size,
@@ -59,7 +61,7 @@ class BrandName extends StatelessWidget {
               ),
               TextSpan(
                 text: 'CM',
-                style: style.copyWith(color: green),
+                style: style.copyWith(color: yellow),
               ),
             ],
           ),
