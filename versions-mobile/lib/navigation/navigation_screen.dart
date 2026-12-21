@@ -329,15 +329,60 @@ class _NavigationScreenState extends State<NavigationScreen> {
         ],
         if (_nav.weakSignal && error == null) ...[
           const SizedBox(height: 8),
-          Notice(text: t('nav.weakSignal'), kind: NoticeKind.warn, icon: Icons.gps_off_rounded),
+          _onMap(Notice(text: t('nav.weakSignal'), kind: NoticeKind.warn, icon: Icons.gps_off_rounded)),
         ],
         if (Voice.instance.unavailable && !Voice.instance.muted) ...[
           const SizedBox(height: 8),
-          Notice(text: t('nav.voiceUnavailable'), kind: NoticeKind.warn, icon: Icons.volume_off_rounded),
+          _actionNotice(
+            t('nav.voiceUnavailable'),
+            Icons.volume_off_rounded,
+            t('mobile.voiceInstall'),
+            Icons.record_voice_over_rounded,
+            Voice.instance.openSettings,
+          ),
+        ],
+        if (Voice.instance.quiet && !Voice.instance.muted && !Voice.instance.unavailable) ...[
+          const SizedBox(height: 8),
+          _actionNotice(
+            t('mobile.voiceQuiet'),
+            Icons.volume_mute_rounded,
+            t('mobile.voiceRaise'),
+            Icons.volume_up_rounded,
+            Voice.instance.raiseVolume,
+          ),
         ],
       ],
     );
   }
+
+  /// Avertissement sur la voix, avec le geste qui règle le problème.
+  Widget _actionNotice(String text, IconData icon, String label, IconData actionIcon, VoidCallback onPressed) =>
+      _onMap(_noticeWithAction(text, icon, label, actionIcon, onPressed));
+
+  /// Fond plein sous un avertissement posé sur la carte : le texte reste lisible quelles que soient les rues dessous.
+  Widget _onMap(Widget child) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Palette.of(context).card,
+      borderRadius: BorderRadius.circular(14),
+      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, 4))],
+    ),
+    child: child,
+  );
+
+  Widget _noticeWithAction(String text, IconData icon, String label, IconData actionIcon, VoidCallback onPressed) =>
+      Notice(
+        text: text,
+        kind: NoticeKind.warn,
+        icon: icon,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(text, style: TextStyle(color: Palette.of(context).text, fontSize: 14.5, height: 1.35)),
+            const SizedBox(height: 6),
+            FilledButton.tonalIcon(onPressed: onPressed, icon: Icon(actionIcon, size: 20), label: Text(label)),
+          ],
+        ),
+      );
 
   /// Panneau du bas : temps et distance restants, heure d'arrivée, destination, autres itinéraires, actions.
   Widget _panel(Palette palette, RouteInfo route) {

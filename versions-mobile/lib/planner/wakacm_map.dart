@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -459,6 +461,30 @@ class WakacmMapState extends State<WakacmMap> {
         circleStrokeColor: '#ffffff',
         circleStrokeWidth: 3,
       ),
+      filter: [
+        '!=',
+        ['get', 'star'],
+        true,
+      ],
+      enableInteraction: false,
+    );
+    // Pendant le guidage, la personne est une grande étoile jaune, bien visible sur le tracé vert.
+    await map.addImage('user-star', await _starImage());
+    await map.addSymbolLayer(
+      'user',
+      'user-star',
+      const SymbolLayerProperties(
+        iconImage: 'user-star',
+        iconSize: 1,
+        iconAllowOverlap: true,
+        iconIgnorePlacement: true,
+        iconPitchAlignment: 'viewport',
+      ),
+      filter: [
+        '==',
+        ['get', 'star'],
+        true,
+      ],
       enableInteraction: false,
     );
     // Sens de la marche pendant le guidage : une flèche blanche dans le point.
@@ -577,12 +603,64 @@ class WakacmMapState extends State<WakacmMap> {
       await map.setGeoJsonSource(
         'user',
         _collection([
-          if (user != null) _point(user, {'halo': await _accuracyPixels(user)}),
+          if (user != null) _point(user, {'halo': await _accuracyPixels(user), if (w.guidance) 'star': true}),
         ]),
       );
     } catch (_) {
       // Style en cours de remplacement (thème, langue) : le dessin reprendra au chargement suivant.
     }
+  }
+
+  /// Étoile jaune de la position pendant le guidage : environ 46 points de large, nette sur tous les écrans.
+  static Future<Uint8List> _starImage() async {
+    final ratio = ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
+    final size = (46 * ratio).roundToDouble();
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final center = Offset(size / 2, size / 2);
+    final outer = size * 0.44, inner = outer * 0.48;
+    final star = Path();
+    for (var i = 0; i < 10; i++) {
+      final radius = i.isEven ? outer : inner;
+      final angle = -math.pi / 2 + i * math.pi / 5;
+      final point = center + Offset(math.cos(angle) * radius, math.sin(angle) * radius);
+      i == 0 ? star.moveTo(point.dx, point.dy) : star.lineTo(point.dx, point.dy);
+    }
+    star.close();
+    canvas.drawPath(
+      star.shift(Offset(0, size * 0.03)),
+      Paint()
+        ..color = const Color(0x55000000)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, size * 0.03),
+    );
+    canvas.drawPath(
+      star,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size * 0.09
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawPath(
+      star,
+      Paint()
+        ..shader = ui.Gradient.linear(Offset(0, size * 0.1), Offset(0, size * 0.9), const [
+          Color(0xFFFFE45C),
+          Color(0xFFFFB300),
+        ]),
+    );
+    canvas.drawPath(
+      star,
+      Paint()
+        ..color = const Color(0xFFB26A00)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size * 0.03
+        ..strokeJoin = StrokeJoin.round,
+    );
+    final image = await recorder.endRecording().toImage(size.toInt(), size.toInt());
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return bytes!.buffer.asUint8List();
   }
 
   /// Rayon du halo de précision en pixels, au zoom courant.

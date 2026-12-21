@@ -25,6 +25,7 @@ enum NavigationState { idle, waiting, active, arrived }
 
 const _shareInterval = Duration(seconds: 10);
 const _rerouteInterval = Duration(seconds: 15);
+const _maxSpeed = 70.0; // m/s, soit environ 250 km/h
 
 class TripShare {
   const TripShare(this.token, this.expiresAt);
@@ -64,6 +65,7 @@ class NavigationService extends ChangeNotifier {
   late Announcer _announcer;
   StreamSubscription<Position>? _watch;
   LatLon? _lastPoint;
+  DateTime _lastPointAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastShared = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastReroute = DateTime.fromMillisecondsSinceEpoch(0);
   bool _photoRequested = false;
@@ -258,8 +260,12 @@ class NavigationService extends ChangeNotifier {
     final last = _lastPoint;
     final moved = last != null ? distance(last, fix) : 0.0;
     if (last != null && moved < (fix.accuracy / 2 > 5 ? fix.accuracy / 2 : 5)) return;
-    travelledM += moved;
+    final now = DateTime.now();
+    final seconds = now.difference(_lastPointAt).inMilliseconds / 1000;
+    // Un saut impossible (plus de 250 km/h) vient d'une position fausse du GPS : il n'est pas compté.
+    if (last == null || moved <= _maxSpeed * (seconds < 1 ? 1 : seconds)) travelledM += moved;
     _lastPoint = fix;
+    _lastPointAt = now;
   }
 
   void _sharePosition(Progress next) {

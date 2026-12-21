@@ -50,7 +50,6 @@ class _PlannerScreenState extends State<PlannerScreen> {
   ({String name, LatLon at})? _nearby;
   late bool _awaitingOrigin = _store.destination != null && _store.routes.isEmpty;
   int _calculation = 0;
-  DateTime _now = DateTime.now();
   List<AlertInfo> _areaAlerts = const [];
   int _areaRequest = 0;
   List<Place> _publicPlaces = const [];
@@ -279,7 +278,6 @@ class _PlannerScreenState extends State<PlannerScreen> {
     try {
       await _store.calculate();
       if (!mounted) return;
-      _now = DateTime.now();
       if (calculation == _calculation && _sheet.isAttached) {
         unawaited(_sheet.animateTo(0.5, duration: const Duration(milliseconds: 300), curve: Curves.easeOut));
       }
@@ -398,7 +396,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
 
   // ---------- Textes des trajets ----------
 
-  String _arrival(RouteInfo route) => I18n.instance.time(_now.add(Duration(seconds: route.durationS.round())));
+  // Heure d'arrivée si l'on part maintenant : recalculée à chaque affichage, jamais figée à l'heure du calcul.
+  String _arrival(RouteInfo route) =>
+      I18n.instance.time(DateTime.now().add(Duration(seconds: route.durationS.round())));
 
   String _mainLandmarks(RouteInfo route) {
     List<String> named(Set<String> categories) =>
