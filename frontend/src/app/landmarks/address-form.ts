@@ -4,17 +4,21 @@ import { Api } from '../core/api';
 import { CodePipe, TranslatePipe } from '../core/i18n/i18n.service';
 import { LivePosition } from '../core/location.service';
 import { LANDMARK_CATEGORIES } from '../core/models';
+import { HoursField } from '../shared/hours-field';
 import { PhotoField } from '../shared/photo-field';
 import { OnSitePosition } from './on-site-position';
 
 interface Area { city: string; neighborhood: string; nearby: string[] }
-export interface AddressInput { name: string; localNames: string[]; category: string; description: string; neighborhood?: string; sector?: string; lat: number; lon: number; accuracyM: number }
+export interface AddressInput { name: string; localNames: string[]; category: string; description: string; neighborhood?: string; sector?: string; lat: number; lon: number; accuracyM: number; openingTime?: string; closingTime?: string }
 export interface AddressSubmission { place: AddressInput; photo: File | null }
 
-/** Ajout d'une adresse par un utilisateur : le GPS donne le point, le quartier et la ville ; il ne reste que le nom. */
+/**
+ * Ajout d'une adresse par un utilisateur : le GPS donne le point, le quartier et la ville ; il ne reste que le nom.
+ * Tout lieu autre qu'un domicile (pharmacie, supermarché…) demande ses heures d'ouverture et de fermeture.
+ */
 @Component({
   selector: 'app-address-form',
-  imports: [CodePipe, FormsModule, OnSitePosition, PhotoField, TranslatePipe],
+  imports: [CodePipe, FormsModule, HoursField, OnSitePosition, PhotoField, TranslatePipe],
   template: `
     <app-on-site-position [(position)]="position" />
     @if (position()) {
@@ -31,7 +35,8 @@ export interface AddressSubmission { place: AddressInput; photo: File | null }
         <label class="field"><span>{{ 'address.sector' | t }}</span><input type="text" name="sector" [ngModel]="sector()" (ngModelChange)="sector.set($event)" maxlength="100" autocomplete="off" [placeholder]="'address.sectorPlaceholder' | t"><small>{{ 'address.sectorHint' | t }}</small></label>
         <label class="field"><span>{{ 'address.name' | t }}</span><input type="text" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" maxlength="150" autocomplete="off" required [placeholder]="'address.namePlaceholder' | t" [attr.aria-invalid]="tried() && !name().trim()"></label>
         @if (preview(); as address) { <div class="preview" aria-live="polite"><span class="small-text">{{ 'address.preview' | t }}</span><strong>{{ address }}</strong></div> }
-        <label class="field"><span>{{ 'address.kind' | t }}</span><select name="category" [(ngModel)]="category">@for (c of categories; track c) { <option [value]="c">{{ c | code: 'category' }}</option> }</select></label>
+        <label class="field"><span>{{ 'address.kind' | t }}</span><select name="category" [ngModel]="category()" (ngModelChange)="category.set($event)">@for (c of categories; track c) { <option [value]="c">{{ c | code: 'category' }}</option> }</select></label>
+        @if (needsHours()) { <app-hours-field [(opening)]="opening" [(closing)]="closing" [invalid]="tried() && !hoursGiven()" /> }
         <app-photo-field [(photo)]="photo" />
         <details><summary>{{ 'address.more' | t }}</summary>
           <label class="field"><span>{{ 'landmark.localNames' | t }}</span><input type="text" name="localNames" [(ngModel)]="localNames"><small>{{ 'landmark.localNamesHint' | t }}</small></label>
@@ -64,7 +69,12 @@ export class AddressForm {
   protected readonly sector = signal('');
   protected readonly photo = signal<File | null>(null);
   protected readonly tried = signal(false);
-  protected category = 'HOME';
+  protected readonly category = signal('HOME');
+  protected readonly opening = signal('');
+  protected readonly closing = signal('');
+  /** Seul un domicile n'a pas d'horaires. */
+  protected readonly needsHours = computed(() => this.category() !== 'HOME');
+  protected readonly hoursGiven = computed(() => !!this.opening() && !!this.closing());
   protected localNames = '';
   protected description = '';
   private readonly api = inject(Api);
@@ -88,10 +98,11 @@ export class AddressForm {
     this.tried.set(true);
     const position = this.position();
     const name = this.name().trim();
-    if (!name || !position) return;
+    if (!name || !position || (this.needsHours() && !this.hoursGiven())) return;
+    const hours = this.needsHours() ? { openingTime: this.opening(), closingTime: this.closing() } : {};
     this.saved.emit({
       place: {
-        name, category: this.category, description: this.description, neighborhood: this.neighborhood() || undefined, sector: this.sector().trim() || undefined,
+        ...hours, name, category: this.category(), description: this.description, neighborhood: this.neighborhood() || undefined, sector: this.sector().trim() || undefined,
         localNames: this.localNames.split(',').map((other) => other.trim()).filter(Boolean),
         lat: position.lat, lon: position.lon, accuracyM: position.accuracy,
       },

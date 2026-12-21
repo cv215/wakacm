@@ -45,7 +45,11 @@ String? guard(GoRouterState state) {
   return null;
 }
 
+/// Navigateur principal : les écrans posés par-dessus tout (explication avant la demande de position) s'y ouvrent.
+final rootNavigator = GlobalKey<NavigatorState>();
+
 GoRouter buildRouter() => GoRouter(
+  navigatorKey: rootNavigator,
   initialLocation: '/',
   refreshListenable: Listenable.merge([Session.instance, Features.instance]),
   redirect: (context, state) => guard(state),

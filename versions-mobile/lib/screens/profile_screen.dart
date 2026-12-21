@@ -8,6 +8,7 @@ import '../core/session.dart';
 import '../navigation/voice.dart';
 import '../ui/forms.dart' as rules;
 import '../ui/parts.dart';
+import '../ui/popup.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'auth/change_password_screen.dart';
@@ -61,7 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _deleteAccount() async {
-    final password = await showDialog<String>(context: context, builder: (_) => const _DeleteDialog());
+    final password = await showPopup<String>(context, builder: (_) => const _DeleteDialog());
     if (password == null || password.isEmpty) return;
     try {
       await Api.instance.delete('/users/me', {'password': password});
@@ -389,37 +390,26 @@ class _DeleteDialogState extends State<_DeleteDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(t('profile.deleteTitle')),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(t('profile.deleteText')),
-        const SizedBox(height: 10),
-        Text(t('profile.deleteConfirm')),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _password,
-          obscureText: true,
-          autofillHints: const [AutofillHints.password],
-          decoration: InputDecoration(labelText: t('auth.password')),
-          onChanged: (_) => setState(() {}),
-        ),
-      ],
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: Text(t('common.cancel'))),
-      FilledButton(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 44),
-          backgroundColor: Palette.danger,
-          foregroundColor: Colors.white,
-        ),
-        onPressed: _password.text.isEmpty ? null : () => Navigator.pop(context, _password.text),
-        child: Text(t('profile.delete')),
+  Widget build(BuildContext context) => PopupCard(
+    icon: Icons.person_remove_rounded,
+    tone: PopupTone.danger,
+    title: t('profile.deleteTitle'),
+    text: t('profile.deleteText'),
+    content: [
+      PopupNote(text: t('profile.deleteConfirm')),
+      TextField(
+        controller: _password,
+        obscureText: true,
+        autofillHints: const [AutofillHints.password],
+        decoration: InputDecoration(labelText: t('auth.password'), prefixIcon: const Icon(Icons.lock_outline_rounded)),
+        onChanged: (_) => setState(() {}),
       ),
+      const SizedBox(height: 18),
     ],
+    action: t('profile.delete'),
+    onAction: _password.text.isEmpty ? null : () => Navigator.pop(context, _password.text),
+    secondary: t('common.cancel'),
+    onSecondary: () => Navigator.pop(context),
   );
 }
 

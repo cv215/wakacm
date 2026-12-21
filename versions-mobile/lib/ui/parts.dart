@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/i18n.dart';
 import '../core/models.dart';
+import 'popup.dart';
 import 'theme.dart';
 
 // Morceaux communs aux écrans de liste (historique, favoris, signalements…), dans le style de la maquette :
@@ -224,24 +225,19 @@ Future<bool> confirmAction(
   required String text,
   required String action,
   bool danger = true,
+  IconData? icon,
 }) async {
-  final answer = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(text),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('common.cancel'))),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            backgroundColor: danger ? Palette.danger : null,
-            foregroundColor: danger ? Colors.white : null,
-          ),
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(action),
-        ),
-      ],
+  final answer = await showPopup<bool>(
+    context,
+    builder: (context) => PopupCard(
+      icon: icon ?? (danger ? Icons.delete_outline_rounded : Icons.help_outline_rounded),
+      tone: danger ? PopupTone.danger : PopupTone.brand,
+      title: title,
+      text: text,
+      action: action,
+      onAction: () => Navigator.of(context).pop(true),
+      secondary: t('common.cancel'),
+      onSecondary: () => Navigator.of(context).pop(false),
     ),
   );
   return answer ?? false;

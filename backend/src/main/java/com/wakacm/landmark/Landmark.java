@@ -11,6 +11,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -51,6 +52,13 @@ public class Landmark extends BaseEntity {
     private String photoFile;
     /** Vrai une fois la photo acceptée par un administrateur ; une nouvelle photo de l'auteur repasse à faux. */
     private boolean photoChecked;
+
+    /**
+     * Heures d'ouverture et de fermeture, à l'heure du Cameroun ; vides pour un domicile. Égales : ouvert 24 h/24.
+     * Fermeture avant l'ouverture : le lieu ferme après minuit.
+     */
+    private LocalTime openingTime;
+    private LocalTime closingTime;
 
     /** Appellations populaires : la recherche les reconnaît au même titre que le nom officiel. */
     @ElementCollection

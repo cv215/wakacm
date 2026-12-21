@@ -13,6 +13,7 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../planner/wakacm_map.dart';
 import '../ui/icons.dart';
+import '../ui/parts.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'navigation_service.dart';
@@ -57,21 +58,14 @@ class _NavigationScreenState extends State<NavigationScreen> {
   }
 
   Future<void> _confirmStop() async {
-    final stop = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t('nav.stop')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('common.cancel'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Palette.danger, minimumSize: const Size(0, 44)),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(t('nav.stop')),
-          ),
-        ],
-      ),
+    final stop = await confirmAction(
+      context,
+      title: t('mobile.stopTitle'),
+      text: t('mobile.stopText'),
+      action: t('nav.stop'),
+      icon: Icons.stop_circle_outlined,
     );
-    if (stop != true || !mounted) return;
+    if (!stop || !mounted) return;
     await _nav.stop();
     if (mounted) context.go('/planificateur');
   }

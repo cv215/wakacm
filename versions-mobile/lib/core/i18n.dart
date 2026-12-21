@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -72,6 +73,27 @@ const Map<String, Map<String, String>> _mobile = {
         'Localisation bloquée. Autorisez la position de WAKACM dans les réglages du téléphone, puis réessayez.',
     'onSite.slow': 'Le GPS n’est pas encore assez précis. Sortez à ciel ouvert, loin des murs, et restez immobile.',
     'mobile.welcome': 'Trouvez, naviguez, explorez le Cameroun en toute simplicité.',
+    'mobile.primer.title': 'Autorisez votre position',
+    'mobile.primer.text': 'WAKACM a besoin de savoir où vous êtes pour vous guider jusqu’à votre destination.',
+    'mobile.primer.route': 'Itinéraires calculés depuis l’endroit où vous êtes',
+    'mobile.primer.nearby': 'Pharmacies, stations et autres lieux proches de vous',
+    'mobile.primer.voice': 'Guidage vocal pas à pas, même en roulant',
+    'mobile.primer.system': 'Le téléphone va maintenant vous poser la question dans sa propre langue. Choisissez « Pendant l’utilisation de l’application » et « Position exacte ».',
+    'mobile.primer.allow': 'Continuer',
+    'mobile.primer.later': 'Plus tard',
+    'mobile.stopTitle': 'Arrêter le guidage ?',
+    'mobile.stopText':
+        'Le guidage vocal et le suivi de votre position s’arrêtent. Vous pourrez relancer un itinéraire à tout moment.',
+    'mobile.photoTitle': 'Ajouter une photo',
+    'mobile.photoText': 'Prenez une photo maintenant ou choisissez-en une dans votre galerie.',
+    'mobile.settings.deniedTitle': 'Position refusée',
+    'mobile.settings.deniedText':
+        'WAKACM n’a pas le droit d’utiliser votre position. Vous pouvez le lui donner dans les réglages du téléphone.',
+    'mobile.settings.deniedSteps': 'Les réglages s’ouvrent dans la langue du téléphone. Touchez « Autorisations » (Permissions), puis « Position » (Location), puis « Autoriser seulement pendant l’utilisation de l’application ».',
+    'mobile.settings.offTitle': 'Localisation désactivée',
+    'mobile.settings.offText':
+        'La localisation de votre téléphone est éteinte : WAKACM ne peut pas savoir où vous êtes.',
+    'mobile.settings.offSteps': 'Les réglages s’ouvrent dans la langue du téléphone. Activez l’interrupteur « Utiliser la localisation » (Use location), puis revenez dans WAKACM.',
   },
   'en': {
     'mobile.tagline': 'The GPS of Cameroon',
@@ -135,6 +157,27 @@ const Map<String, Map<String, String>> _mobile = {
     'onSite.denied': 'Location blocked. Allow WAKACM to use your location in the phone settings, then try again.',
     'onSite.slow': 'GPS is not precise enough yet. Go outside, away from walls, and stay still.',
     'mobile.welcome': 'Find, navigate and explore Cameroon with ease.',
+    'mobile.primer.title': 'Allow your location',
+    'mobile.primer.text': 'WAKACM needs to know where you are to guide you to your destination.',
+    'mobile.primer.route': 'Routes calculated from where you are',
+    'mobile.primer.nearby': 'Pharmacies, fuel stations and other places near you',
+    'mobile.primer.voice': 'Turn-by-turn voice guidance, even while driving',
+    'mobile.primer.system':
+        'Your phone will now ask in its own language. Choose “While using the app” and “Precise location”.',
+    'mobile.primer.allow': 'Continue',
+    'mobile.primer.later': 'Not now',
+    'mobile.stopTitle': 'Stop guidance?',
+    'mobile.stopText': 'Voice guidance and location tracking stop. You can start a route again at any time.',
+    'mobile.photoTitle': 'Add a photo',
+    'mobile.photoText': 'Take a photo now or pick one from your gallery.',
+    'mobile.settings.deniedTitle': 'Location denied',
+    'mobile.settings.deniedText':
+        'WAKACM is not allowed to use your location. You can allow it in your phone settings.',
+    'mobile.settings.deniedSteps': 'Settings open in your phone’s language. Tap “Permissions”, then “Location”, then “Allow only while using the app”.',
+    'mobile.settings.offTitle': 'Location is off',
+    'mobile.settings.offText': 'Your phone’s location is turned off, so WAKACM cannot tell where you are.',
+    'mobile.settings.offSteps':
+        'Settings open in your phone’s language. Turn on “Use location”, then come back to WAKACM.',
   },
 };
 
@@ -154,14 +197,27 @@ class I18n extends ChangeNotifier {
     }
     // Même règle que le site : français, sauf si l'anglais a été choisi.
     lang = Storage.instance.get<String>('lang') == 'en' ? 'en' : 'fr';
+    if (Storage.instance.get<String>('lang') != null) _syncAndroid(lang);
   }
 
   void use(String language) {
     final next = language == 'en' ? 'en' : 'fr';
+    // Enregistré même sans changement : un choix explicite ne se repose plus au lancement suivant.
+    Storage.instance.set('lang', next);
+    _syncAndroid(next);
     if (next == lang) return;
     lang = next;
-    Storage.instance.set('lang', lang);
     notifyListeners();
+  }
+
+  /// Donne aussi la langue à Android (langue propre à l'application, Android 13 et plus) : les textes natifs
+  /// (notifications, crédits de la carte…) et la page « Langue de l'application » des réglages la suivent.
+  /// Les fenêtres d'autorisation d'Android, elles, restent dans la langue du téléphone.
+  static const _android = MethodChannel('wakacm/locale');
+
+  void _syncAndroid(String code) {
+    if (!Platform.isAndroid) return;
+    _android.invokeMethod<void>('set', code).catchError((Object _) {});
   }
 
   bool has(String key) => _dictionaries['fr']!.containsKey(key);

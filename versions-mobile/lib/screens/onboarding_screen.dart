@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/i18n.dart';
 import '../ui/brand.dart';
+import '../ui/language_picker.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -32,6 +33,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
+    // Premier lancement : la langue se choisit avant tout le reste (connexion, inscription, autorisations).
+    if (languageNeverChosen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showLanguagePicker(context);
+      });
+    }
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!_pages.hasClients) return;
       _pages.animateToPage(

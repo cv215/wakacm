@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/router.dart';
 import 'core/api.dart';
 import 'core/i18n.dart';
+import 'core/location.dart';
 import 'core/network.dart';
 import 'core/session.dart';
 import 'core/storage.dart';
@@ -13,6 +14,8 @@ import 'navigation/navigation_service.dart';
 import 'navigation/trip_sync.dart';
 import 'planner/planner_store.dart';
 import 'screens/intro_screen.dart';
+import 'ui/location_primer.dart';
+import 'ui/popup.dart';
 import 'ui/theme.dart';
 import 'ui/widgets.dart';
 
@@ -33,6 +36,10 @@ Future<void> main() async {
   PlannerStore.instance;
   NavigationService.instance;
   TripSync.instance.start();
+  locationPrimer = () async {
+    final context = rootNavigator.currentContext;
+    return context == null || await showLocationPrimer(context);
+  };
   runApp(WakacmApp(router: buildRouter()));
 }
 
@@ -50,6 +57,12 @@ class _WakacmAppState extends State<WakacmApp> {
   bool _intro = true;
 
   @override
+  void initState() {
+    super.initState();
+    introPlaying.value = true;
+  }
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([I18n.instance, ThemeController.instance]),
     builder: (context, _) {
@@ -64,7 +77,13 @@ class _WakacmAppState extends State<WakacmApp> {
           builder: (context, child) => Stack(
             children: [
               ?child,
-              if (_intro) IntroScreen(onDone: () => setState(() => _intro = false)),
+              if (_intro)
+                IntroScreen(
+                  onDone: () {
+                    setState(() => _intro = false);
+                    introPlaying.value = false;
+                  },
+                ),
             ],
           ),
           theme: buildTheme(Brightness.light),

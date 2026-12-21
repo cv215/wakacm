@@ -15,6 +15,7 @@ import '../core/models.dart';
 import '../core/network.dart';
 import '../core/session.dart';
 import '../ui/icons.dart';
+import '../ui/popup.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'place_search_screen.dart';
@@ -156,6 +157,12 @@ class _PlannerScreenState extends State<PlannerScreen> {
   }
 
   /// Bouton « ma position » : reprend le suivi automatique et recentre la carte.
+  /// Explique d'abord, dans la langue de l'application, quoi faire dans les réglages d'Android.
+  Future<void> _openSettings({required bool permission}) async {
+    if (!await showSettingsGuide(context, permission: permission)) return;
+    await (permission ? Geolocator.openAppSettings() : Geolocator.openLocationSettings());
+  }
+
   void _locate() {
     _store.origin = null;
     _store.reset();
@@ -657,10 +664,8 @@ class _PlannerScreenState extends State<PlannerScreen> {
                       ),
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42)),
-                        onPressed: _location.error == 'GPS_DENIED'
-                            ? Geolocator.openAppSettings
-                            : _location.error == 'GPS_UNAVAILABLE'
-                            ? Geolocator.openLocationSettings
+                        onPressed: _location.error == 'GPS_DENIED' || _location.error == 'GPS_UNAVAILABLE'
+                            ? () => _openSettings(permission: _location.error == 'GPS_DENIED')
                             : _locate,
                         child: Text(
                           _location.error == 'GPS_DENIED' || _location.error == 'GPS_UNAVAILABLE'

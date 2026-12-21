@@ -11,7 +11,7 @@ export interface Decision { approved: boolean; comment: string | null }
     <input type="text" [ngModel]="comment()" (ngModelChange)="comment.set($event)" maxlength="500" [placeholder]="placeholder() | t" [attr.aria-label]="placeholder() | t">
     <button type="button" class="btn small" [disabled]="busy()" (click)="decide(true)">{{ approveLabel() | t }}</button>
     <button type="button" class="btn danger small" [disabled]="busy()" (click)="decide(false)">{{ rejectLabel() | t }}</button>`,
-  styles: `:host { display: flex; gap: 8px; margin-top: 10px; } input { min-height: 40px !important; } @media (max-width: 640px) { :host { flex-wrap: wrap; } }`,
+  styles: `:host { display: flex; gap: 8px; margin-top: 10px; } input { min-height: 40px !important; } @media (max-width: 640px) { :host { flex-wrap: wrap; } input { flex-basis: 100%; } .btn { flex: 1; } }`,
 })
 export class DecisionBar {
   readonly busy = input(false);

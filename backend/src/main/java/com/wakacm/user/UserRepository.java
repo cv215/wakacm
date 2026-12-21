@@ -38,8 +38,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("""
             select u from User u where :q = '' or lower(u.email) like concat('%', :q, '%')
               or lower(concat(u.firstName, ' ', u.lastName)) like concat('%', :q, '%')
+              or (:digits <> '' and replace(replace(u.phone, ' ', ''), '+', '') like concat('%', :digits, '%'))
             order by u.id desc""")
-    Page<User> search(String q, Pageable pageable);
+    Page<User> search(String q, String digits, Pageable pageable);
 
     @Modifying
     @Transactional

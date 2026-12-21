@@ -8,6 +8,7 @@ import { LocationService } from '../core/location.service';
 import { LatLon, NEARBY_CATEGORIES, Place } from '../core/models';
 import { fullName } from '../core/place-names';
 import { account, storage } from '../core/storage';
+import { OpenBadge } from '../shared/open-badge';
 import { Icon, IconName, categoryIcon } from '../shared/icon';
 
 let sequence = 0;
@@ -20,7 +21,7 @@ const NEARBY_SHOWN = 10;
  */
 @Component({
   selector: 'app-place-search',
-  imports: [Icon, CodePipe, TranslatePipe],
+  imports: [Icon, CodePipe, OpenBadge, TranslatePipe],
   template: `
     <label [for]="id">{{ label() }}</label>
     <div class="box">
@@ -58,6 +59,7 @@ const NEARBY_SHOWN = 10;
             <span class="grow">
               <span class="name clip">{{ place.name }}</span>
               <span class="detail clip">{{ place.type | code: 'category' }}{{ place.detail ? ' · ' + place.detail : '' }}</span>
+              @if (place.openingTime) { <app-open-badge class="hours" [hours]="place" /> }
             </span>
             @if (place.distanceM !== undefined) { <span class="detail num">{{ i18n.distance(place.distanceM) }}</span> }
           </li>
@@ -88,7 +90,8 @@ const NEARBY_SHOWN = 10;
     .name, .detail { display: block; }
     @media (max-width: 640px) { li { min-height: 52px; } ul { max-height: 46dvh; } }
     .name { font-weight: 600; }
-    .detail { font-size: 13px; color: var(--muted); }`,
+    .detail { font-size: 13px; color: var(--muted); }
+    .hours { margin-top: 4px; font-size: 12.5px; }`,
 })
 export class PlaceSearch {
   readonly label = input.required<string>();

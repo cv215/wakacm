@@ -27,7 +27,10 @@ public class AdminUserService {
 
     @Transactional(readOnly = true)
     public PageResponse<AdminDtos.UserRow> list(String query, int page, int size) {
-        return PageResponse.of(users.search(query.trim().toLowerCase(), PageResponse.request(page, size)), this::toRow);
+        String text = query.trim().toLowerCase();
+        // Un numéro se cherche sans espaces ni « + » ; à partir de 3 chiffres, pour ne pas tout ramener.
+        String digits = text.replaceAll("\\D", "");
+        return PageResponse.of(users.search(text, digits.length() >= 3 ? digits : "", PageResponse.request(page, size)), this::toRow);
     }
 
     /** Un administrateur ne peut agir que sur de simples utilisateurs ; le Super Administrateur est intouchable. */

@@ -44,7 +44,7 @@ export interface HubData { title: Key; text?: Key; tabs: HubTab[] }
       </section>
     }`,
   styles: `
-    :host { display: grid; gap: 18px; }
+    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
     .hub-head h1 { margin: 0; } .hub-head p { margin-top: 4px; }
     .tabs { display: flex; gap: 6px; padding: 5px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); width: max-content; max-width: 100%; overflow-x: auto; }
     .tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
@@ -54,7 +54,13 @@ export interface HubData { title: Key; text?: Key; tabs: HubTab[] }
     button[aria-selected='true'] .count { background: rgb(255 255 255 / .22); color: inherit; }
     /* La page placée dans l'onglet garde ses actions et son texte, mais pas son grand titre : il est déjà en haut. */
     .panel ::ng-deep .page-head h1 { display: none; }
-    .panel ::ng-deep .page-head { margin-bottom: 14px; }`,
+    .panel ::ng-deep .page-head { margin-bottom: 14px; }
+    .panel { min-width: 0; }
+    /* Téléphone : onglets répartis sur la largeur, à la ligne si besoin, tous visibles sans défilement caché. */
+    @media (max-width: 640px) {
+      .tabs { flex-wrap: wrap; width: auto; overflow: visible; }
+      .tabs button { flex: 1 1 128px; justify-content: center; padding: 0 10px; white-space: normal; text-align: center; line-height: 1.2; }
+    }`,
 })
 export class AdminHub {
   private readonly route = inject(ActivatedRoute);

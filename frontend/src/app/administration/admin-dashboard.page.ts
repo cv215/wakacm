@@ -12,7 +12,7 @@ interface Figure { label: Key; value: number; icon: IconName; tone: 'green' | 't
 interface Slice { name: string; total: number; share: number; color: string; dash: string; offset: number }
 
 /** Couleurs de l'anneau « Répartition des trajets », dans l'ordre des moyens de transport. */
-const MODE_COLORS: Record<string, string> = { CAR: '#1E8E3E', MOTORCYCLE: '#F2B705', WALK: '#CE1126', BICYCLE: '#0E7C86' };
+const MODE_COLORS: Record<string, string> = { CAR: '#1F78D1', MOTORCYCLE: '#F2B705', WALK: '#1E8E3E', BICYCLE: '#0E7C86' };
 const SPARE = ['#6B7F73', '#8E5BB8', '#2F6FD1'];
 /** Circonférence du cercle de l'anneau (rayon 15.9155 : 100 unités pour un tour). */
 const RING = 100;
@@ -78,7 +78,7 @@ const RING = 100;
         <ul class="activity">@for (log of d.recentActivity; track log.id) { <li><span class="dot" aria-hidden="true"></span><div><strong>{{ log.action | code: 'log' }}</strong><p class="muted small-text">{{ log.detail }} · {{ log.actor }} · {{ i18n.dateTime(log.createdAt) }}</p></div></li> } @empty { <li class="muted">{{ 'admin.noActivity' | t }}</li> }</ul></section>
     } @else if (!auth.can('STATS_VIEW')) { <p class="notice">{{ 'admin.noStats' | t }}</p> }`,
   styles: `
-    :host { display: grid; gap: 18px; } .page-head { margin-bottom: 0; }
+    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; } .page-head { margin-bottom: 0; }
     .period select { min-height: 42px; min-width: 190px; font-weight: 600; }
     .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
     .figure { display: grid; gap: 6px; padding: 18px; }
@@ -108,7 +108,22 @@ const RING = 100;
     .activity p { margin: 2px 0 0; }
     .dot { width: 9px; height: 9px; margin-top: 7px; flex: none; border-radius: 50%; background: var(--primary-ink); }
     @media (max-width: 1100px) { .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 520px) { .figures { grid-template-columns: minmax(0, 1fr); } }`,
+    /* Téléphone : deux chiffres par ligne, cartes plus serrées, anneau centré au-dessus de sa légende. */
+    @media (max-width: 640px) {
+      .page-head { align-items: center; } .period, .period select { width: 100%; }
+      .figures { gap: 10px; }
+      .figure { padding: 14px; gap: 4px; }
+      .top { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .tile { width: 34px; height: 34px; }
+      .label { font-size: 13.5px; }
+      .value { font-size: 25px; }
+      .note { font-size: 12.5px; line-height: 1.35; }
+      .minor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .minor span { border-radius: 12px; padding: 10px 12px; font-size: 13.5px; }
+      .minor strong { margin-left: auto; }
+      .donut { flex-direction: column; align-items: stretch; } .donut svg { align-self: center; width: 150px; height: 150px; }
+    }
+    @media (max-width: 330px) { .figures { grid-template-columns: minmax(0, 1fr); } }`,
 })
 export class AdminDashboardPage extends AdminBase {
   protected readonly auth = inject(AuthService);

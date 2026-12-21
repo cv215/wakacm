@@ -8,6 +8,7 @@ import '../core/location.dart';
 import '../core/models.dart';
 import '../planner/place_search_screen.dart';
 import '../planner/wakacm_map.dart';
+import 'popup.dart';
 import 'theme.dart';
 
 /// Choix d'une position, comme `map/location-picker.ts` : recherche, GPS ou toucher la carte.
@@ -150,31 +151,68 @@ class _LocationPickerState extends State<LocationPicker> {
 
 /// Même réduction que `core/photo.ts` : 1600 px au plus, JPEG qualité 85 (et sans la position GPS de la photo).
 Future<File?> pickPhoto(BuildContext context) async {
-  final source = await showModalBottomSheet<ImageSource>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.photo_camera_rounded),
-            title: Text(t('mobile.camera')),
-            onTap: () => Navigator.pop(context, ImageSource.camera),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_rounded),
-            title: Text(t('mobile.gallery')),
-            onTap: () => Navigator.pop(context, ImageSource.gallery),
-          ),
-          const SizedBox(height: 8),
-        ],
-      ),
+  final source = await showPopup<ImageSource>(
+    context,
+    builder: (context) => PopupCard(
+      icon: Icons.add_a_photo_rounded,
+      title: t('mobile.photoTitle'),
+      text: t('mobile.photoText'),
+      content: [
+        _SourceTile(
+          icon: Icons.photo_camera_rounded,
+          label: t('mobile.camera'),
+          onTap: () => Navigator.pop(context, ImageSource.camera),
+        ),
+        const SizedBox(height: 10),
+        _SourceTile(
+          icon: Icons.photo_library_rounded,
+          label: t('mobile.gallery'),
+          onTap: () => Navigator.pop(context, ImageSource.gallery),
+        ),
+        const SizedBox(height: 8),
+      ],
+      secondary: t('common.cancel'),
+      onSecondary: () => Navigator.pop(context),
     ),
   );
   if (source == null) return null;
   final picked = await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
   return picked == null ? null : File(picked.path);
+}
+
+/// Grand bouton « appareil photo » ou « galerie » de la fenêtre de choix.
+class _SourceTile extends StatelessWidget {
+  const _SourceTile({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Material(
+      color: p.primarySoft,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(icon, color: p.primary, size: 26),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+              Icon(Icons.chevron_right_rounded, color: p.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Vignette d'une photo choisie, avec un bouton pour la retirer.

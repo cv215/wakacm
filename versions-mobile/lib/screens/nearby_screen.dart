@@ -11,6 +11,7 @@ import '../planner/place_search_screen.dart';
 import '../planner/planner_store.dart';
 import '../planner/wakacm_map.dart';
 import '../ui/icons.dart';
+import '../ui/opening_hours.dart';
 import '../ui/parts.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -268,6 +269,9 @@ class _NearbyScreenState extends State<NearbyScreen> {
                               I18n.instance.distance(place.distanceM ?? 0),
                               if (place.detail != null && place.detail!.isNotEmpty) place.detail!,
                             ].join(' · '),
+                            below: place.openingTime == null
+                                ? null
+                                : OpenBadge(openingTime: place.openingTime, closingTime: place.closingTime, full: true),
                             onTap: () => _select(place),
                             trailing: Padding(
                               padding: const EdgeInsets.only(left: 6, right: 4),

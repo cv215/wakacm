@@ -415,6 +415,17 @@ class ApiIntegrationTest {
         call(put("/api/v1/admin/users/1/status"), token, "{\"enabled\":false}", 403, "USER_PROTECTED");
     }
 
+    @Test
+    void adminFindsAUserByPhoneNumber() throws Exception {
+        MvcResult registered = register(email());
+        long id = body(registered).path("user").path("id").asLong();
+        String phone = body(registered).path("user").path("phone").asText();
+        // Saisi avec espaces et sans « + », comme le ferait un administrateur.
+        String typed = phone.replace("+", "").replaceAll("(\\d{3})(\\d{3})", "$1 $2 ");
+        JsonNode found = call(get("/api/v1/admin/users").param("q", typed), admin, null, 200, null);
+        assertThat(found.path("items").findValuesAsText("id")).containsExactly(String.valueOf(id));
+    }
+
     // ------------------------------------------------------------------ Itinéraires, trajets, partage
 
     @Test
@@ -529,7 +540,8 @@ class ApiIntegrationTest {
         String user = token(register(email()));
         long id = call(post("/api/v1/contributions"), user, """
                 {"name":"Carrefour de la Réunification","localNames":["Carrefour Tampon"],"category":"CROSSROADS",
-                 "city":"Yaoundé","neighborhood":"Mvog-Mbi","lat":3.85,"lon":11.51,"accuracyM":8}""", 201, null).path("id").asLong();
+                 "city":"Yaoundé","neighborhood":"Mvog-Mbi","lat":3.85,"lon":11.51,"accuracyM":8,
+                 "openingTime":"00:00","closingTime":"00:00"}""", 201, null).path("id").asLong();
         JsonNode mine = search(user, "tampon").path("places").get(0);
         assertThat(mine.path("name").asText()).as("l'auteur retrouve son lieu avant la validation")
                 .isEqualTo("Carrefour de la Réunification");
@@ -609,7 +621,8 @@ class ApiIntegrationTest {
         String other = token(register(email()));
         long id = call(post("/api/v1/contributions"), author, """
                 {"name":"Boutique Mama Ngono","category":"SHOP","city":"Yaoundé","neighborhood":"Essos",
-                 "lat":3.873,"lon":11.538,"accuracyM":6}""", 201, null).path("id").asLong();
+                 "lat":3.873,"lon":11.538,"accuracyM":6,"openingTime":"07:30","closingTime":"21:00"}""", 201, null)
+                .path("id").asLong();
         mvc.perform(auth(multipart("/api/v1/contributions/" + id + "/photo")
                 .file(new MockMultipartFile("file", "a.png", "image/png", png())), author)).andExpect(status().isOk());
         assertThat(search(other, "mama ngono").toString()).doesNotContain("Mama Ngono");
@@ -617,6 +630,9 @@ class ApiIntegrationTest {
         JsonNode found = search(other, "boutique mama ngono").path("places").get(0);
         assertThat(found.path("name").asText()).as("« Photo correcte » publie aussi le lieu en attente")
                 .isEqualTo("Boutique Mama Ngono");
+        assertThat(found.path("openingTime").asText()).as("les horaires suivent le lieu dans la recherche")
+                .isEqualTo("07:30");
+        assertThat(found.path("closingTime").asText()).isEqualTo("21:00");
         call(put("/api/v1/admin/contributions/" + id), admin, "{\"approved\":true}", 409, "ALREADY_PROCESSED");
 
         // N'importe qui tape l'adresse et obtient le chemin depuis sa position, quel que soit le moyen choisi.
@@ -638,7 +654,7 @@ class ApiIntegrationTest {
         String other = token(register(email()));
         String place = """
                 {"name":"Marché des Photos","category":"MARKET","neighborhood":"%s","lat":4.061,"lon":9.721,
-                 "accuracyM":8}""";
+                 "accuracyM":8,"openingTime":"06:00","closingTime":"18:30"}""";
         JsonNode created = call(post("/api/v1/contributions"), author, place.formatted("Quartier inventé"), 201, null);
         String area = created.path("neighborhood").asText() + ", Douala";
         assertThat(created.path("city").asText()).isEqualTo("Douala");
@@ -721,6 +737,27 @@ class ApiIntegrationTest {
         call(get("/api/v1/favorites"), user, null, 403, "FEATURE_DISABLED");
         call(post("/api/v1/admin/features/" + id + "/schedule"), admin, "{}", 200, null);
         call(get("/api/v1/favorites"), user, null, 200, null);
+    }
+
+    @Test
+    void openingHoursAreRequiredExceptForAHome() throws Exception {
+        String author = token(register(email()));
+        String url = "/api/v1/contributions";
+        String pharmacy = """
+                {"name":"Pharmacie des Horaires","category":"PHARMACY","lat":3.8712,"lon":11.5150,"accuracyM":7%s}""";
+        call(post(url), author, pharmacy.formatted(""), 400, "OPENING_HOURS_REQUIRED");
+        call(post(url), author, pharmacy.formatted(",\"openingTime\":\"08:00\""), 400, "OPENING_HOURS_REQUIRED");
+        call(post(url), author, pharmacy.formatted(",\"openingTime\":\"8h\",\"closingTime\":\"20:00\""), 400, null);
+        JsonNode night = call(post(url), author,
+                pharmacy.formatted(",\"openingTime\":\"18:00\",\"closingTime\":\"02:00\""), 201, null);
+        assertThat(night.path("openingTime").asText()).isEqualTo("18:00");
+        assertThat(night.path("closingTime").asText()).as("fermeture après minuit acceptée").isEqualTo("02:00");
+
+        JsonNode home = call(post(url), author, """
+                {"name":"Chez Horaires","category":"HOME","lat":3.8790,"lon":11.5150,"accuracyM":7,
+                 "openingTime":"08:00","closingTime":"20:00"}""", 201, null);
+        assertThat(home.path("openingTime").isNull()).as("un domicile n'a pas d'horaires").isTrue();
+        assertThat(home.path("closingTime").isNull()).isTrue();
     }
 
     // ------------------------------------------------------------------ Établissements, compte

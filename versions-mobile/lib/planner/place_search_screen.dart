@@ -11,6 +11,7 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/storage.dart';
 import '../ui/icons.dart';
+import '../ui/opening_hours.dart';
 import '../ui/theme.dart';
 
 // Recherche d'un lieu en plein écran (maquette « Recherche destination »), mêmes règles que `map/place-search.ts` :
@@ -450,7 +451,16 @@ class _PlaceTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      subtitle: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: place.openingTime == null
+          ? Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 4),
+                OpenBadge(openingTime: place.openingTime, closingTime: place.closingTime),
+              ],
+            ),
       trailing: place.distanceM == null
           ? null
           : Text(I18n.instance.distance(place.distanceM!), style: TextStyle(color: palette.muted, fontSize: 13)),

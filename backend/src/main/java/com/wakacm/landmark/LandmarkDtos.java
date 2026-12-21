@@ -2,6 +2,7 @@ package com.wakacm.landmark;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -10,9 +11,13 @@ import java.util.List;
 public final class LandmarkDtos {
     private LandmarkDtos() {}
 
+    /** Heure au format 24 h « HH:mm », de 00:00 à 23:59. */
+    static final String TIME = "^([01]\\d|2[0-3]):[0-5]\\d$";
+
     public record LandmarkDto(Long id, String name, List<String> localNames, String category, String description,
                               String city, String neighborhood, String sector, String address, double lat, double lon, ContributionStatus status,
-                              String photoPath, boolean photoChecked, Double accuracyM, Instant createdAt) {}
+                              String photoPath, boolean photoChecked, Double accuracyM, Instant createdAt,
+                              String openingTime, String closingTime) {}
 
     /**
      * Proposition faite sur place : la ville et le quartier se déduisent de la position.
@@ -20,6 +25,8 @@ public final class LandmarkDtos {
      * @param neighborhood quartier choisi parmi les voisins ; sinon, le plus proche est retenu
      * @param sector       autre nom du quartier ou secteur, facultatif
      * @param accuracyM    précision du GPS
+     * @param openingTime  heure d'ouverture « HH:mm », obligatoire sauf pour un domicile
+     * @param closingTime  heure de fermeture « HH:mm », obligatoire sauf pour un domicile
      */
     public record Contribution(
             @NotBlank @Size(max = 150) String name,
@@ -29,7 +36,9 @@ public final class LandmarkDtos {
             @Size(max = 100) String neighborhood,
             @Size(max = 100) String sector,
             @NotNull Double lat, @NotNull Double lon,
-            @PositiveOrZero Double accuracyM) {}
+            @PositiveOrZero Double accuracyM,
+            @Pattern(regexp = TIME) String openingTime,
+            @Pattern(regexp = TIME) String closingTime) {}
 
     public record SaveLandmark(
             @NotBlank @Size(max = 150) String name,
@@ -39,5 +48,7 @@ public final class LandmarkDtos {
             @NotBlank @Size(max = 100) String city,
             @NotBlank @Size(max = 100) String neighborhood,
             @Size(max = 100) String sector,
-            @NotNull Double lat, @NotNull Double lon) {}
+            @NotNull Double lat, @NotNull Double lon,
+            @Pattern(regexp = TIME) String openingTime,
+            @Pattern(regexp = TIME) String closingTime) {}
 }

@@ -8,13 +8,14 @@ import { ToastService } from '../core/toast.service';
 import { LocationPicker } from '../map/location-picker';
 import { Rating } from '../shared/rating';
 import { Icon } from '../shared/icon';
+import { OpenBadge } from '../shared/open-badge';
 import { SecureImage } from '../shared/secure-image';
 import { AddressForm, AddressSubmission } from './address-form';
 import { AddressShare } from './address-share';
 
 @Component({
   selector: 'app-contributions',
-  imports: [AddressForm, AddressShare, CodePipe, FormsModule, Icon, LocationPicker, Rating, SecureImage, TranslatePipe],
+  imports: [AddressForm, AddressShare, CodePipe, FormsModule, Icon, LocationPicker, OpenBadge, Rating, SecureImage, TranslatePipe],
   template: `
     <div class="page">
       <div class="page-head"><div><h1>{{ 'nav.contributions' | t }}</h1><p>{{ 'contributions.text' | t }}</p></div></div>
@@ -45,6 +46,7 @@ import { AddressShare } from './address-share';
             <ul class="list">@for (item of mine(); track item.id) { <li>
               @if (item.photoPath; as path) { <img class="thumb" [secureSrc]="path" [alt]="item.name"> }
               <div class="grow"><strong>{{ item.address }}</strong><p class="muted small-text">{{ item.category | code: 'category' }} · {{ i18n.dateTime(item.createdAt) }}</p>
+                @if (item.openingTime) { <app-open-badge [hours]="item" [full]="true" /> }
                 @if (item.status === 'APPROVED') { <app-address-share [address]="item.address" [published]="true" /> }
                 @if (item.photoPath && !item.photoChecked && item.status === 'APPROVED') { <p class="small-text muted">{{ 'photo.checking' | t }}</p> }
                 @if (item.status !== 'REJECTED' && !item.photoPath) { <label class="btn ghost small add-photo"><app-icon name="camera" [size]="17" />{{ 'photo.add' | t }}<input #file type="file" class="sr-only" accept="image/*" [disabled]="busy()" (change)="addPhoto(item.id, file)"></label> }</div><span class="badge" [class.ok]="item.status === 'APPROVED'" [class.bad]="item.status === 'REJECTED'">{{ item.status | code: 'status' }}</span></li> } @empty { <li class="muted">{{ 'contributions.empty' | t }}</li> }</ul></section>

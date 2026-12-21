@@ -207,7 +207,17 @@ class LanguageSwitch extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: onDark ? Colors.white.withValues(alpha: .3) : p.border),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [option('fr'), option('en')]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 8, right: 4),
+                child: Icon(Icons.language_rounded, size: 18, color: onDark ? Colors.white : p.muted),
+              ),
+              option('fr'),
+              option('en'),
+            ],
+          ),
         );
       },
     );

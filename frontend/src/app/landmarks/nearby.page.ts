@@ -11,10 +11,11 @@ import { MapView } from '../map/map-view';
 import { PlaceSearch } from '../map/place-search';
 import { PlannerStore } from '../routing/planner.store';
 import { Icon, categoryIcon } from '../shared/icon';
+import { OpenBadge } from '../shared/open-badge';
 
 @Component({
   selector: 'app-nearby',
-  imports: [Icon, MapView, PlaceSearch, RouterLink, TranslatePipe],
+  imports: [Icon, MapView, OpenBadge, PlaceSearch, RouterLink, TranslatePipe],
   template: `
     <div class="page">
       <div class="page-head"><div><h1>{{ 'nav.nearby' | t }}</h1><p>{{ 'nearby.text' | t }}</p></div></div>
@@ -31,7 +32,7 @@ import { Icon, categoryIcon } from '../shared/icon';
           @else if (places(); as list) {
             <ul class="list">
               @for (place of list; track $index) {
-                <li [class.on]="place === active()"><div class="grow"><strong>{{ place.name }}</strong><p class="muted small-text">{{ i18n.distance(place.distanceM ?? 0) }}{{ place.detail ? ' · ' + place.detail : '' }}</p></div>
+                <li [class.on]="place === active()"><div class="grow"><strong>{{ place.name }}</strong><p class="muted small-text">{{ i18n.distance(place.distanceM ?? 0) }}{{ place.detail ? ' · ' + place.detail : '' }}</p>@if (place.openingTime) { <app-open-badge class="mt-xs" [hours]="place" [full]="true" /> }</div>
                   @if (place.businessId && features.enabled('BUSINESSES')) { <a class="btn ghost small" [routerLink]="['/etablissements', place.businessId]">{{ 'common.details' | t }}</a> }
                   <button type="button" class="btn small" (click)="go(place)">{{ 'common.goThere' | t }}</button></li>
               } @empty { <li class="muted">{{ 'nearby.empty' | t }}</li> }
@@ -45,6 +46,7 @@ import { Icon, categoryIcon } from '../shared/icon';
     .layout { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
     .map { padding: 0; overflow: hidden; position: sticky; top: 94px; height: calc(100dvh - 130px); min-height: 420px; }
     app-map { height: 100%; }
+    .mt-xs { margin-top: 6px; }
     li.on { border-color: var(--primary-ink) !important; }
     @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } .map { position: static; height: 38dvh; min-height: 240px; order: -1; } }`,
 })

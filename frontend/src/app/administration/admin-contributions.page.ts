@@ -4,12 +4,13 @@ import { ContributionStatus, Landmark, Page, RoadCondition } from '../core/model
 import { Pager } from '../shared/pager';
 import { Rating } from '../shared/rating';
 import { SecureImage } from '../shared/secure-image';
+import { OpenBadge } from '../shared/open-badge';
 import { AdminBase } from './admin-base';
 import { Decision, DecisionBar } from './decision-bar';
 
 @Component({
   selector: 'app-admin-contributions',
-  imports: [CodePipe, DecisionBar, Pager, Rating, SecureImage, TranslatePipe],
+  imports: [CodePipe, DecisionBar, OpenBadge, Pager, Rating, SecureImage, TranslatePipe],
   template: `
     <div class="page-head"><h1>{{ 'nav.contributions' | t }}</h1></div>
     <h2>{{ 'photos.title' | t }}@if (photos()?.total; as total) { <span class="badge">{{ total }}</span> }</h2>
@@ -27,6 +28,7 @@ import { Decision, DecisionBar } from './decision-bar';
       <ul class="list">@for (item of p.items; track item.id) {
         <li><div class="grow"><div class="row between wrap"><strong>{{ item.name }}</strong><span class="badge">{{ item.category | code: 'category' }}</span></div>
           <p>{{ item.address }}</p>
+          @if (item.openingTime) { <app-open-badge [hours]="item" [full]="true" /> }
           <p class="muted small-text">{{ item.localNames.length ? item.localNames.join(', ') + ' · ' : '' }}{{ item.lat.toFixed(5) }}, {{ item.lon.toFixed(5) }} · <a [href]="osm(item)" target="_blank" rel="noopener">OpenStreetMap</a></p>
           @if (item.accuracyM; as metres) { <p class="small-text">{{ 'onSite.admin' | t: { metres: ceil(metres) } }}</p> }
           @if (item.description) { <p>{{ item.description }}</p> }

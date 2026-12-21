@@ -9,6 +9,7 @@ import com.wakacm.location.PlaceService;
 import com.wakacm.notification.NotificationService;
 import com.wakacm.notification.NotificationType;
 import com.wakacm.security.AppPrincipal;
+import java.time.LocalTime;
 import java.util.LinkedHashSet;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,8 @@ public class LandmarkService {
     private static final int MAX_ACCURACY_M = 30;
     /** Deux adresses ne partagent jamais le même point : il faut au moins cet écart, celui de deux portes voisines. */
     static final int MIN_GAP_M = 5;
+    /** Catégorie d'un domicile : la seule sans heures d'ouverture. */
+    static final String HOME = "HOME";
 
     private final LandmarkRepository landmarks;
     private final LandmarkCategoryRepository categories;
@@ -52,7 +55,8 @@ public class LandmarkService {
         landmark.setStatus(ContributionStatus.PENDING);
         landmark.setCreatedBy(userId);
         apply(landmark, new LandmarkDtos.SaveLandmark(request.name(), request.localNames(), request.category(),
-                request.description(), area.city(), neighborhood, request.sector(), request.lat(), request.lon()));
+                request.description(), area.city(), neighborhood, request.sector(), request.lat(), request.lon(),
+                request.openingTime(), request.closingTime()));
         landmark.setAccuracyM(request.accuracyM());
         return mapper.toDto(landmarks.save(landmark));
     }
@@ -237,12 +241,32 @@ public class LandmarkService {
         landmark.setSector(sector);
         landmark.setLatitude(request.lat());
         landmark.setLongitude(request.lon());
+        applyHours(landmark, request);
         landmark.getLocalNames().clear();
         if (request.localNames() != null) {
             request.localNames().stream().map(String::trim)
                     .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
                     .forEach(landmark.getLocalNames()::add);
         }
+    }
+
+    /**
+     * Un domicile n'a pas d'horaires. Tout autre lieu nouveau doit avoir ses deux heures ; un lieu déjà enregistré
+     * sans horaires peut le rester (on ne les invente pas), mais une heure seule n'est jamais acceptée.
+     */
+    private static void applyHours(Landmark landmark, LandmarkDtos.SaveLandmark request) {
+        if (HOME.equals(request.category())) {
+            landmark.setOpeningTime(null);
+            landmark.setClosingTime(null);
+            return;
+        }
+        boolean opening = request.openingTime() != null && !request.openingTime().isBlank();
+        boolean closing = request.closingTime() != null && !request.closingTime().isBlank();
+        if (opening != closing || !opening && landmark.getId() == null) {
+            throw BusinessException.badRequest("OPENING_HOURS_REQUIRED");
+        }
+        landmark.setOpeningTime(opening ? LocalTime.parse(request.openingTime()) : null);
+        landmark.setClosingTime(closing ? LocalTime.parse(request.closingTime()) : null);
     }
 
     private void replacePhoto(Landmark landmark, String fileName) {

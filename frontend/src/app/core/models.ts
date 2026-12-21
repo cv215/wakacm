@@ -32,6 +32,8 @@ export interface SessionInfo { id: number; userAgent?: string; createdAt: string
 
 export interface Place extends LatLon {
   source: 'WAKACM' | 'OSM' | 'USER'; type: string; name: string; detail?: string; distanceM?: number; businessId?: number;
+  /** Horaires « HH:mm » d'un lieu WAKACM qui en a (heure du Cameroun). */
+  openingTime?: string | null; closingTime?: string | null;
 }
 export interface Endpoint { label: string; point: LatLon }
 export interface RouteStep {
@@ -68,6 +70,7 @@ export type ContributionStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export interface Landmark extends LatLon {
   id: number; name: string; address: string; localNames: string[]; category: string; description?: string; city?: string;
   neighborhood?: string; sector?: string | null; photoPath?: string | null; photoChecked?: boolean; accuracyM?: number | null; status: ContributionStatus; createdAt: string;
+  openingTime?: string | null; closingTime?: string | null;
 }
 export interface RoadCondition extends LatLon {
   id: number; roadName?: string; rating: number; comment?: string; status: ContributionStatus; createdAt: string;

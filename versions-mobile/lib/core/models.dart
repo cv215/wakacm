@@ -169,6 +169,8 @@ class Place extends LatLon {
       detail = _s(raw['detail']),
       distanceM = (raw['distanceM'] as num?)?.toDouble(),
       businessId = _ni(raw['businessId']),
+      openingTime = _s(raw['openingTime']),
+      closingTime = _s(raw['closingTime']),
       super.fromJson(raw);
 
   /// Lieu qui ne vient pas d'une recherche : position de l'appareil, point touché sur la carte.
@@ -188,6 +190,10 @@ class Place extends LatLon {
   final String? detail;
   final double? distanceM;
   final int? businessId;
+
+  /// Horaires « HH:mm » d'un lieu WAKACM qui en a (heure du Cameroun).
+  final String? openingTime;
+  final String? closingTime;
 }
 
 class Endpoint {
@@ -369,10 +375,14 @@ class Landmark extends LatLon {
       photoChecked = j['photoChecked'] == true,
       status = j['status'] as String? ?? 'PENDING',
       createdAt = j['createdAt'] as String? ?? '',
+      openingTime = _s(j['openingTime']),
+      closingTime = _s(j['closingTime']),
       super.fromJson(j);
   final int id;
   final String name;
   final String address;
+  final String? openingTime;
+  final String? closingTime;
   final String? sector;
   final String? photoPath;
   final bool photoChecked;

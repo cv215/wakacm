@@ -11,6 +11,7 @@ import '../core/location.dart';
 import '../core/models.dart';
 import '../core/session.dart';
 import '../ui/icons.dart';
+import '../ui/opening_hours.dart';
 import '../ui/parts.dart';
 import '../ui/pickers.dart';
 import '../ui/theme.dart';
@@ -228,6 +229,10 @@ class _ContributionsScreenState extends State<ContributionsScreen> {
                           I18n.instance.code('status', item.status),
                           color: item.status == 'APPROVED' ? Palette.green : statusColor(item.status),
                         ),
+                        if (item.openingTime != null) ...[
+                          const SizedBox(height: 8),
+                          OpenBadge(openingTime: item.openingTime, closingTime: item.closingTime, full: true),
+                        ],
                         if (item.photoPath case final path?) ...[
                           const SizedBox(height: 8),
                           SecurePhoto(path: path, label: item.name, size: 72),
@@ -373,6 +378,12 @@ class _AddressFormState extends State<_AddressForm> {
   /// Déclaration de présence obligatoire (cahier des charges, 6.2).
   bool _present = false;
   String _category = 'HOME';
+
+  /// Horaires « HH:mm » : obligatoires pour tout lieu sauf un domicile.
+  String _opening = '';
+  String _closing = '';
+  bool get _needsHours => _category != 'HOME';
+  bool get _hoursGiven => _opening.isNotEmpty && _closing.isNotEmpty;
   File? _photo;
   final _name = TextEditingController();
   final _sector = TextEditingController();
@@ -439,9 +450,11 @@ class _AddressFormState extends State<_AddressForm> {
     setState(() => _tried = true);
     final position = _position;
     final name = _name.text.trim();
-    if (name.isEmpty || position == null || !_present) return;
+    if (name.isEmpty || position == null || !_present || (_needsHours && !_hoursGiven)) return;
     final sector = _sector.text.trim();
     widget.onSaved({
+      if (_needsHours) 'openingTime': _opening,
+      if (_needsHours) 'closingTime': _closing,
       'name': name,
       'category': _category,
       'description': _description.text,
@@ -565,9 +578,23 @@ class _AddressFormState extends State<_AddressForm> {
                     ),
                   ),
               ],
-              onChanged: (value) => setState(() => _category = value ?? _category),
+              onChanged: (value) {
+                // La liste ne garde pas la main : sinon la page remonte vers elle à chaque changement en dessous.
+                FocusScope.of(context).unfocus();
+                setState(() => _category = value ?? _category);
+              },
             ),
           ),
+          if (_needsHours)
+            HoursField(
+              opening: _opening,
+              closing: _closing,
+              invalid: _tried && !_hoursGiven,
+              onChanged: (opening, closing) => setState(() {
+                _opening = opening;
+                _closing = closing;
+              }),
+            ),
           Field(
             label: t('photo.label'),
             child: Column(

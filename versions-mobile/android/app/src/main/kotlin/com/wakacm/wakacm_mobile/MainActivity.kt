@@ -1,5 +1,31 @@
 package com.wakacm.wakacm_mobile
 
+import android.app.LocaleManager
+import android.os.Build
+import android.os.LocaleList
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+/**
+ * Transmet à Android la langue choisie dans l'application (« wakacm/locale », méthode « set », valeur fr ou en).
+ * Depuis Android 13, chaque application peut avoir sa langue : les textes natifs la suivent et les réglages du
+ * téléphone l'affichent. Les fenêtres d'autorisation du système, elles, gardent la langue du téléphone.
+ */
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wakacm/locale").setMethodCallHandler { call, result ->
+            if (call.method != "set") return@setMethodCallHandler result.notImplemented()
+            val code = if (call.arguments == "en") "en" else "fr"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val manager = getSystemService(LocaleManager::class.java)
+                // Changer la langue recrée l'écran Android : on ne le fait que si elle diffère vraiment.
+                if (manager.applicationLocales.toLanguageTags() != code) {
+                    manager.applicationLocales = LocaleList.forLanguageTags(code)
+                }
+            }
+            result.success(null)
+        }
+    }
+}

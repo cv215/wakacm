@@ -41,11 +41,28 @@ LivePosition _live(Position p) => LivePosition(
   p.speed >= 0 ? p.speed : null,
 );
 
+/// Écran de l'application montré avant la demande d'Android (voir `ui/location_primer.dart`) ; vrai pour continuer.
+/// Inscrit au démarrage, quand l'interface existe.
+Future<bool> Function()? locationPrimer;
+
+/// « Plus tard » choisi : la question n'est plus reposée d'elle-même pendant ce lancement, seulement quand la
+/// personne redemande sa position ([LocationService.restart]).
+bool _primerDeclined = false;
+
 /// Autorisation et service de localisation ; lève [LocationError] si l'un manque.
 Future<void> ensureLocation() async {
   if (!await Geolocator.isLocationServiceEnabled()) throw const LocationError('GPS_UNAVAILABLE');
   var permission = await Geolocator.checkPermission();
-  if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+  if (permission == LocationPermission.denied) {
+    final primer = locationPrimer;
+    if (primer != null) {
+      if (_primerDeclined || !await primer()) {
+        _primerDeclined = true;
+        throw const LocationError('GPS_DENIED');
+      }
+    }
+    permission = await Geolocator.requestPermission();
+  }
   if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
     throw const LocationError('GPS_DENIED');
   }
@@ -103,6 +120,7 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void restart() {
+    _primerDeclined = false;
     stop();
     position = null;
     start();

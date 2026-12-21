@@ -15,6 +15,7 @@ import com.wakacm.landmark.AddressKey;
 import com.wakacm.landmark.AddressMatch;
 import com.wakacm.landmark.ContributionStatus;
 import com.wakacm.landmark.Landmark;
+import com.wakacm.landmark.LandmarkMapper;
 import com.wakacm.landmark.LandmarkRepository;
 import com.wakacm.navigation.FavoritePlace;
 import com.wakacm.navigation.FavoritePlaceRepository;
@@ -262,7 +263,7 @@ public class PlaceService {
 
     private static Place withDistance(Place p, Double lat, Double lon) {
         return new Place(p.source(), p.type(), p.name(), p.detail(), p.lat(), p.lon(),
-                distance(p.lat(), p.lon(), lat, lon), p.businessId());
+                distance(p.lat(), p.lon(), lat, lon), p.businessId(), p.openingTime(), p.closingTime());
     }
 
     private static Integer distance(double toLat, double toLon, Double lat, Double lon) {
@@ -294,8 +295,9 @@ public class PlaceService {
         if (l.getCity() != null && !l.getCity().isBlank()) {
             detail.add(l.getCity());
         }
-        return internal(l.getCategory().getCode(), l.getName(), String.join(", ", detail), l.getLatitude(),
-                l.getLongitude(), lat, lon, null);
+        return new Place("WAKACM", l.getCategory().getCode(), l.getName(), String.join(", ", detail),
+                l.getLatitude(), l.getLongitude(), distance(l.getLatitude(), l.getLongitude(), lat, lon), null,
+                LandmarkMapper.hhmm(l.getOpeningTime()), LandmarkMapper.hhmm(l.getClosingTime()));
     }
 
     private static Place fromCity(City c, Double lat, Double lon) {

@@ -1,5 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { CodePipe, Key, TranslatePipe } from '../core/i18n/i18n.service';
 import { Icon, IconName } from '../shared/icon';
@@ -9,15 +11,16 @@ interface Entry { path: string; label: Key; icon: IconName; permissions?: string
 
 /**
  * Espace d'administration de la maquette : barre latérale vert sombre (logo WAKACM Admin, six entrées) et contenu
- * à droite. Chaque entrée n'apparaît que si le compte a une permission qui l'ouvre. Sur petit écran, la barre devient
- * une rangée défilante au-dessus du contenu.
+ * à droite. Chaque entrée n'apparaît que si le compte a une permission qui l'ouvre. Sur tablette et téléphone, la barre
+ * devient un bandeau qui montre la rubrique ouverte ; un bouton déplie la liste des rubriques en grille, refermée
+ * dès qu'on en choisit une (ou avec Échap).
  */
 @Component({
   selector: 'app-admin-layout',
   imports: [CodePipe, Icon, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
   template: `
-    <div class="page layout">
-      <aside>
+    <div class="page layout" (keydown.escape)="open.set(false)">
+      <aside [class.open]="open()">
         <a class="brand" routerLink="/administration" [attr.aria-label]="'nav.admin' | t">
           <svg viewBox="0 0 64 64" aria-hidden="true">
             <path d="M6 54 C14 34 24 26 34 26 C46 26 54 38 60 54 Z" fill="#1E7A34" />
@@ -28,9 +31,14 @@ interface Entry { path: string; label: Key; icon: IconName; permissions?: string
           </svg>
           <span><b class="word"><i class="waka">WAKA</i><i class="c">C</i><i class="m">M</i></b><small>Admin</small></span>
         </a>
-        <nav [attr.aria-label]="'nav.admin' | t">
+        @if (current(); as entry) {
+          <button type="button" class="toggle" aria-controls="admin-nav" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+            <app-icon [name]="entry.icon" [size]="19" /><span>{{ entry.label | t }}</span><app-icon class="chev" name="chevron" [size]="18" />
+          </button>
+        }
+        <nav id="admin-nav" [attr.aria-label]="'nav.admin' | t">
           @for (entry of entries(); track entry.path) {
-            <a [routerLink]="entry.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: !!entry.exact }"><app-icon [name]="entry.icon" [size]="19" /><span>{{ entry.label | t }}</span></a>
+            <a [routerLink]="entry.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: !!entry.exact }" (click)="open.set(false)"><app-icon [name]="entry.icon" [size]="19" /><span>{{ entry.label | t }}</span></a>
           }
         </nav>
         @if (auth.user(); as user) {
@@ -58,16 +66,38 @@ interface Entry { path: string; label: Key; icon: IconName; permissions?: string
     .who span:last-child { display: grid; min-width: 0; } .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
     .who small { color: rgb(255 255 255 / .65); font-size: 12.5px; }
     .avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: #FCD116; color: #06200f; font-weight: 800; font-size: 14px; }
+    .toggle { display: none; }
+    .content { min-width: 0; }
+    /* Tablette et téléphone : bandeau compact, la liste des rubriques se déplie en grille sous le bandeau. */
     @media (max-width: 1000px) {
       .layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-      aside { position: static; min-height: 0; flex-direction: row; align-items: center; padding: 10px; border-radius: 14px; }
-      .brand { border: 0; padding: 0 8px 0 4px; } .brand small, .who { display: none; }
-      nav { display: flex; overflow-x: auto; scrollbar-width: none; } nav a { min-height: 40px; }
+      aside { position: static; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 10px 12px; border-radius: 16px; }
+      .brand { border: 0; padding: 0 4px; } .brand svg { width: 36px; height: 36px; } .word { font-size: 19px; }
+      .toggle { display: flex; align-items: center; gap: 10px; min-height: 46px; min-width: 0; padding: 0 14px; border: 1px solid rgb(255 255 255 / .18); border-radius: 12px; background: rgb(255 255 255 / .08); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+      .toggle span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+      .toggle:focus-visible { outline: 3px solid #FCD116; outline-offset: 2px; }
+      .chev { transform: rotate(90deg); transition: transform .2s; } .open .chev { transform: rotate(-90deg); }
+      nav { display: none; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .12); }
+      .open nav { display: grid; animation: drop .18s ease-out; }
+      nav a { min-height: 48px; background: rgb(255 255 255 / .06); }
+      nav a span { overflow: hidden; text-overflow: ellipsis; }
+      .who { grid-column: 3; grid-row: 1; margin: 0; padding: 0; border: 0; } .who span:last-child { display: none; }
     }
-    @media (max-width: 560px) { .brand span { display: none; } }`,
+    @media (max-width: 640px) {
+      .brand span { display: none; }
+      nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      nav a { gap: 10px; padding: 0 12px; white-space: normal; line-height: 1.2; font-size: 14.5px; }
+    }
+    @media (max-width: 380px) { .who { display: none; } aside { grid-template-columns: auto minmax(0, 1fr); } }
+    @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+`,
 })
 export class AdminLayout {
   protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  /** Liste des rubriques dépliée (tablette et téléphone). */
+  protected readonly open = signal(false);
+  private readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
   private readonly all: Entry[] = [
     { path: '/administration', label: 'admin.dashboardTitle', icon: 'dashboard', exact: true },
     { path: '/administration/utilisateurs', label: 'admin.users', icon: 'users', permissions: ['USERS_MANAGE'] },
@@ -79,6 +109,12 @@ export class AdminLayout {
   protected readonly entries = computed(() => {
     this.auth.user();
     return this.all.filter((entry) => !entry.permissions || entry.permissions.some((p) => this.auth.can(p)));
+  });
+  /** Rubrique ouverte : l'entrée dont l'adresse est la plus longue au début de l'adresse actuelle. */
+  protected readonly current = computed(() => {
+    const path = this.url().split(/[?#]/)[0];
+    return this.entries().filter((e) => (e.exact ? path === e.path : path === e.path || path.startsWith(e.path + '/')))
+      .sort((a, b) => b.path.length - a.path.length).at(0) ?? this.entries().at(0) ?? null;
   });
   protected readonly initials = computed(() => {
     const user = this.auth.user();
