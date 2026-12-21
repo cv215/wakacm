@@ -8,7 +8,7 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./layouts/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', title: 'WAKACM', canActivate: [openPlanner], loadComponent: () => import('./public/home.page').then((m) => m.HomePage) },
+      { path: '', pathMatch: 'full', title: 'WAKACM — Navigation GPS et itinéraires au Cameroun', canActivate: [openPlanner], loadComponent: () => import('./public/home.page').then((m) => m.HomePage) },
       { path: 'connexion', canActivate: [guestOnly], loadComponent: () => import('./authentication/login.page').then((m) => m.LoginPage) },
       { path: 'inscription', canActivate: [guestOnly], loadComponent: () => import('./authentication/register.page').then((m) => m.RegisterPage) },
       { path: 'mentions-legales', loadComponent: () => import('./public/legal.page').then((m) => m.LegalPage) },

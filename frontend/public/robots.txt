@@ -1,0 +1,15 @@
+# WAKACM : les pages publiques sont ouvertes aux moteurs de recherche.
+# Les pages personnelles, l'administration et l'API restent hors des résultats.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /administration
+Disallow: /profil
+Disallow: /suivi/
+Disallow: /nouveau-mot-de-passe
+Disallow: /tableau-de-bord
+Disallow: /historique
+Disallow: /favoris
+Disallow: /notifications
+
+Sitemap: https://wakacm.vercel.app/sitemap.xml
