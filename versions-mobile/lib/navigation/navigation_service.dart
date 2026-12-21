@@ -205,7 +205,7 @@ class NavigationService extends ChangeNotifier {
           intervalDuration: const Duration(seconds: 1),
           // Le service au premier plan garde le GPS actif quand l'écran s'éteint ou qu'une autre appli est ouverte.
           foregroundNotificationConfig: ForegroundNotificationConfig(
-            notificationTitle: 'WAKACM',
+            notificationTitle: 'MyWakaCM',
             notificationText: t('nav.title'),
             enableWakeLock: true,
           ),

@@ -14,7 +14,7 @@ import { Icon, IconName } from '../shared/icon';
     <aside class="public-night">
       <app-city-map />
       <div class="rings"><span><app-icon name="pin" [size]="30" /></span></div>
-      <div class="top"><a routerLink="/" aria-label="WAKACM"><app-logo /></a><p class="city"><span class="dot"></span>{{ 'home.mapCity' | t }}</p></div>
+      <div class="top"><a routerLink="/" aria-label="MyWakaCM"><app-logo /></a><p class="city"><span class="dot"></span>{{ 'home.mapCity' | t }}</p></div>
       <div class="bottom">
         <p class="eyebrow line">{{ 'hero.kicker' | t }}</p>
         <p class="title">{{ 'hero.title' | t }}<b>.</b></p>

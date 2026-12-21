@@ -10,7 +10,7 @@ import { MODERATION, PLACES, SETTINGS, hubPermissions } from './admin-hubs';
 interface Entry { path: string; label: Key; icon: IconName; permissions?: string[]; exact?: boolean }
 
 /**
- * Espace d'administration de la maquette : barre latérale vert sombre (logo WAKACM Admin, six entrées) et contenu
+ * Espace d'administration de la maquette : barre latérale vert sombre (logo MyWakaCM Admin, six entrées) et contenu
  * à droite. Chaque entrée n'apparaît que si le compte a une permission qui l'ouvre. Sur tablette et téléphone, la barre
  * devient un bandeau qui montre la rubrique ouverte ; un bouton déplie la liste des rubriques en grille, refermée
  * dès qu'on en choisit une (ou avec Échap).
@@ -22,14 +22,8 @@ interface Entry { path: string; label: Key; icon: IconName; permissions?: string
     <div class="page layout" (keydown.escape)="open.set(false)">
       <aside [class.open]="open()">
         <a class="brand" routerLink="/administration" [attr.aria-label]="'nav.admin' | t">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <path d="M6 54 C14 34 24 26 34 26 C46 26 54 38 60 54 Z" fill="#1E7A34" />
-            <path d="M12 54 C20 40 28 34 36 34 C46 34 52 42 56 54 Z" fill="#2FA24A" />
-            <path d="M30 54 L38 40" stroke="#FCD116" stroke-width="4" stroke-linecap="round" />
-            <path d="M34 4 C26 4 21 10 21 17 C21 26 34 38 34 38 C34 38 47 26 47 17 C47 10 42 4 34 4 Z" fill="#CE1126" />
-            <circle cx="34" cy="17" r="5" fill="#fff" />
-          </svg>
-          <span><b class="word"><i class="waka">WAKA</i><i class="c">C</i><i class="m">M</i></b><small>Admin</small></span>
+          <span class="mark"><img src="favicon.svg" alt="" width="34" height="34" /></span>
+          <span><b class="word"><i class="my">My</i><i class="waka">Waka</i><i class="cm">CM</i></b><small>Admin</small></span>
         </a>
         @if (current(); as entry) {
           <button type="button" class="toggle" aria-controls="admin-nav" [attr.aria-expanded]="open()" (click)="open.set(!open())">
@@ -52,10 +46,11 @@ interface Entry { path: string; label: Key; icon: IconName; permissions?: string
     aside { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 18px; min-height: calc(100vh - 124px); padding: 20px 14px; border-radius: 18px; color: #fff;
       background: linear-gradient(180deg, #0f4a22 0%, #0a3519 55%, #06200f 100%); box-shadow: 0 10px 30px rgb(6 32 15 / .25); }
     .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px; border-bottom: 1px solid rgb(255 255 255 / .12); color: #fff; text-decoration: none; }
-    .brand svg { width: 42px; height: 42px; flex: none; }
+    .mark { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; background: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / .2); }
+    .mark img { width: 36px; height: 36px; }
     .brand span { display: grid; line-height: 1.05; }
     .word { font: 800 22px/1 var(--heading); letter-spacing: -.03em; } .word i { font-style: normal; }
-    .waka { color: #34C85A; } .c { color: #ff4d5e; } .m { color: #FCD116; }
+    .my, .cm { color: #34C85A; } .waka { color: #ff4d5e; }
     .brand small { font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgb(255 255 255 / .7); }
     nav { display: grid; gap: 4px; }
     nav a { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 11px; color: rgb(255 255 255 / .78); text-decoration: none; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s; }
@@ -72,7 +67,7 @@ interface Entry { path: string; label: Key; icon: IconName; permissions?: string
     @media (max-width: 1000px) {
       .layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
       aside { position: static; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 10px 12px; border-radius: 16px; }
-      .brand { border: 0; padding: 0 4px; } .brand svg { width: 36px; height: 36px; } .word { font-size: 19px; }
+      .brand { border: 0; padding: 0 4px; } .mark { width: 38px; height: 38px; } .mark img { width: 30px; height: 30px; } .word { font-size: 19px; }
       .toggle { display: flex; align-items: center; gap: 10px; min-height: 46px; min-width: 0; padding: 0 14px; border: 1px solid rgb(255 255 255 / .18); border-radius: 12px; background: rgb(255 255 255 / .08); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
       .toggle span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
       .toggle:focus-visible { outline: 3px solid #FCD116; outline-offset: 2px; }

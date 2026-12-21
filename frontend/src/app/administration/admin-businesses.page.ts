@@ -21,7 +21,7 @@ interface Edit { kind: Kind; id: number | null; category: string; values: Record
     @if (page(); as p) {
       <ul class="list mt">@for (item of p.items; track item.id) {
         <li><div class="grow"><strong>{{ item.name }}</strong><p class="muted small-text">{{ asBusiness(item)?.category ?? 'TOURISM' | code: 'category' }}{{ item.city ? ' · ' + item.city : '' }} · {{ 'admin.photoCount' | t: { n: photoCount(item) } }}</p></div>
-          <label class="btn ghost small"><app-icon name="camera" [size]="17" />{{ 'admin.addPhoto' | t }}<input #file type="file" class="sr-only" accept="image/jpeg,image/png" (change)="upload(item.id, file)"></label>
+          <label class="btn ghost small"><app-icon name="camera" [size]="17" />{{ 'admin.addPhoto' | t }}<input #file type="file" class="sr-only" accept="image/*" (change)="upload(item.id, file)"></label>
           <button type="button" class="btn ghost small" (click)="edit(item)">{{ 'common.edit' | t }}</button><button type="button" class="icon-btn" (click)="remove(item.id)" [attr.aria-label]="('common.delete' | t) + ' ' + item.name"><app-icon name="trash" [size]="17" /></button></li>
       } @empty { <li class="muted">{{ 'admin.nothingHere' | t }}</li> }</ul><app-pager [page]="p" (go)="load($event)" />
     }

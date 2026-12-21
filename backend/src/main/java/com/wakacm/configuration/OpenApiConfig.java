@@ -13,7 +13,7 @@ public class OpenApiConfig {
     @Bean
     OpenAPI wakacmOpenApi() {
         return new OpenAPI()
-                .info(new Info().title("API WAKACM").version("v1")
+                .info(new Info().title("API MyWakaCM").version("v1")
                         .description("Navigation GPS et géolocalisation au Cameroun"))
                 .components(new Components().addSecuritySchemes("bearer",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))

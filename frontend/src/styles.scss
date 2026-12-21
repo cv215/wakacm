@@ -9,13 +9,13 @@
   --primary-ink: #3d5a2a; --text: #101814; --muted: #4f5c52; --danger: #cc2940; --danger-soft: #fdeef0;
   --ok: #14855a; --ok-soft: #e6f6ef; --warn: #94600f; --warn-soft: #fdf4e3; --map-route: #1c6b35; --map-alt: #8fb59a; --map-casing: #ffffff; --night: #101814;
   --shadow: 0 1px 2px rgb(16 24 20 / .04), 0 6px 20px rgb(16 24 20 / .05); --shadow-lg: 0 18px 50px rgb(16 24 20 / .22);
-  --logo-red: #ce1126; --logo-yellow: #d99a00;
+  --logo-red: #ce1126; --logo-yellow: #d99a00; --logo-green: #1e8e3e;
   --heading: 'Manrope Variable', system-ui, sans-serif;
   color-scheme: light;
 }
 .public-night, :root[data-theme='dark'] {
   --bg: #101814; --card: #18211c; --border: #2f3b33; --input: #1c2721; --input-border: #425146; --primary-soft: #26351f; --soft-border: #6d8260;
-  --primary-ink: #d3fb62; --text: #f7f8f2; --muted: #b4beb3; --logo-red: #ff4d5e; --logo-yellow: #fcd116;
+  --primary-ink: #d3fb62; --text: #f7f8f2; --muted: #b4beb3; --logo-red: #ff4d5e; --logo-yellow: #fcd116; --logo-green: #34c85a;
   color-scheme: dark;
 }
 :root[data-theme='dark'] {

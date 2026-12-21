@@ -23,7 +23,7 @@ const MAX_PHOTOS = 3;
             <fieldset><legend>{{ 'reports.type' | t }}</legend><div class="chips">@for (item of types; track item) { <button type="button" class="chip" [attr.aria-pressed]="type() === item" (click)="type.set(item)">{{ item | code: 'reportType' }}</button> }</div></fieldset>
             <app-location-picker [(point)]="point" />
             <label class="field"><span>{{ 'common.description' | t }}</span><textarea name="description" [(ngModel)]="description" maxlength="1000"></textarea></label>
-            <label class="field"><span>{{ 'reports.photos' | t }}</span><input #file type="file" accept="image/jpeg,image/png" multiple (change)="choose(file)"><small>{{ 'reports.photosHint' | t }}</small></label>
+            <label class="field"><span>{{ 'reports.photos' | t }}</span><input #file type="file" accept="image/*" multiple (change)="choose(file)"><small>{{ 'reports.photosHint' | t }}</small></label>
             <button class="btn block" [disabled]="busy() || !type() || !point()">{{ 'reports.send' | t }}</button>
           </form></section>
         <section class="card"><h2 class="title">{{ 'reports.mine' | t }}</h2>

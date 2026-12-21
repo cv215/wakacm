@@ -4,7 +4,8 @@ import 'package:wakacm_mobile/ui/forms.dart';
 
 void main() {
   test("l'application parle à la même API que le site", () {
-    expect(Uri.parse(apiBase).host, 'wakacm.vercel.app');
+    expect(Uri.parse(apiBase).host, 'api.mywakacm.com');
+    expect(Uri.parse(appUrl).host, 'www.mywakacm.com');
     expect(Uri.parse(apiBase).path, '/api/v1');
   });
 

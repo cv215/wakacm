@@ -41,14 +41,14 @@ public class MailService {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(properties.mailFrom());
         message.setTo(to);
-        message.setSubject(english ? "Your WAKACM code: " + code : "Votre code WAKACM : " + code);
+        message.setSubject(english ? "Your MyWakaCM code: " + code : "Votre code MyWakaCM : " + code);
         message.setText(english
                 ? "Hello " + firstName + ",\n\nYour code to choose a new password is:\n\n    " + code
-                + "\n\nEnter it in the WAKACM app. It is valid for 15 minutes. Never share it: the WAKACM team will"
+                + "\n\nEnter it in the MyWakaCM app. It is valid for 15 minutes. Never share it: the MyWakaCM team will"
                 + " never ask you for it.\n\nIf you did not ask for this, ignore this message: your password stays the same."
                 : "Bonjour " + firstName + ",\n\nVotre code pour choisir un nouveau mot de passe est :\n\n    " + code
-                + "\n\nSaisissez-le dans l'application WAKACM. Il est valable 15 minutes. Ne le communiquez à personne :"
-                + " l'équipe WAKACM ne vous le demandera jamais.\n\nSi vous n'êtes pas à l'origine de cette demande,"
+                + "\n\nSaisissez-le dans l'application MyWakaCM. Il est valable 15 minutes. Ne le communiquez à personne :"
+                + " l'équipe MyWakaCM ne vous le demandera jamais.\n\nSi vous n'êtes pas à l'origine de cette demande,"
                 + " ignorez ce message : votre mot de passe reste inchangé.");
         executor.execute(() -> {
             try {

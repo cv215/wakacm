@@ -105,7 +105,7 @@ class Voice extends ChangeNotifier {
     }
     // Sans voix d'homme sur le téléphone, la voix disponible est rendue un peu plus grave.
     await _tts.setPitch(male ? 1.0 : 0.8);
-    debugPrint('WAKACM voix $lang : ${best?['name'] ?? 'par défaut'} (homme : $male, ${candidates.length} voix)');
+    debugPrint('MyWakaCM voix $lang : ${best?['name'] ?? 'par défaut'} (homme : $male, ${candidates.length} voix)');
   }
 
   Future<void> _init() async {

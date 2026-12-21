@@ -70,7 +70,7 @@ class _WakacmAppState extends State<WakacmApp> {
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         child: MaterialApp.router(
-          title: 'WAKACM',
+          title: 'MyWakaCM',
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: Toasts.messenger,
           routerConfig: widget.router,

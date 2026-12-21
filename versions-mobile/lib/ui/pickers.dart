@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../planner/place_search_screen.dart';
 import '../planner/wakacm_map.dart';
 import 'popup.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// Choix d'une position, comme `map/location-picker.ts` : recherche, GPS ou toucher la carte.
 class LocationPicker extends StatefulWidget {
@@ -176,8 +178,31 @@ Future<File?> pickPhoto(BuildContext context) async {
     ),
   );
   if (source == null) return null;
-  final picked = await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
-  return picked == null ? null : File(picked.path);
+  try {
+    final picked = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 85,
+      preferredCameraDevice: CameraDevice.rear,
+    );
+    if (picked == null) return null;
+    final file = File(picked.path);
+    if (!await file.exists() || await file.length() == 0) {
+      Toasts.problem(t('mobile.photoFailed'));
+      return null;
+    }
+    return file;
+  } on PlatformException catch (error) {
+    // Accès à l'appareil photo ou aux photos refusé, ou aucune application d'appareil photo.
+    final denied = error.code.contains('access_denied') || error.code.contains('permission');
+    Toasts.problem(
+      t(
+        denied ? (source == ImageSource.camera ? 'mobile.cameraDenied' : 'mobile.galleryDenied') : 'mobile.photoFailed',
+      ),
+    );
+    return null;
+  }
 }
 
 /// Grand bouton « appareil photo » ou « galerie » de la fenêtre de choix.

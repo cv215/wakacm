@@ -250,6 +250,9 @@ class Toasts {
 
   static void info(String text) => _show(text, Icons.info_rounded, Palette.info, 5);
 
+  /// Erreur déjà traduite (appareil photo refusé, par exemple).
+  static void problem(String text) => _show(text, Icons.error_rounded, Palette.danger, 8);
+
   static void error(Object error) =>
       _show(I18n.instance.error(ApiError.from(error).code), Icons.error_rounded, Palette.danger, 8);
 

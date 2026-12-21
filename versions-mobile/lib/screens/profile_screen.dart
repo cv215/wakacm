@@ -569,7 +569,7 @@ class _SessionsPageState extends State<_SessionsPage> {
 
   String _device(SessionInfo session) {
     final agent = session.userAgent ?? '';
-    if (agent.startsWith('WAKACM')) return 'WAKACM Android';
+    if (agent.startsWith('WAKACM') || agent.startsWith('MyWakaCM')) return 'MyWakaCM Android';
     final system = RegExp(r'Android|iPhone|iPad|Windows|Mac OS|Linux').firstMatch(agent)?[0] ?? '';
     final browser = (RegExp(r'Edg|Firefox|Chrome|Safari').firstMatch(agent)?[0] ?? '').replaceAll('Edg', 'Edge');
     final name = [browser, system.replaceAll('Mac OS', 'macOS')].where((s) => s.isNotEmpty).join(' · ');

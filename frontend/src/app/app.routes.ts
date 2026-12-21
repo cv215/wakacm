@@ -3,12 +3,12 @@ import { MODERATION, PLACES, SETTINGS, hubPermissions } from './administration/a
 import { anyPermission, authenticated, featureEnabled, guestOnly, openPlanner, permission, staffOnly } from './core/guards';
 
 export const routes: Routes = [
-  { path: 'suivi/:token', title: 'WAKACM', loadComponent: () => import('./trips/shared-trip.page').then((m) => m.SharedTripPage) },
+  { path: 'suivi/:token', title: 'MyWakaCM', loadComponent: () => import('./trips/shared-trip.page').then((m) => m.SharedTripPage) },
   {
     path: '',
     loadComponent: () => import('./layouts/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', title: 'WAKACM — Navigation GPS et itinéraires au Cameroun', canActivate: [openPlanner], loadComponent: () => import('./public/home.page').then((m) => m.HomePage) },
+      { path: '', pathMatch: 'full', title: 'MyWakaCM — Navigation GPS et itinéraires au Cameroun', canActivate: [openPlanner], loadComponent: () => import('./public/home.page').then((m) => m.HomePage) },
       { path: 'connexion', canActivate: [guestOnly], loadComponent: () => import('./authentication/login.page').then((m) => m.LoginPage) },
       { path: 'inscription', canActivate: [guestOnly], loadComponent: () => import('./authentication/register.page').then((m) => m.RegisterPage) },
       { path: 'mentions-legales', loadComponent: () => import('./public/legal.page').then((m) => m.LegalPage) },

@@ -87,7 +87,7 @@ wakacm:
     photon-url: ${WAKACM_PHOTON_URL:https://photon.komoot.io}
   voice:
     url: ${WAKACM_VOICE_URL:http://localhost:5050}
-  user-agent: ${WAKACM_USER_AGENT:WAKACM/1.0 (+https://wakacm.app)}
+  user-agent: ${WAKACM_USER_AGENT:MyWakaCM/1.0 (+https://www.mywakacm.com)}
 
 logging:
   level:

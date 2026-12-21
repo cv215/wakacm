@@ -74,6 +74,7 @@ flutter:
   assets:
     - assets/i18n/
     - assets/splash.png
+    - assets/brand/mark.png
     - assets/images/
 
 # Icône et écran de démarrage : le logo WAKACM (épingle et collines) sur vert sombre. Anciennes icônes : assets/icon-ancien.png, assets/icon-foreground-ancien.png.
@@ -82,7 +83,7 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/icon.png
-  adaptive_icon_background: "#06200f"
+  adaptive_icon_background: "#ffffff"
   adaptive_icon_foreground: assets/icon-foreground.png
   remove_alpha_ios: true
 

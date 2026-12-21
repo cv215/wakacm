@@ -1,18 +1,16 @@
 import { Component } from '@angular/core';
-import { Icon } from '../shared/icon';
 
+/** Logo MyWakaCM : l'emblème (W traversé d'une route, drapeau du Cameroun, épingle) et le nom « My » vert, « Waka » rouge, « CM » vert. */
 @Component({
   selector: 'app-logo',
-  imports: [Icon],
-  template: `<span class="mark"><app-icon name="send" [size]="21" /></span><span class="word"><i class="wa">WA</i><i class="ka">KA</i><b>CM</b></span>`,
+  template: `<img class="mark" src="favicon.svg" alt="" width="40" height="40" /><span class="word"><i class="my">My</i><i class="waka">Waka</i><i class="cm">CM</i></span>`,
   styles: `
-    :host { display: inline-flex; align-items: center; gap: 10px; color: var(--text); }
-    .mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--primary); color: var(--on-primary); }
-    .word { font: 800 22px/1 var(--heading); letter-spacing: -.03em; }
+    :host { display: inline-flex; align-items: center; gap: 8px; color: var(--text); }
+    .mark { width: 40px; height: 40px; flex: none; box-sizing: border-box; padding: 3px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+    .word { font: 800 22px/1 var(--heading); letter-spacing: -.02em; white-space: nowrap; }
     i { font-style: normal; }
-    .wa { color: var(--logo-red); }
-    .ka { color: var(--logo-yellow); }
-    b { color: var(--primary-ink); font-weight: 800; }
-    @media (max-width: 380px) { .word { display: none; } }`,
+    .my, .cm { color: var(--logo-green); }
+    .waka { color: var(--logo-red); }
+    @media (max-width: 380px) { :host { gap: 6px; } .mark { width: 34px; height: 34px; } .word { font-size: 18px; } }`,
 })
 export class Logo {}

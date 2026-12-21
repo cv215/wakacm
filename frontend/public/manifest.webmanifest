@@ -1,6 +1,6 @@
 {
-  "name": "WAKACM — Navigation au Cameroun",
-  "short_name": "WAKACM",
+  "name": "MyWakaCM — Navigation au Cameroun",
+  "short_name": "MyWakaCM",
   "description": "Navigation GPS à pied, à moto et en voiture partout au Cameroun.",
   "lang": "fr",
   "start_url": "/planificateur",

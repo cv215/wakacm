@@ -1,5 +1,18 @@
 # Déploiement
 
+## Adresses de production (MyWakaCM)
+
+| Rôle | Adresse |
+| --- | --- |
+| Site (Vercel) | `https://www.mywakacm.com` (`https://mywakacm.com` y redirige) |
+| Serveur (Render) | `https://api.mywakacm.com` (CNAME vers `wakacm.onrender.com`) |
+
+- Le site appelle `/api/v1` sur sa propre adresse ; `frontend/vercel.json` relaie vers `https://api.mywakacm.com`.
+  Même adresse pour le navigateur : pas de CORS, et le cookie de session reste `SameSite=Strict`.
+- L'application Flutter appelle directement `https://api.mywakacm.com/api/v1` (`versions-mobile/lib/config.dart`).
+- Sur Render : `WAKACM_CORS_ORIGINS=https://www.mywakacm.com,https://mywakacm.com,https://wakacm.vercel.app`
+  et `WAKACM_FRONTEND_URL=https://www.mywakacm.com` (liens des e-mails).
+
 ## Base PostgreSQL
 
 Créez une base PostgreSQL avec PostGIS chez un hébergeur (Aiven, Neon, Supabase…). Les extensions `postgis`, `pg_trgm`

@@ -2,7 +2,7 @@
 @if (!bare()) {
 <header [class.guiding]="navigation.active()" [class.public-night]="landing()">
   <div class="bar">
-    <a routerLink="/" class="home" aria-label="WAKACM"><app-logo /></a>
+    <a routerLink="/" class="home" aria-label="MyWakaCM"><app-logo /></a>
     <nav [attr.aria-label]="'nav.main' | t">
       <a class="tab" routerLink="/planificateur" routerLinkActive="on"><app-icon name="route" [size]="18" />{{ 'nav.planner' | t }}</a>
       <button type="button" class="tab" (click)="helpOpen.set(true)"><app-icon name="help" [size]="18" />{{ 'nav.help' | t }}</button>
