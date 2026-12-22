@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app/shell.dart';
+import '../config.dart';
 import '../core/api.dart';
 import '../core/categories.dart';
 import '../core/geo.dart';
@@ -14,6 +17,7 @@ import '../core/location.dart';
 import '../core/models.dart';
 import '../core/network.dart';
 import '../core/session.dart';
+import '../core/storage.dart';
 import '../ui/icons.dart';
 import '../ui/popup.dart';
 import '../ui/theme.dart';
@@ -289,10 +293,80 @@ class _PlannerScreenState extends State<PlannerScreen> {
     }
   }
 
-  void _start() {
+  Future<void> _start() async {
     final route = _store.selected;
     if (route == null) return;
-    context.push('/guidage', extra: route);
+    // En voiture, on demande d'abord : la personne conduit, ou elle préfère commander un taxi Ouimoon.
+    if (route.mode == TransportMode.CAR && Storage.instance.get<bool>('taxi.skip') != true) {
+      final choice = await _askTaxi(route);
+      if (!mounted || choice == null) return;
+      if (choice == _TaxiChoice.order) return _orderTaxi(route);
+    }
+    if (mounted) context.push('/guidage', extra: route);
+  }
+
+  Future<_TaxiChoice?> _askTaxi(RouteInfo route) {
+    var dontAsk = false;
+    return showPopup<_TaxiChoice>(
+      context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => PopupCard(
+          icon: Icons.local_taxi_rounded,
+          title: t('taxi.title'),
+          text: t('taxi.text', {'place': route.destination.label.split(',').first, 'app': taxiName}),
+          content: [
+            _TaxiTile(
+              icon: Icons.directions_car_rounded,
+              title: t('taxi.drive'),
+              hint: t('taxi.driveHint'),
+              colors: const [Color(0xFFE2FF7A), Color(0xFF4FD08A)],
+              onTap: () {
+                if (dontAsk) Storage.instance.set('taxi.skip', true);
+                Navigator.pop(context, _TaxiChoice.drive);
+              },
+            ),
+            const SizedBox(height: 10),
+            _TaxiTile(
+              icon: Icons.local_taxi_rounded,
+              title: t('taxi.order', {'app': taxiName}),
+              hint: t('taxi.orderHint', {'app': taxiName}),
+              colors: const [Color(0xFFFCD116), Color(0xFFF2A900)],
+              onTap: () => Navigator.pop(context, _TaxiChoice.order),
+            ),
+            const SizedBox(height: 6),
+            CheckboxListTile(
+              value: dontAsk,
+              onChanged: (value) => setLocal(() => dontAsk = value ?? false),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(t('taxi.dontAsk'), style: const TextStyle(fontSize: 13.5)),
+            ),
+          ],
+          secondary: t('common.cancel'),
+          onSecondary: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
+  /// Copie la destination (à coller dans Ouimoon) puis ouvre Ouimoon hors de l'application.
+  Future<void> _orderTaxi(RouteInfo route) async {
+    final place = route.destination.label;
+    await Clipboard.setData(ClipboardData(text: place));
+    final link = taxiLink(
+      destName: place,
+      destLat: route.destination.point.lat,
+      destLon: route.destination.point.lon,
+      fromLat: route.origin.point.lat,
+      fromLon: route.origin.point.lon,
+    );
+    final opened = await launchUrl(link, mode: LaunchMode.externalApplication).catchError((_) => false);
+    if (!opened) {
+      Toasts.problem(t('mobile.taxiUnavailable', {'app': taxiName}));
+      return;
+    }
+    Toasts.info(t('taxi.copied', {'place': place, 'app': taxiName}));
   }
 
   Future<void> _addFavorite() async {
@@ -1232,6 +1306,70 @@ class _MapButton extends StatelessWidget {
                 ),
               )
             : Icon(icon, color: palette.primary),
+      ),
+    );
+  }
+}
+
+enum _TaxiChoice { drive, order }
+
+/// Grand choix de la fenêtre taxi : pastille en dégradé, titre, explication.
+class _TaxiTile extends StatelessWidget {
+  const _TaxiTile({
+    required this.icon,
+    required this.title,
+    required this.hint,
+    required this.colors,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String hint;
+  final List<Color> colors;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Material(
+      color: Color.alphaBlend(colors.first.withValues(alpha: .10), p.card),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: colors.first.withValues(alpha: .55)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(13),
+                  gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+                ),
+                child: Icon(icon, color: const Color(0xFF101814)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(hint, style: TextStyle(color: p.muted, fontSize: 13)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: p.muted),
+            ],
+          ),
+        ),
       ),
     );
   }

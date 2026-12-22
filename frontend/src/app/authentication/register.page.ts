@@ -13,7 +13,7 @@ import { AuthSplit } from './auth-split';
   selector: 'app-register',
   imports: [AttemptNotice, AuthSplit, Icon, PasswordReveal, ReactiveFormsModule, RouterLink, TranslatePipe],
   template: `
-    <app-auth-split [heading]="'auth.registerTitle' | t" [text]="'auth.registerText' | t">
+    <app-auth-split class="auth" [heading]="'auth.registerTitle' | t" [text]="'auth.registerText' | t">
       <form [formGroup]="form" (ngSubmit)="submit()">
         <app-attempt-notice #notice />
         <div class="grid cols-2 names">
@@ -38,7 +38,14 @@ import { AuthSplit } from './auth-split';
       </form>
       <p class="other"><a class="link" routerLink="/connexion">{{ 'auth.haveAccount' | t }}</a></p>
     </app-auth-split>`,
-  styles: `.notice { margin: 0 0 16px; } .btn { margin-top: 6px; } .other { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; } .other .link { text-decoration: underline; text-underline-offset: 4px; } .names { gap: 0 14px; }`,
+  styles: `.notice { margin: 0 0 16px; }
+  .btn { margin-top: 6px; }
+  .other { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; }
+  .other
+  .link { text-decoration: underline; text-underline-offset: 4px; }
+  .names { gap: 0 14px; }
+  .auth .field { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+   .auth .field small { display: block; margin-top: 4px; font-size: 14px; }`,
 })
 export class RegisterPage {
   private readonly auth = inject(AuthService);

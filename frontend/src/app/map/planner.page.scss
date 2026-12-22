@@ -106,3 +106,16 @@ app-map { position: absolute; inset: 0; }
   :host(.guiding) app-map { bottom: 180px; }
   :host(.guiding.arrived) app-map { bottom: 60px; }
 }
+
+/* Fenêtre « Je suis en voiture / Commander un taxi Ouimoon ». */
+.taxi-intro { margin-bottom: 18px; }
+.taxi-choices { display: grid; gap: 12px; }
+.taxi-choice { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); color: var(--text); text-align: left; cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.taxi-choice:hover { transform: translateY(-2px); border-color: var(--soft-border); box-shadow: 0 12px 28px -14px rgb(0 90 70 / .4); }
+.taxi-choice strong { display: block; font-size: 16px; }
+.taxi-choice small { display: block; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+.taxi-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; flex: none; }
+.drive .taxi-icon { background: var(--grad-brand); color: #fff; }
+.order .taxi-icon { background: linear-gradient(135deg, #fcd116, #f2a900); color: #101814; }
+.order { border-color: color-mix(in srgb, #fcd116 55%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, #fcd116 10%, var(--card)), var(--card)); }
+.taxi-skip { margin-top: 14px; font-size: 14px; color: var(--muted); }

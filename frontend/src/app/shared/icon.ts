@@ -1,6 +1,6 @@
 import { Component, ElementRef, effect, inject, input } from '@angular/core';
 import {
-  ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, Bell, Bike, Building2, CarFront, Check, ChevronRight, CircleAlert, CircleDot,
+  ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, Bell, Bike, Building2, CarFront, CarTaxiFront, Check, ChevronRight, CircleAlert, CircleDot,
   CircleHelp, Clock, Compass, CornerUpLeft, CornerUpRight, Download, Expand, Flag, Heart, History, IconNode, Landmark,
   Layers, LayoutDashboard, LocateFixed, LogOut, Map, MapPin, MapPinPlus, Menu, Minus, Moon, Motorbike, Phone, Plus,
   RefreshCw, RotateCw, Route, Search, Send, Settings, Share2, Shield, ShieldAlert, Ship, Star, Sun, Trash2,
@@ -18,7 +18,7 @@ const WALKER: IconNode = [
 
 const ICONS = {
   'arrow-left': ArrowLeft, 'arrow-right': ArrowRight, 'arrow-up': ArrowUp, swap: ArrowUpDown, bell: Bell, bike: Bike,
-  building: Building2, car: CarFront, check: Check, chevron: ChevronRight, alert: CircleAlert, origin: CircleDot,
+  building: Building2, car: CarFront, taxi: CarTaxiFront, check: Check, chevron: ChevronRight, alert: CircleAlert, origin: CircleDot,
   help: CircleHelp, clock: Clock, mail: Mail, compass: Compass, left: CornerUpLeft, right: CornerUpRight, download: Download,
   expand: Expand, flag: Flag, heart: Heart, history: History, landmark: Landmark, layers: Layers,
   dashboard: LayoutDashboard, locate: LocateFixed, logout: LogOut, map: Map, pin: MapPin, 'pin-plus': MapPinPlus,

@@ -6,7 +6,7 @@ import { Component } from '@angular/core';
   template: `<img class="mark" src="favicon.svg" alt="" width="40" height="40" /><span class="word"><i class="my">My</i><i class="waka">Waka</i><i class="cm">CM</i></span>`,
   styles: `
     :host { display: inline-flex; align-items: center; gap: 8px; color: var(--text); }
-    .mark { width: 40px; height: 40px; flex: none; box-sizing: border-box; padding: 3px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+    .mark { width: 40px; height: 40px; flex: none; display: block; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); }
     .word { font: 800 22px/1 var(--heading); letter-spacing: -.02em; white-space: nowrap; }
     i { font-style: normal; }
     .my { color: var(--logo-green); }

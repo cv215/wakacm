@@ -13,7 +13,6 @@ import { Icon, IconName } from '../shared/icon';
   template: `
     <aside class="public-night">
       <app-city-map />
-      <div class="rings"><span><app-icon name="pin" [size]="30" /></span></div>
       <div class="top"><a routerLink="/" aria-label="MyWakaCM"><app-logo /></a><p class="city"><span class="dot"></span>{{ 'home.mapCity' | t }}</p></div>
       <div class="bottom">
         <p class="eyebrow line">{{ 'hero.kicker' | t }}</p>
@@ -39,16 +38,11 @@ import { Icon, IconName } from '../shared/icon';
     .top, .bottom { position: relative; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .top a { text-decoration: none; border-radius: 10px; }
-    .city { display: flex; align-items: center; gap: 9px; padding: 6px 13px; border: 1px solid #4d5f51; border-radius: 99px; background: rgb(27 42 31 / .9); font-size: 14px; font-weight: 650; white-space: nowrap; }
+    .city { display: flex; align-items: center; gap: 9px; padding: 6px 13px; border: 1px solid #34564a; border-radius: 99px; background: rgb(15 34 28 / .9); font-size: 14px; font-weight: 650; white-space: nowrap; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
-    .rings { position: absolute; left: 50%; top: 40%; translate: -50% -50%; width: 224px; height: 224px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgb(211 251 98 / .35); }
-    .rings::before, .rings::after { content: ''; position: absolute; border-radius: 50%; border: 1px solid rgb(211 251 98 / .5); background: rgb(211 251 98 / .08); }
-    .rings::before { inset: 32px; }
-    .rings::after { inset: 56px; }
-    .rings span { position: relative; z-index: 1; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-shadow: 0 0 40px rgb(211 251 98 / .45); }
     .title { font: 800 clamp(38px, 4vw, 60px)/1.05 var(--heading); letter-spacing: -.06em; margin: 18px 0 28px; text-wrap: balance; }
     .title b { color: var(--primary-ink); }
-    .coords { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; border-top: 1px solid #55634f; font: 13px ui-monospace, Consolas, monospace; }
+    .coords { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; border-top: 1px solid #3e5a50; font: 13px ui-monospace, Consolas, monospace; }
     .side { display: flex; flex-direction: column; padding: 8px 24px 24px 48px; min-width: 0; }
     .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .back { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; color: var(--muted); font-size: 14px; font-weight: 650; text-decoration: none; }
@@ -61,7 +55,6 @@ import { Icon, IconName } from '../shared/icon';
       :host { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 12px; }
       aside { position: relative; top: 0; height: 168px; min-height: 0; padding: 20px; border-radius: 20px; }
       .bottom { display: none; }
-      .rings { top: 74%; scale: .6; }
       .side { padding: 12px 8px 24px; }
       section { padding: 20px 0; }
     }`,

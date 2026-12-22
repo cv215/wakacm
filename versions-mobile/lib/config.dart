@@ -19,3 +19,29 @@ const String userAgent = 'MyWakaCM-Mobile/1.0';
 /// Fond de carte, le même que sur le site (frontend/src/app/map/offline-tiles.ts).
 const String tileHost = 'https://tiles.openfreemap.org/';
 const String mapStyleUrl = '${tileHost}styles/liberty';
+
+/// Taxi proposé avant un trajet en voiture, comme sur le site (`frontend/src/app/core/taxi.ts`).
+/// Ouimoon n'a pas encore d'application sur les stores ni de lien profond : on ouvre son site.
+const String taxiName = 'Ouimoon';
+const String taxiUrl = 'https://ouimoon.com';
+
+/// Lien vers Ouimoon avec le trajet, mêmes paramètres que le site (`taxiLink` dans `core/taxi.ts`) :
+/// Ouimoon doit les lire pour remplir sa destination (docs/OUIMOON.md) ; sinon ils sont ignorés.
+Uri taxiLink({
+  required String destName,
+  required double destLat,
+  required double destLon,
+  double? fromLat,
+  double? fromLon,
+}) => Uri.parse(taxiUrl).replace(
+  queryParameters: {
+    'source': 'mywakacm',
+    'dest_name': destName,
+    'dest_lat': destLat.toStringAsFixed(6),
+    'dest_lon': destLon.toStringAsFixed(6),
+    if (fromLat != null && fromLon != null) ...{
+      'from_lat': fromLat.toStringAsFixed(6),
+      'from_lon': fromLon.toStringAsFixed(6),
+    },
+  },
+);

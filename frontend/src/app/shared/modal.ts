@@ -20,8 +20,13 @@ import { Icon } from './icon';
     </dialog>`,
   styles: `
     dialog { width: min(var(--w), calc(100vw - 32px)); max-height: min(780px, calc(100dvh - 32px)); padding: 0; border: 0; border-radius: 16px; background: var(--card); color: var(--text); box-shadow: var(--shadow-lg); overflow: auto; overscroll-behavior: contain; }
-    dialog::backdrop { background: rgb(15 28 66 / .48); }
-    .panel { padding: 26px; }
+    dialog::backdrop { background: rgb(8 16 12 / .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+    dialog[open] { animation: pop .22s cubic-bezier(.2, .9, .3, 1.15); border-radius: 20px; }
+    dialog[open]::backdrop { animation: fade .2s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes fade { from { opacity: 0; } }
+    .panel { padding: 26px; position: relative; }
+    .panel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--grad-flag); }
     header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
     h2 { font-size: 22px; }
     @media (max-width: 640px) { .panel { padding: 20px; } }`,

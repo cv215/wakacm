@@ -16,7 +16,7 @@ export interface UserPosition extends LatLon { heading: number }
 
 /** Couleur des grands lieux selon leur famille, en thème clair puis sombre. */
 const PLACE_COLORS: Record<string, [string, string]> = {
-  CROSSROADS: ['#1c6b35', '#8fd6a3'], HOSPITAL: ['#c0293f', '#f0909d'], PHARMACY: ['#c0293f', '#f0909d'], FUEL: ['#b0590a', '#f0b27a'],
+  CROSSROADS: ['#00664f', '#8fd6a3'], HOSPITAL: ['#c0293f', '#f0909d'], PHARMACY: ['#c0293f', '#f0909d'], FUEL: ['#b0590a', '#f0b27a'],
   MARKET: ['#8a3fa0', '#d3a3e2'], SUPERMARKET: ['#8a3fa0', '#d3a3e2'], SHOP: ['#8a3fa0', '#d3a3e2'],
   CHIEFDOM: ['#7a5a12', '#e0c27a'], TRANSPORT: ['#1f5fa8', '#93bdeb'], ADMINISTRATION: ['#46566b', '#b4c2d4'],
 };
@@ -333,7 +333,7 @@ export class MapView {
     const to = { lon: user.lon, lat: user.lat, heading: user.heading };
     if (!this.userMarker) {
       const node = element('div', 'wk-user');
-      node.innerHTML = '<svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><path d="M21 4 34 36l-13-7-13 7z" fill="#1c6b35" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
+      node.innerHTML = '<svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><path d="M21 4 34 36l-13-7-13 7z" fill="#00664f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
       this.userMarker = new maplibregl.Marker({ element: node, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([to.lon, to.lat]).addTo(this.map!);
     }
     const from = this.shownUser ?? to;

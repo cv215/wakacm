@@ -5,22 +5,22 @@
 /* Couleurs et typographies de la maquette : vert nuit et citron. --primary sert aux fonds, --primary-ink aux textes et contours. */
 :root {
   --bg: #f7f8f2; --card: #fff; --border: #dcdfd3; --input: #fff; --input-border: #c8cdbf;
-  --primary: #d3fb62; --primary-hover: #c3ee4b; --on-primary: #101814; --primary-soft: #e8f1dc; --soft-border: #9fb389;
-  --primary-ink: #3d5a2a; --text: #101814; --muted: #4f5c52; --danger: #cc2940; --danger-soft: #fdeef0;
-  --ok: #14855a; --ok-soft: #e6f6ef; --warn: #94600f; --warn-soft: #fdf4e3; --map-route: #1c6b35; --map-alt: #8fb59a; --map-casing: #ffffff; --night: #101814;
+  --primary: #3fd3a6; --primary-hover: #00664f; --on-primary: #101814; --primary-soft: #e8f1dc; --soft-border: #9fb389;
+  --primary-ink: #00664f; --text: #101814; --muted: #4f5c52; --danger: #cc2940; --danger-soft: #fdeef0;
+  --ok: #007a5e; --ok-soft: #e6f6ef; --warn: #94600f; --warn-soft: #fdf4e3; --map-route: #00664f; --map-alt: #8fb59a; --map-casing: #ffffff; --night: #101814;
   --shadow: 0 1px 2px rgb(16 24 20 / .04), 0 6px 20px rgb(16 24 20 / .05); --shadow-lg: 0 18px 50px rgb(16 24 20 / .22);
-  --logo-red: #ce1126; --logo-yellow: #d99a00; --logo-green: #1e8e3e;
+  --logo-red: #ce1126; --logo-yellow: #d99a00; --logo-green: #007a5e;
   --heading: 'Manrope Variable', system-ui, sans-serif;
   color-scheme: light;
 }
 .public-night, :root[data-theme='dark'] {
   --bg: #101814; --card: #18211c; --border: #2f3b33; --input: #1c2721; --input-border: #425146; --primary-soft: #26351f; --soft-border: #6d8260;
-  --primary-ink: #d3fb62; --text: #f7f8f2; --muted: #b4beb3; --logo-red: #ff4d5e; --logo-yellow: #fcd116; --logo-green: #34c85a;
+  --primary-ink: #3fd3a6; --text: #f7f8f2; --muted: #b4beb3; --logo-red: #ff4d5e; --logo-yellow: #fcd116; --logo-green: #2cc79a;
   color-scheme: dark;
 }
 :root[data-theme='dark'] {
-  --danger: #ff8593; --danger-soft: #41202c; --ok: #5fd3a3; --ok-soft: #173a31; --warn: #f0bd62; --warn-soft: #3d3220;
-  --map-route: #d3fb62; --map-alt: #7d9350; --map-casing: #0b110e; --shadow: 0 1px 2px rgb(0 0 0 / .2); --shadow-lg: 0 18px 50px rgb(0 0 0 / .5);
+  --danger: #ff8593; --danger-soft: #41202c; --ok: #3fd3a6; --ok-soft: #173a31; --warn: #f0bd62; --warn-soft: #3d3220;
+  --map-route: #3fd3a6; --map-alt: #7d9350; --map-casing: #0b110e; --shadow: 0 1px 2px rgb(0 0 0 / .2); --shadow-lg: 0 18px 50px rgb(0 0 0 / .5);
 }
 /* Bandeaux toujours sombres (accueil, connexion), quel que soit le thème. */
 .public-night { background: var(--bg); color: var(--text); }
@@ -110,7 +110,7 @@ legend { padding: 0; margin-bottom: 8px; }
 .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
 .empty h2 { color: var(--text); margin: 14px 0 6px; }
 .empty .btn { margin-top: 18px; }
-.list { list-style: none; display: grid; gap: 10px; }
+.list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .list > li { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -123,9 +123,9 @@ tr:last-child td { border-bottom: 0; }
 /* Repères MapLibre créés hors des composants Angular. */
 .wk-label { position: absolute; left: 22px; top: 50%; transform: translateY(-50%); background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font: 650 13px 'DM Sans Variable', sans-serif; box-shadow: var(--shadow); white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
 .wk-label.flip { left: auto; right: 22px; }
-.wk-origin { width: 22px; height: 22px; border-radius: 50%; background: #1c6b35; border: 5px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .35); }
+.wk-origin { width: 22px; height: 22px; border-radius: 50%; background: #00664f; border: 5px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .35); }
 /* Halo discret autour de la position de départ. */
-.wk-origin::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; background: rgb(28 107 53 / .22); animation: wk-pulse 2.4s ease-out infinite; z-index: -1; }
+.wk-origin::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; background: rgb(0 102 79 / .22); animation: wk-pulse 2.4s ease-out infinite; z-index: -1; }
 @keyframes wk-pulse { from { transform: scale(.45); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 .wk-dest { width: 30px; height: 30px; border-radius: 50% 50% 50% 0; background: #d92f45; border: 3px solid #fff; rotate: -45deg; box-shadow: 0 1px 6px rgb(0 0 0 / .35); margin-bottom: 8px; }
 .wk-dest::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: #fff; }
@@ -135,8 +135,8 @@ tr:last-child td { border-bottom: 0; }
 .wk-alert { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #b7791f; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 5px rgb(0 0 0 / .3); cursor: pointer; padding: 0; }
 .wk-alert.severe { background: #cc2940; }
 .wk-place { width: 16px; height: 16px; border-radius: 50%; background: #d92f45; border: 3px solid #fff; box-shadow: 0 1px 5px rgb(0 0 0 / .35); cursor: pointer; padding: 0; }
-.wk-stop { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 6px solid #1c6b35; box-shadow: 0 1px 6px rgb(0 0 0 / .4); }
-.wk-landmark { width: 10px; height: 10px; border-radius: 50%; background: #14855a; border: 2px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
+.wk-stop { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 6px solid #00664f; box-shadow: 0 1px 6px rgb(0 0 0 / .4); }
+.wk-landmark { width: 10px; height: 10px; border-radius: 50%; background: #007a5e; border: 2px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
 .maplibregl-popup-content { background: var(--card) !important; color: var(--text); border-radius: 10px !important; padding: 12px 30px 12px 14px !important; font: 500 14px/1.45 'DM Sans Variable', sans-serif; box-shadow: var(--shadow-lg) !important; }
 .maplibregl-popup-tip { border-top-color: var(--card) !important; border-bottom-color: var(--card) !important; }
 .maplibregl-popup-close-button { color: var(--muted); font-size: 18px; width: 28px; height: 28px; }
@@ -175,9 +175,9 @@ tr:last-child td { border-bottom: 0; }
    vert WAKACM, en-têtes de tableau sur un bandeau doux, interrupteurs verts. Le côté utilisateur garde le citron. */
 app-admin-layout .content {
   container: admin / inline-size;
-  --admin-green: #1e8e3e; --admin-green-hover: #187533;
+  --admin-green: #007a5e; --admin-green-hover: #00634c;
   --pager-on: var(--admin-green); --pager-on-text: #fff;
-  .btn:not(.ghost):not(.danger) { background: var(--admin-green); color: #fff; box-shadow: 0 2px 8px rgb(30 142 62 / .22); }
+  .btn:not(.ghost):not(.danger) { background: var(--admin-green); color: #fff; box-shadow: 0 2px 8px rgb(0 122 94 / .22); }
   .btn:not(.ghost):not(.danger):hover:not(:disabled) { background: var(--admin-green-hover); }
   .chip[aria-pressed='true'] { background: var(--admin-green); border-color: var(--admin-green); color: #fff; }
   .table-wrap th { background: color-mix(in srgb, var(--border) 45%, var(--card)); color: var(--text); border-bottom: 0; padding-block: 12px; }
@@ -185,7 +185,7 @@ app-admin-layout .content {
   .table-wrap th:last-child { border-radius: 0 10px 10px 0; }
   .table-wrap tbody tr { transition: background .12s; }
   .table-wrap tbody tr:hover td { background: color-mix(in srgb, var(--border) 22%, transparent); }
-  .badge.ok { background: #dcf3e2; color: #17702f; }
+  .badge.ok { background: #dcf1ea; color: #00664f; }
   .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex: none; }
   .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
   .switch i { position: absolute; inset: 0; border-radius: 99px; background: var(--input-border); transition: background .18s; pointer-events: none; }
@@ -195,8 +195,153 @@ app-admin-layout .content {
   .switch input:focus-visible + i { outline: 3px solid color-mix(in srgb, var(--admin-green) 60%, transparent); outline-offset: 2px; }
   .switch input:disabled { cursor: not-allowed; } .switch input:disabled + i { opacity: .5; }
 }
-:root[data-theme='dark'] app-admin-layout .content .badge.ok { background: #1d3a26; color: #7ddc95; }
+:root[data-theme='dark'] app-admin-layout .content .badge.ok { background: #123a30; color: #5fe0b8; }
 @container admin (max-width: 860px) {
   .stack tbody tr:hover td { background: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* ───────────── Colorimétrie « waouh » ─────────────
+   Le citron et le vert nuit de la maquette restent la base ; les couleurs du logo (vert, rouge, jaune du Cameroun)
+   arrivent en dégradés, halos et reflets. Tout est regroupé ici : retirer ce bloc rend l'apparence d'avant. */
+:root {
+  --grad-brand: linear-gradient(135deg, #5fe0b8 0%, #2fc496 42%, #00a37c 100%);
+  --grad-brand-hover: linear-gradient(135deg, #6fe6c2 0%, #35cc9e 42%, #00b088 100%);
+  --grad-flag: linear-gradient(90deg, #007a5e 0%, #007a5e 33%, #ce1126 33%, #ce1126 66%, #fcd116 66%, #fcd116 100%);
+  --grad-text: linear-gradient(100deg, #00664f 0%, #007a5e 45%, #b58100 100%);
+  --glow: 0 8px 24px -6px rgb(0 140 105 / .55);
+  --shadow: 0 1px 2px rgb(0 50 38 / .05), 0 8px 24px -4px rgb(0 60 45 / .09);
+  --shadow-lg: 0 24px 60px -12px rgb(16 40 24 / .32);
+  --bg: #f5f8ef; --primary-soft: #e6f4d6; --border: #d9e2cf;
+}
+.public-night, :root[data-theme='dark'] {
+  --bg: #0c1411; --card: #141e19; --border: #26352c; --input: #18231d;
+  --grad-text: linear-gradient(100deg, #5fe0b8 0%, #2fc496 40%, #fcd116 100%);
+}
+:root[data-theme='dark'] {
+  --glow: 0 8px 28px -6px rgb(63 211 166 / .45);
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 30px -8px rgb(0 0 0 / .55);
+}
+/* Fond vivant : halos citron, vert et jaune très doux, fixes pendant le défilement. */
+body {
+  background:
+    radial-gradient(1200px 600px at -10% -10%, rgb(63 211 166 / .16), transparent 60%),
+    radial-gradient(900px 500px at 110% 0%, rgb(0 163 124 / .12), transparent 60%),
+    radial-gradient(900px 600px at 50% 120%, rgb(252 209 22 / .08), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+:root[data-theme='dark'] body {
+  background:
+    radial-gradient(1100px 600px at -10% -10%, rgb(63 211 166 / .09), transparent 60%),
+    radial-gradient(900px 520px at 110% 0%, rgb(0 122 94 / .16), transparent 60%),
+    radial-gradient(900px 600px at 50% 120%, rgb(206 17 38 / .07), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+::selection { background: #3fd3a6; color: #101814; }
+html { scrollbar-color: color-mix(in srgb, var(--primary-ink) 45%, transparent) transparent; }
+
+/* Boutons : dégradé citron → émeraude, halo coloré et léger soulèvement au survol. */
+.btn { background: var(--grad-brand); box-shadow: var(--glow), inset 0 1px 0 rgb(255 255 255 / .45); transition: background .2s, box-shadow .2s, transform .15s, border-color .15s; }
+.btn:hover:not(:disabled) { background: var(--grad-brand-hover); transform: translateY(-1px); box-shadow: 0 12px 30px -8px rgb(0 140 105 / .65), inset 0 1px 0 rgb(255 255 255 / .5); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn.ghost { background: var(--card); box-shadow: none; }
+.btn.ghost:hover:not(:disabled) { background: var(--input); box-shadow: 0 6px 18px -8px rgb(0 60 45 / .25); }
+.btn.danger { background: var(--danger-soft); box-shadow: none; }
+
+/* Cartes : ombre teintée, liseré dégradé au survol. */
+.card { transition: box-shadow .2s, border-color .2s, transform .2s; }
+.card:hover { border-color: color-mix(in srgb, var(--primary-ink) 28%, var(--border)); box-shadow: var(--shadow), 0 14px 34px -14px rgb(0 110 85 / .28); }
+.tile { background: linear-gradient(140deg, color-mix(in srgb, #3fd3a6 55%, var(--card)), color-mix(in srgb, #00a37c 35%, var(--card))); color: #00664f; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
+:root[data-theme='dark'] .tile, .public-night .tile { background: linear-gradient(140deg, rgb(63 211 166 / .22), rgb(0 163 124 / .14)); color: #3fd3a6; box-shadow: inset 0 0 0 1px rgb(63 211 166 / .18); }
+
+/* Filtres actifs, pastilles et alertes plus francs. */
+.chip { transition: background .15s, border-color .15s, box-shadow .15s; }
+.chip:hover { border-color: var(--soft-border); }
+.chip[aria-pressed='true'] { background: var(--grad-brand); border-color: transparent; color: #fff; box-shadow: var(--glow); }
+.badge.ok { background: linear-gradient(135deg, var(--ok-soft), color-mix(in srgb, var(--ok-soft) 70%, #3fd3a6)); }
+.notice { border: 1px solid color-mix(in srgb, var(--primary-ink) 18%, transparent); }
+.notice.warn { border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
+.notice.bad { border-color: color-mix(in srgb, var(--danger) 25%, transparent); }
+
+/* Petit trait aux couleurs du drapeau devant les surtitres. */
+.eyebrow.line::before { width: 30px; height: 3px; border-radius: 3px; background: var(--grad-flag); }
+
+/* Champs : halo citron à la saisie. */
+input:focus, select:focus, textarea:focus { outline: none; border-color: color-mix(in srgb, var(--primary-ink) 80%, #00a37c); box-shadow: 0 0 0 4px color-mix(in srgb, #2fc496 30%, transparent); }
+
+/* L'espace admin garde son vert franc (règles plus haut, plus précises) ; on lui laisse juste le halo assorti. */
+app-admin-layout .content .btn:not(.ghost):not(.danger) { box-shadow: 0 8px 20px -8px rgb(0 122 94 / .55); }
+app-admin-layout .content .chip[aria-pressed='true'] { background: var(--admin-green); color: #fff; box-shadow: 0 6px 16px -8px rgb(0 122 94 / .6); }
+
+/* ───────── Finitions « waouh » : titres, entrée des pages, listes, champs ───────── */
+/* Titres de page : dégradé encre → vert (citron → jaune en sombre) et petit trait aux couleurs du drapeau. */
+.page-head h1 { background: linear-gradient(100deg, var(--text) 35%, #007a5e 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: 2px; }
+:root[data-theme='dark'] .page-head h1 { background-image: linear-gradient(100deg, #f7f8f2 30%, #3fd3a6 75%, #fcd116 100%); }
+.page-head h1::after { content: ''; display: block; width: 46px; height: 4px; margin-top: 10px; border-radius: 4px; background: var(--grad-flag); }
+/* Entrée douce des blocs de la page, l'un après l'autre (pas sur la page carte, pour ne pas gêner son affichage). */
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.page:not(.layout) > * { animation: rise-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+.page:not(.layout) > *:nth-child(2) { animation-delay: .06s; }
+.page:not(.layout) > *:nth-child(3) { animation-delay: .12s; }
+.page:not(.layout) > *:nth-child(4) { animation-delay: .18s; }
+.page:not(.layout) > *:nth-child(n+5) { animation-delay: .24s; }
+/* Listes : la ligne survolée se soulève et s'éclaire. */
+.list > li { transition: transform .18s, box-shadow .18s, border-color .18s; }
+.list > li:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--primary-ink) 25%, var(--border)); box-shadow: 0 12px 28px -14px rgb(0 90 70 / .35); }
+/* Listes déroulantes : flèche aux couleurs de la marque au lieu de l'aspect natif. */
+select { -webkit-appearance: none; appearance: none; padding-right: 42px !important; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%231e8e3e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 18px; }
+:root[data-theme='dark'] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23d3fb62' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+select option { background: var(--card); color: var(--text); }
+input[type='checkbox'], input[type='radio'] { accent-color: #007a5e; }
+:root[data-theme='dark'] input[type='checkbox'], :root[data-theme='dark'] input[type='radio'] { accent-color: #3fd3a6; }
+.control, input:not([type]), input[type='text'], input[type='email'], input[type='password'], input[type='tel'], input[type='number'], input[type='search'], input[type='datetime-local'], select, textarea { transition: border-color .15s, box-shadow .15s, background-color .15s; }
+input:hover:not(:focus):not(:disabled), select:hover:not(:focus):not(:disabled), textarea:hover:not(:focus):not(:disabled) { border-color: var(--soft-border); }
+/* Pastilles d'état plus lisibles. */
+.badge { font-weight: 650; letter-spacing: .01em; }
+.badge.ok::before, .badge.warn::before, .badge.bad::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* Liens « Tout voir » et autres : soulignement animé. */
+.link { background-image: linear-gradient(currentColor, currentColor); background-size: 0 2px; background-position: 12px calc(100% - 8px); background-repeat: no-repeat; transition: background-size .2s; }
+.link:hover { text-decoration: none; background-size: calc(100% - 24px) 2px; }
+/* Bouton « danger » : dégradé rouge au survol. */
+.btn.danger:hover:not(:disabled) { background: linear-gradient(135deg, #ff4d5e, #ce1126); color: #fff; border-color: transparent; box-shadow: 0 10px 24px -10px rgb(206 17 38 / .6); }
+/* Messages vides : icône posée dans un halo. */
+.empty > app-icon { display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, #3fd3a6 45%, var(--card)), transparent 70%); color: var(--primary-ink); }
+
+
+/* ───────── Vert du drapeau camerounais ─────────
+   Vert officiel #007A5E pour les actions (texte blanc), un vert plus lumineux de la même teinte (#3FD3A6) pour le
+   texte vert sur fond sombre, rouge #CE1126 et jaune #FCD116 en accents. Ce bloc, le dernier, fixe la palette. */
+:root {
+  --primary: #007a5e; --primary-hover: #00664f; --on-primary: #ffffff; --primary-soft: #e0f2ec; --primary-ink: #00664f;
+  --soft-border: #86c4b2; --ok: #007a5e; --ok-soft: #e0f2ec; --map-route: #007a5e; --map-alt: #8cc2b2; --logo-green: #007a5e;
+  --bg: #f4f8f5; --border: #d6e3dc; --input-border: #c3d3ca;
+  --grad-brand: linear-gradient(135deg, #00a37c 0%, #007a5e 100%);
+  --grad-brand-hover: linear-gradient(135deg, #00b088 0%, #00805f 100%);
+  --grad-flag: linear-gradient(90deg, #007a5e 0%, #007a5e 33%, #ce1126 33%, #ce1126 66%, #fcd116 66%, #fcd116 100%);
+  --grad-text: linear-gradient(100deg, #00664f 0%, #00a37c 60%, #b58100 100%);
+  --glow: 0 8px 22px -8px rgb(0 122 94 / .55);
+}
+.public-night, :root[data-theme='dark'] {
+  --primary-ink: #3fd3a6; --primary-soft: #0f3a30; --soft-border: #2f7f69; --logo-green: #2cc79a;
+  --bg: #0b1412; --card: #13201c; --border: #24382f; --input: #172621; --input-border: #3a5a4e; --muted: #aebdb6;
+  --grad-text: linear-gradient(100deg, #5fe0b8 0%, #3fd3a6 45%, #fcd116 100%);
+}
+:root[data-theme='dark'] { --ok: #3fd3a6; --ok-soft: #123a30; --map-route: #3fd3a6; --map-alt: #2f7f69; --glow: 0 8px 26px -8px rgb(0 166 126 / .6); }
+.btn { color: #fff; }
+.btn:hover:not(:disabled) { box-shadow: 0 12px 28px -10px rgb(0 122 94 / .65), inset 0 1px 0 rgb(255 255 255 / .3); }
+.btn.ghost { color: var(--text); }
+.btn.danger { color: var(--danger); }
+.page-head h1 { background-image: linear-gradient(100deg, var(--text) 35%, #007a5e 100%); }
+:root[data-theme='dark'] .page-head h1 { background-image: linear-gradient(100deg, #f4f8f5 30%, #3fd3a6 75%, #fcd116 100%); }
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23007a5e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+input[type='checkbox'], input[type='radio'] { accent-color: #007a5e; }
+::selection { background: #fcd116; color: #101814; }
+.wk-origin { background: #007a5e; }
+.wk-stop { border-color: #007a5e; }
+app-admin-layout .content { --admin-green: #007a5e; --admin-green-hover: #00634c; }
+.tile { background: linear-gradient(140deg, color-mix(in srgb, #007a5e 12%, var(--card)), color-mix(in srgb, #00a37c 24%, var(--card))); color: #00664f; }
+:root[data-theme='dark'] .tile, .public-night .tile { background: linear-gradient(140deg, rgb(0 163 124 / .26), rgb(0 122 94 / .16)); color: #3fd3a6; }

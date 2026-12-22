@@ -50,7 +50,7 @@ interface Entry { path: string; label: Key; icon: IconName; permissions?: string
     .mark img { width: 36px; height: 36px; }
     .brand span { display: grid; line-height: 1.05; }
     .word { font: 800 22px/1 var(--heading); letter-spacing: -.03em; } .word i { font-style: normal; }
-    .my { color: #34C85A; } .waka { color: #ff4d5e; } .cm { color: #FCD116; }
+    .my { color: #2cc79a; } .waka { color: #ff4d5e; } .cm { color: #FCD116; }
     .brand small { font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgb(255 255 255 / .7); }
     nav { display: grid; gap: 4px; }
     nav a { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 11px; color: rgb(255 255 255 / .78); text-decoration: none; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s; }

@@ -6,6 +6,8 @@ import { AlertInfo, LatLon, MODES, Place, RouteInfo } from '../core/models';
 import { LocationService } from '../core/location.service';
 import { NetworkService } from '../core/network.service';
 import { fullName, shortName } from '../core/place-names';
+import { storage } from '../core/storage';
+import { TAXI, TAXI_SKIP, taxiLink } from '../core/taxi';
 import { ToastService } from '../core/toast.service';
 import { GuidancePanel, stepIcon } from '../navigation/guidance-panel';
 import { NavigationService } from '../navigation/navigation.service';
@@ -58,6 +60,10 @@ export class PlannerPage {
   private awaitingOrigin = !!this.store.destination() && !this.store.routes().length;
   private calculation = 0;
   protected readonly showSteps = signal(false);
+  /** Fenêtre « en voiture ou taxi Ouimoon ? » avant un trajet en voiture. */
+  protected readonly taxiOpen = signal(false);
+  protected readonly taxi = TAXI;
+  protected taxiDontAsk = false;
   /** Le parcours du trajet sélectionné est déplié. */
   protected readonly pathOpen = signal(false);
   /** Sans réseau, seuls les trajets déjà enregistrés peuvent être ouverts. */
@@ -273,6 +279,41 @@ export class PlannerPage {
   }
 
   start(): void {
+    const route = this.store.selected();
+    if (!route) return;
+    // En voiture, on demande d'abord si la personne conduit ou si elle préfère commander un taxi.
+    if (route.mode === 'CAR' && !storage.get<boolean>(TAXI_SKIP)) {
+      this.taxiDontAsk = false;
+      this.taxiOpen.set(true);
+      return;
+    }
+    this.go();
+  }
+
+  /** « Je suis en voiture » : le guidage démarre comme d'habitude. */
+  driveMyself(): void {
+    if (this.taxiDontAsk) storage.set(TAXI_SKIP, true);
+    this.taxiOpen.set(false);
+    this.go();
+  }
+
+  /** « Commander un taxi » : Ouimoon s'ouvre dans un nouvel onglet, la destination est copiée pour la coller. */
+  async orderTaxi(): Promise<void> {
+    const route = this.store.selected();
+    this.taxiOpen.set(false);
+    const destination = route?.destination.label ?? '';
+    // La copie doit commencer avant d'ouvrir l'onglet : une page passée en arrière-plan n'a plus le droit de copier.
+    const copied = destination
+      ? navigator.clipboard?.writeText(destination).then(() => true, () => false) ?? Promise.resolve(false)
+      : Promise.resolve(false);
+    window.open(route ? taxiLink(route.destination, route.origin.point) : this.taxi.url, '_blank', 'noopener');
+    if (!destination) return;
+    this.toasts.info(await copied
+      ? this.i18n.t('taxi.copied', { place: destination, app: this.taxi.name })
+      : this.i18n.t('taxi.tellDriver', { place: destination }));
+  }
+
+  private go(): void {
     const route = this.store.selected();
     if (!route) return;
     this.showSteps.set(false);

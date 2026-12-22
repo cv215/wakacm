@@ -49,7 +49,7 @@ export interface HubData { title: Key; text?: Key; tabs: HubTab[] }
     .tabs { display: flex; gap: 6px; padding: 5px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); width: max-content; max-width: 100%; overflow-x: auto; }
     .tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
     .tabs button:hover { color: var(--text); }
-    .tabs button[aria-selected='true'] { background: #1E8E3E; color: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .14); }
+    .tabs button[aria-selected='true'] { background: #007a5e; color: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .14); }
     .count { min-width: 22px; padding: 1px 7px; border-radius: 99px; font-size: 12.5px; background: var(--primary-soft); color: var(--primary-ink); text-align: center; }
     button[aria-selected='true'] .count { background: rgb(255 255 255 / .22); color: inherit; }
     /* La page placée dans l'onglet garde ses actions et son texte, mais pas son grand titre : il est déjà en haut. */

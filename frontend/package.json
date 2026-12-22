@@ -20,6 +20,7 @@
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/manrope": "^5.0.0",
     "@mapbox/vector-tile": "^2.0.5",
+    "bootstrap-icons": "^1.13.2",
     "lucide": "latest",
     "maplibre-gl": "^5.0.0",
     "pbf": "^4.0.2",

@@ -131,3 +131,22 @@
     </ol>
   </app-modal>
 }
+
+@if (taxiOpen() && store.selected(); as route) {
+  <app-modal [heading]="'taxi.title' | t" [width]="500" (closed)="taxiOpen.set(false)">
+    <p class="muted taxi-intro">{{ 'taxi.text' | t: { place: short(route.destination.label), app: taxi.name } }}</p>
+    <div class="taxi-choices">
+      <button type="button" class="taxi-choice drive" (click)="driveMyself()">
+        <span class="taxi-icon"><app-icon name="car" [size]="24" /></span>
+        <span class="grow"><strong>{{ 'taxi.drive' | t }}</strong><small>{{ 'taxi.driveHint' | t }}</small></span>
+        <app-icon name="arrow-right" [size]="18" />
+      </button>
+      <button type="button" class="taxi-choice order" (click)="orderTaxi()">
+        <span class="taxi-icon"><app-icon name="taxi" [size]="24" /></span>
+        <span class="grow"><strong>{{ 'taxi.order' | t: { app: taxi.name } }}</strong><small>{{ 'taxi.orderHint' | t: { app: taxi.name } }}</small></span>
+        <app-icon name="arrow-up-right" [size]="18" />
+      </button>
+    </div>
+    <label class="check taxi-skip"><input type="checkbox" [checked]="taxiDontAsk" (change)="taxiDontAsk = $any($event.target).checked" />{{ 'taxi.dontAsk' | t }}</label>
+  </app-modal>
+}
