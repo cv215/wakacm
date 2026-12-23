@@ -41,9 +41,22 @@ class AddressMatchTest {
     @Test
     void doesNotLeadToAnotherPlace() {
         assertThat(score("chez paul")).isNegative();
-        assertThat(score("chez")).isNegative();
         assertThat(score("ngousso yaoundé")).isNegative(); // un quartier n'est pas cette adresse
         assertThat(score("boulangerie la paix")).isNegative();
+    }
+
+    @Test
+    void oneWordListsEveryAddressThatContainsIt() {
+        assertThat(score("talla")).isEqualTo(2); // dans le nom : en tête
+        assertThat(score("sawa")).isEqualTo(2);
+        assertThat(score("ngousso")).isEqualTo(1); // le quartier suffit quand on ne tape qu'un mot
+        assertThat(score("yaoundé")).isEqualTo(1);
+        assertThat(score("ngous")).isEqualTo(1); // mot pas fini
+        assertThat(score("chez")).isEqualTo(2); // mot courant, mais présent dans le nom
+        assertThat(score("paul")).isNegative();
+        assertThat(score("boutique")).isNegative(); // mot courant absent du nom
+        assertThat(AddressMatch.score(AddressMatch.typed("secteur"), NAME, all("chez talla", "secteur 2")))
+                .isNegative(); // un mot courant hors du nom ramènerait n'importe quoi
     }
 
     @Test

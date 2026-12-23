@@ -56,7 +56,10 @@ public class PlaceService {
 
     private record Candidate(String name, double distanceM, String path) {}
 
-    private static final int LIMIT = 10;
+    private static final int LIMIT = 20;
+    /** Adresses WAKACM proposées pour un seul mot tapé, et pour une phrase plus longue. */
+    private static final int ONE_WORD = 15;
+    private static final int SENTENCE = 6;
     private static final int OUR_NEIGHBORHOOD_M = 3_000;
     /** Au-delà, un lieu du même nom est un autre lieu. */
     private static final int SAME_PLACE_M = 150;
@@ -91,7 +94,7 @@ public class PlaceService {
         Pageable top = PageRequest.of(0, 5);
         List<Place> found = new ArrayList<>();
         // L'adresse publiée passe en premier : valider le texte tapé sans choisir mène à elle.
-        byAddress(text, landmarks.search(escaped, userId, top), userId)
+        byAddress(text, landmarks.search(escaped, userId, top), userId, lat, lon)
                 .forEach(l -> found.add(fromLandmark(l, lat, lon, language)));
         if (userId != null) {
             favorites.search(userId, escaped, top).stream().map(f -> fromFavorite(f, lat, lon, language))
@@ -123,7 +126,7 @@ public class PlaceService {
      * sont relus, puis classés par {@link AddressMatch} : l'adresse exacte d'abord, puis celle qui reprend le plus de
      * mots. Un mot en trop, une lettre de travers ou un quartier voisin n'empêchent plus de la retrouver.
      */
-    private Stream<Landmark> byAddress(String text, List<Landmark> named, Long userId) {
+    private Stream<Landmark> byAddress(String text, List<Landmark> named, Long userId, Double lat, Double lon) {
         List<String> typed = AddressMatch.typed(text);
         List<String> searchable = typed.stream().filter(w -> w.length() >= 3 && w.matches("[\\p{L}\\p{N}]+"))
                 .limit(12).toList();
@@ -152,9 +155,16 @@ public class PlaceService {
                     return new Scored(l, named.contains(l) ? Math.max(score, typed.size()) : score, exact.equals(all));
                 })
                 .filter(s -> s.score() >= 0)
-                .sorted(Comparator.comparing((Scored s) -> !s.exact()).thenComparing(s -> -s.score()))
-                .limit(5)
+                // À score égal, la plus proche d'abord : « ngousso » montre en tête les adresses d'à côté.
+                .sorted(Comparator.comparing((Scored s) -> !s.exact()).thenComparing(s -> -s.score())
+                        .thenComparing(s -> away(s.landmark(), lat, lon)))
+                .limit(typed.size() == 1 ? ONE_WORD : SENTENCE)
                 .map(Scored::landmark);
+    }
+
+    private static double away(Landmark l, Double lat, Double lon) {
+        Integer d = distance(l.getLatitude(), l.getLongitude(), lat, lon);
+        return d == null ? 0 : d;
     }
 
     private static Set<String> nameWords(Landmark l) {

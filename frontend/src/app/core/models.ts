@@ -116,3 +116,33 @@ export interface SystemStatus {
   components: { name: string; up: boolean; latencyMs: number }[]; mailConfigured: boolean; usedMemoryMb: number;
   maxMemoryMb: number; uptimeSeconds: number;
 }
+
+/** Preuve de position : lien créé, rendu une seule fois. */
+export interface LocationProofCreated { id: number; token: string; url: string; expiresAt: string }
+
+/** Ce que voit la personne qui ouvre le lien (ex. administrateur KIFAA). */
+export interface LocationProofView {
+  reference: string;
+  person: string;
+  lat: number;
+  lon: number;
+  accuracyM: number;
+  mocked: boolean | null;
+  address: string | null;
+  takenAt: string;
+  expiresAt: string;
+  views: number;
+}
+
+export interface MyLocationProof {
+  id: number;
+  lat: number;
+  lon: number;
+  accuracyM: number;
+  address: string | null;
+  takenAt: string;
+  expiresAt: string;
+  active: boolean;
+  views: number;
+  lastViewedAt: string | null;
+}

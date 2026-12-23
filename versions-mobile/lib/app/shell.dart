@@ -7,6 +7,7 @@ import '../core/session.dart';
 import '../navigation/navigation_screen.dart';
 import '../planner/planner_screen.dart';
 import '../screens/contributions_screen.dart';
+import '../screens/location_proof_screen.dart';
 import '../screens/favorites_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/nearby_screen.dart';
@@ -83,6 +84,7 @@ List<RouteBase> appRoutes() => [
   GoRoute(path: '/historique', builder: (_, _) => const HistoryScreen()),
   GoRoute(path: '/signalements', builder: (_, _) => const ReportsScreen()),
   GoRoute(path: '/contributions', builder: (_, _) => const ContributionsScreen()),
+  GoRoute(path: '/prouver-ma-position', builder: (_, _) => const LocationProofScreen()),
   GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
   GoRoute(path: '/hors-connexion', builder: (_, _) => const OfflineScreen()),
   ShellRoute(

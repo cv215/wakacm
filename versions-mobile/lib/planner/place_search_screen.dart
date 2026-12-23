@@ -231,6 +231,14 @@ class _PlaceSearchScreenState extends State<PlaceSearchScreen> {
     Navigator.of(context).pop(PlaceChosen(place));
   }
 
+  /// Un seul mot tapé : nombre d'adresses complètes proposées qui le contiennent, annoncé au-dessus de la liste.
+  int _addressCount(List<Place> shown) {
+    final words = _text.text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (!_searched || _category != null || words.length != 1) return 0;
+    bool has(String? text) => text != null && highlight(text, words.first).any((p) => p.hit);
+    return shown.where((p) => has(p.name) || has(p.detail)).length;
+  }
+
   void _clearRecent() {
     Storage.instance.remove(_recentKey);
     setState(() => _recent = const []);
@@ -336,7 +344,13 @@ class _PlaceSearchScreenState extends State<PlaceSearchScreen> {
               for (final place in nearby) _PlaceTile(place: place, recent: false, onTap: () => _pick(place)),
             if (_searched && shown.isNotEmpty) _SectionLabel(text: t('mobile.otherResults')),
           ],
-          for (final place in shown) _PlaceTile(place: place, recent: !_searched, onTap: () => _pick(place)),
+          if (_addressCount(shown) > 1)
+            _SectionLabel(
+              icon: Icons.place_rounded,
+              text: t('search.addressesWith', {'count': '${_addressCount(shown)}', 'word': _text.text.trim()}),
+            ),
+          for (final place in shown)
+            _PlaceTile(place: place, recent: !_searched, query: _searched ? _text.text : '', onTap: () => _pick(place)),
           if (_searched && _results.isEmpty && category == null)
             Padding(
               padding: const EdgeInsets.all(24),
@@ -429,34 +443,55 @@ class _Muted extends StatelessWidget {
 }
 
 class _PlaceTile extends StatelessWidget {
-  const _PlaceTile({required this.place, required this.recent, required this.onTap});
+  const _PlaceTile({required this.place, required this.recent, required this.onTap, this.query = ''});
 
   final Place place;
   final bool recent;
+
+  /// Texte tapé, dont les mots sont mis en évidence dans le nom et l'adresse complète.
+  final String query;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    final detail = [I18n.instance.code('category', place.type), ?place.detail].where((s) => s.isNotEmpty).join(' · ');
+    final category = I18n.instance.code('category', place.type);
+    final full = query.isNotEmpty;
+    final mark = TextStyle(fontWeight: FontWeight.w800, decoration: TextDecoration.underline, color: palette.primary);
+    List<TextSpan> spans(String text, TextStyle hit) => [
+      for (final part in highlight(text, query)) TextSpan(text: part.text, style: part.hit ? hit : null),
+    ];
+    final detailSpans = [
+      TextSpan(text: category),
+      if (place.detail?.isNotEmpty ?? false) ...[
+        TextSpan(text: category.isEmpty ? '' : ' · '),
+        ...spans(place.detail!, mark.copyWith(color: palette.text)),
+      ],
+    ];
+    // Recherche en cours : l'adresse complète s'affiche en entier, sur deux lignes au besoin.
+    final detail = Text.rich(
+      TextSpan(children: detailSpans),
+      maxLines: full ? 3 : 1,
+      overflow: TextOverflow.ellipsis,
+    );
     return ListTile(
       onTap: onTap,
       leading: CircleAvatar(
         backgroundColor: palette.primarySoft,
         child: Icon(recent ? Icons.history_rounded : placeIcon(place), color: palette.primary, size: 22),
       ),
-      title: Text(
-        fullName(place),
+      title: Text.rich(
+        TextSpan(children: spans(fullName(place), mark)),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
       subtitle: place.openingTime == null
-          ? Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis)
+          ? detail
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
+                detail,
                 const SizedBox(height: 4),
                 OpenBadge(openingTime: place.openingTime, closingTime: place.closingTime),
               ],

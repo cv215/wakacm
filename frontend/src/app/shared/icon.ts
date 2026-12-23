@@ -7,7 +7,7 @@ import {
   TriangleAlert, Undo2, User, Users, Volume2, VolumeX, WifiOff, X, createElement, Box, Activity, ScrollText,
   SlidersHorizontal, ToggleRight, Camera, KeyRound, ArrowUpRight, Eye, EyeOff, Lock, Mail, ShieldCheck,
   BedDouble, Castle, Fuel, GraduationCap, Hospital, Pill, School, ShoppingBag, ShoppingCart, Signpost, Store,
-  UtensilsCrossed, Wrench,
+  UtensilsCrossed, Wrench, Copy, SwitchCamera, Aperture,
 } from 'lucide';
 
 /** Silhouette de marcheur de la maquette (tracé Tabler Icons, licence MIT), absente de Lucide. */
@@ -30,6 +30,7 @@ const ICONS = {
   'arrow-up-right': ArrowUpRight, eye: Eye, 'eye-off': EyeOff, lock: Lock, 'shield-check': ShieldCheck,
   bed: BedDouble, castle: Castle, fuel: Fuel, graduation: GraduationCap, hospital: Hospital, pill: Pill, school: School,
   bag: ShoppingBag, cart: ShoppingCart, signpost: Signpost, store: Store, utensils: UtensilsCrossed, wrench: Wrench,
+  copy: Copy, 'switch-camera': SwitchCamera, aperture: Aperture,
 } satisfies Record<string, IconNode>;
 
 export type IconName = keyof typeof ICONS;

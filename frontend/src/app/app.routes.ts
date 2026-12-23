@@ -3,6 +3,7 @@ import { MODERATION, PLACES, SETTINGS, hubPermissions } from './administration/a
 import { anyPermission, authenticated, featureEnabled, guestOnly, openPlanner, permission, staffOnly } from './core/guards';
 
 export const routes: Routes = [
+  { path: 'preuve/:token', title: 'MyWakaCM — Preuve de position', loadComponent: () => import('./proof/proof-view.page').then((m) => m.ProofViewPage) },
   { path: 'suivi/:token', title: 'MyWakaCM', loadComponent: () => import('./trips/shared-trip.page').then((m) => m.SharedTripPage) },
   {
     path: '',
@@ -31,6 +32,7 @@ export const routes: Routes = [
           { path: 'contributions', canActivate: [featureEnabled('CONTRIBUTIONS')], loadComponent: () => import('./landmarks/contributions.page').then((m) => m.ContributionsPage) },
           { path: 'notifications', canActivate: [featureEnabled('NOTIFICATIONS')], loadComponent: () => import('./notifications/notifications.page').then((m) => m.NotificationsPage) },
           { path: 'hors-connexion', canActivate: [featureEnabled('OFFLINE_MAPS')], loadComponent: () => import('./map/offline.page').then((m) => m.OfflinePage) },
+          { path: 'prouver-ma-position', loadComponent: () => import('./proof/location-proof.page').then((m) => m.LocationProofPage) },
           { path: 'profil', loadComponent: () => import('./profile/profile.page').then((m) => m.ProfilePage) },
           {
             path: 'administration',

@@ -47,6 +47,7 @@ export class Shell {
     { path: '/signalements', label: 'nav.reports', icon: 'warning', feature: 'REPORTS' },
     { path: '/contributions', label: 'nav.contributions', icon: 'pin-plus', feature: 'CONTRIBUTIONS' },
     { path: '/hors-connexion', label: 'nav.offline', icon: 'download', feature: 'OFFLINE_MAPS' },
+    { path: '/prouver-ma-position', label: 'nav.proof', icon: 'shield-check' },
     { path: '/notifications', label: 'nav.notifications', icon: 'bell', feature: 'NOTIFICATIONS' },
     { path: '/profil', label: 'nav.profile', icon: 'user' },
   ];

@@ -678,6 +678,12 @@ class ApiIntegrationTest {
         call(put(admins + first.path("id").asLong()), admin, "{\"approved\":true}", 200, null);
         assertThat(search(other, "chez gaetan ebang").path("places").get(0).path("name").asText())
                 .isEqualTo("Chez Gaetan");
+        // Un seul mot de l'adresse suffit : toutes les adresses complètes qui le contiennent sont proposées.
+        JsonNode ebang = search(other, "ebang").path("places").get(0);
+        assertThat(ebang.path("name").asText()).isEqualTo("Chez Gaetan");
+        assertThat(ebang.path("detail").asText()).isEqualTo("Ngousso, Ébang, Yaoundé");
+        assertThat(search(other, "ngousso").path("places").findValuesAsText("name"))
+                .contains("Laverie Sawa", "Chez Gaetan");
 
         // Une adresse refusée redevient disponible.
         long refused = call(post(url), author, place.formatted("Salon Bella", "3.9030", here), 201, null)
@@ -685,6 +691,49 @@ class ApiIntegrationTest {
         call(post(url), other, place.formatted("Salon Bella", "3.9031", here), 409, "ADDRESS_ALREADY_USED");
         call(put(admins + refused), admin, "{\"approved\":false}", 200, null);
         call(post(url), other, place.formatted("Salon Bella", "3.9031", here), 201, null);
+    }
+
+    @Test
+    void locationProofIsSharedByLinkThenRevoked() throws Exception {
+        String user = token(register(email()));
+        String other = token(register(email()));
+        MockMultipartFile photo = new MockMultipartFile("photo", "p.png", "image/png", png());
+        String url = "/api/v1/location-proofs";
+        call(multipart(url).file(photo).param("lat", "3.9011").param("lon", "11.5412").param("accuracyM", "150"),
+                user, null, 400, "POSITION_NOT_PRECISE");
+        call(multipart(url).param("lat", "3.9011").param("lon", "11.5412").param("accuracyM", "8"), user, null, 400,
+                null);
+        call(multipart(url).file(photo).param("lat", "3.9011").param("lon", "11.5412").param("accuracyM", "8"),
+                null, null, 401, null);
+        JsonNode created = call(multipart(url).file(photo).param("lat", "3.9011").param("lon", "11.5412")
+                .param("accuracyM", "8.26").param("mocked", "false"), user, null, 201, null);
+        String token = created.path("token").asText();
+        assertThat(token).hasSizeGreaterThanOrEqualTo(43);
+        assertThat(created.path("url").asText()).endsWith("/preuve/" + token);
+
+        // Sans compte : le lien suffit pour voir la personne, le point, la précision, l'heure et la photo.
+        JsonNode seen = call(get("/api/v1/proofs/" + token), null, null, 200, null);
+        assertThat(seen.path("person").asText()).isEqualTo("Testeur Wakacm");
+        assertThat(seen.path("lat").asDouble()).isEqualTo(3.9011);
+        assertThat(seen.path("accuracyM").asDouble()).isEqualTo(8.3);
+        assertThat(seen.path("mocked").asBoolean(true)).isFalse();
+        assertThat(seen.path("reference").asText()).startsWith("MW-").hasSize(11);
+        assertThat(seen.path("views").asInt()).isEqualTo(1);
+        mvc.perform(get("/api/v1/proofs/" + token + "/photo")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .contentType(MediaType.IMAGE_JPEG));
+        call(get("/api/v1/proofs/" + token + "x"), null, null, 404, "PROOF_EXPIRED");
+
+        JsonNode mine = call(get(url), user, null, 200, null).get(0);
+        assertThat(mine.path("active").asBoolean()).isTrue();
+        assertThat(mine.path("views").asInt()).isEqualTo(1);
+        assertThat(call(get(url), other, null, 200, null)).isEmpty();
+        long id = created.path("id").asLong();
+        call(delete(url + "/" + id), other, null, 404, "PROOF_NOT_FOUND");
+        call(delete(url + "/" + id), user, null, 204, null);
+        call(get("/api/v1/proofs/" + token), null, null, 404, "PROOF_EXPIRED");
+        call(get("/api/v1/proofs/" + token + "/photo"), null, null, 404, "PROOF_EXPIRED");
+        assertThat(call(get(url), user, null, 200, null).get(0).path("active").asBoolean()).isFalse();
     }
 
     @Test

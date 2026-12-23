@@ -34,6 +34,9 @@ public final class AddressMatch {
         if (typed.isEmpty()) {
             return -1;
         }
+        if (typed.size() == 1) {
+            return single(typed.get(0), name, all);
+        }
         int matched = 0;
         boolean distinctive = false;
         for (String word : typed) {
@@ -45,6 +48,18 @@ public final class AddressMatch {
             }
         }
         return distinctive && matched * 2 >= typed.size() ? matched : -1;
+    }
+
+    /**
+     * Un seul mot tapé (« talla », « ngousso », « sawa ») : toutes les adresses qui le contiennent, où qu'il soit — nom,
+     * quartier, secteur ou ville. Celles qui l'ont dans leur nom passent devant (2), les autres suivent (1). Un mot
+     * courant (« chez », « boutique ») ne compte que dans le nom : sinon il ramènerait n'importe quoi.
+     */
+    private static int single(String word, Collection<String> name, Collection<String> all) {
+        if (name.stream().anyMatch(candidate -> same(word, candidate))) {
+            return 2;
+        }
+        return !GENERIC.contains(word) && all.stream().anyMatch(candidate -> same(word, candidate)) ? 1 : -1;
     }
 
     /**

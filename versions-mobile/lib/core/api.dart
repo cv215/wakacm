@@ -94,6 +94,10 @@ class Api {
   /// Envoie une photo, déjà réduite au moment du choix (1 600 px, JPEG), comme le fait le site.
   Future<T> upload<T>(String path, File photo) => _run<T>('POST', path, file: photo);
 
+  /// Formulaire avec une photo sous un autre nom de champ et des valeurs (preuve de position).
+  Future<T> form<T>(String path, File photo, {required String field, Map<String, String> fields = const {}}) =>
+      _run<T>('POST', path, file: photo, form: (field: field, fields: fields));
+
   /// Adresse d'une image servie par l'API (photo d'un lieu, d'un signalement).
   Uri url(String path, [Map<String, Object?> query = const {}]) => _uri(path, query);
 
@@ -105,10 +109,11 @@ class Api {
     Object? body,
     Map<String, Object?> query = const {},
     File? file,
+    _Form? form,
   }) async {
     final auth = path.startsWith('/auth/');
     try {
-      return await _withWake<T>(method, path, body, query, file, auth ? null : accessToken);
+      return await _withWake<T>(method, path, body, query, file, auth ? null : accessToken, form);
     } on ApiError catch (error) {
       if (auth) rethrow;
       if (error.status == 403 && error.code == 'PASSWORD_CHANGE_REQUIRED') passwordChangeRequired?.call();
@@ -118,7 +123,7 @@ class Api {
         sessionLost?.call();
         rethrow;
       }
-      return _withWake<T>(method, path, body, query, file, accessToken);
+      return _withWake<T>(method, path, body, query, file, accessToken, form);
     }
   }
 
@@ -128,13 +133,14 @@ class Api {
     Object? body,
     Map<String, Object?> query,
     File? file,
-    String? token,
-  ) async {
+    String? token, [
+    _Form? form,
+  ]) async {
     final until = DateTime.now().add(_wakeLimit);
     var wait = const Duration(seconds: 2);
     while (true) {
       try {
-        return await _send<T>(method, path, body, query, file, token);
+        return await _send<T>(method, path, body, query, file, token, form);
       } on ApiError catch (error) {
         // Une réponse 502/503/504 vient du relais : le réseau marche, c'est le serveur qui démarre.
         final waking = _waking.contains(error.status);
@@ -159,12 +165,14 @@ class Api {
     Object? body,
     Map<String, Object?> query,
     File? file,
-    String? token,
-  ) async {
+    String? token, [
+    _Form? form,
+  ]) async {
     final http.BaseRequest request;
     if (file != null) {
       request = http.MultipartRequest(method, _uri(path, query))
-        ..files.add(await http.MultipartFile.fromPath('file', file.path, filename: 'photo.jpg'));
+        ..fields.addAll(form?.fields ?? const {})
+        ..files.add(await http.MultipartFile.fromPath(form?.field ?? 'file', file.path, filename: 'photo.jpg'));
     } else {
       final plain = http.Request(method, _uri(path, query));
       if (body != null && method != 'GET') {
@@ -231,3 +239,5 @@ class Api {
     if (changed) await _vault.write(key: 'cookies', value: jsonEncode(_cookies));
   }
 }
+
+typedef _Form = ({String field, Map<String, String> fields});

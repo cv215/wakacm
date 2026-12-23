@@ -3,6 +3,7 @@ package com.wakacm.user;
 import com.wakacm.auth.SessionService;
 import com.wakacm.exception.BusinessException;
 import com.wakacm.landmark.LandmarkService;
+import com.wakacm.proof.LocationProofService;
 import com.wakacm.report.ReportService;
 import com.wakacm.role.Role;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final SessionService sessions;
     private final ReportService reports;
+    private final LocationProofService proofs;
     private final LandmarkService landmarks;
 
     @Transactional(readOnly = true)
@@ -65,6 +67,7 @@ public class UserService {
         }
         reports.deletePhotosOf(id);
         landmarks.deletePhotosOf(id);
+        proofs.deletePhotosOf(id);
         users.delete(user);
     }
 

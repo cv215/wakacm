@@ -64,6 +64,11 @@ export class Api {
     return this.run<T>('POST', path, form);
   }
 
+  /** Formulaire déjà préparé (photo prise à l'instant et champs). */
+  form<T>(path: string, form: FormData): Promise<T> {
+    return this.run<T>('POST', path, form);
+  }
+
   async blob(path: string, params: Record<string, string> = {}): Promise<Blob> {
     try {
       return await firstValueFrom(this.http.get(this.base + path, { params, responseType: 'blob' }));

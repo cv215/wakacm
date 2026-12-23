@@ -1,6 +1,6 @@
-import { Component, DestroyRef, computed, inject, model, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, model, signal } from '@angular/core';
 import { LocationErrorCode, locationErrorCode } from '../core/geolocation';
-import { I18n, TranslatePipe } from '../core/i18n/i18n.service';
+import { I18n, Key, TranslatePipe } from '../core/i18n/i18n.service';
 import { LivePosition } from '../core/location.service';
 import { MapView } from '../map/map-view';
 import { Icon } from '../shared/icon';
@@ -19,7 +19,7 @@ const RETRY_MS = 2_000;
   selector: 'app-on-site-position',
   imports: [Icon, MapView, TranslatePipe],
   template: `
-    <div class="notice"><app-icon name="pin" [size]="22" /><div><strong>{{ 'onSite.title' | t }}</strong><p>{{ 'onSite.text' | t }}</p></div></div>
+    <div class="notice"><app-icon name="pin" [size]="22" /><div><strong>{{ titleKey() | t }}</strong><p>{{ textKey() | t }}</p></div></div>
     @if (position(); as p) {
       <p class="done" role="status"><app-icon name="check" [size]="18" /><span>{{ 'onSite.done' | t: { metres: round(p.accuracy) } }}</span></p>
     } @else if (measuring()) {
@@ -41,6 +41,9 @@ const RETRY_MS = 2_000;
 })
 export class OnSitePosition {
   readonly position = model<LivePosition | null>(null);
+  /** Textes de l'encadré : ajout d'un lieu par défaut, preuve de position ailleurs. */
+  readonly titleKey = input<Key>('onSite.title');
+  readonly textKey = input<Key>('onSite.text');
   protected readonly best = signal<LivePosition | null>(null);
   protected readonly measuring = signal(false);
   protected readonly slow = signal(false);

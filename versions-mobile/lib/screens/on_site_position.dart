@@ -23,10 +23,20 @@ const _retry = Duration(seconds: 2);
 /// Position prise par le GPS pendant que la personne se trouve au lieu qu'elle ajoute, comme
 /// `landmarks/on-site-position.ts`. Rien ne se choisit à distance.
 class OnSitePosition extends StatefulWidget {
-  const OnSitePosition({super.key, required this.position, required this.onChanged});
+  const OnSitePosition({
+    super.key,
+    required this.position,
+    required this.onChanged,
+    this.titleKey = 'onSite.title',
+    this.textKey = 'onSite.text',
+  });
 
   final LivePosition? position;
   final ValueChanged<LivePosition?> onChanged;
+
+  /// Textes de l'encadré : ajout d'un lieu par défaut, preuve de position ailleurs.
+  final String titleKey;
+  final String textKey;
 
   @override
   State<OnSitePosition> createState() => _OnSitePositionState();
@@ -89,7 +99,7 @@ class _OnSitePositionState extends State<OnSitePosition> {
             setState(() {
               _error = null;
               if (best == null || p.accuracy <= best.accuracy) {
-                _best = LivePosition(p.latitude, p.longitude, p.accuracy);
+                _best = LivePosition(p.latitude, p.longitude, p.accuracy, null, null, p.isMocked);
               }
             });
             _accept();
@@ -151,9 +161,9 @@ class _OnSitePositionState extends State<OnSitePosition> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(t('onSite.title'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(t(widget.titleKey), style: const TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
-                    Text(t('onSite.text'), style: TextStyle(color: p.text, fontSize: 13.5, height: 1.35)),
+                    Text(t(widget.textKey), style: TextStyle(color: p.text, fontSize: 13.5, height: 1.35)),
                   ],
                 ),
               ),

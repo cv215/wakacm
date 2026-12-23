@@ -76,6 +76,11 @@
             <action android:name="android.intent.action.SENDTO"/>
             <data android:scheme="mailto"/>
         </intent>
+        <!-- Envoi du lien de preuve de position par SMS. -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="sms"/>
+        </intent>
         <!-- Choix d'une photo ou prise de vue depuis les formulaires. -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE"/>

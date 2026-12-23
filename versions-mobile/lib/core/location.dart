@@ -20,10 +20,13 @@ const _retry = Duration(seconds: 15);
 const _fresh = Duration(seconds: 60);
 
 class LivePosition extends LatLon {
-  const LivePosition(super.lat, super.lon, this.accuracy, [this.heading, this.speed]);
+  const LivePosition(super.lat, super.lon, this.accuracy, [this.heading, this.speed, this.mocked]);
   final double accuracy;
   final double? heading;
   final double? speed;
+
+  /// Position simulée signalée par Android (application de fausse position) ; null si inconnu.
+  final bool? mocked;
 }
 
 class LocationError implements Exception {

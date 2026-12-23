@@ -84,3 +84,47 @@ String fullName(Place place) {
 }
 
 String shortName(String label) => label.split(',').first.trim();
+
+/// Morceau d'un texte, mis en évidence s'il reprend un mot tapé.
+typedef TextPart = ({String text, bool hit});
+
+String _plain(String text) {
+  const from = 'àáâãäåçèéêëìíîïñòóôõöùúûüýÿ';
+  const to = 'aaaaaaceeeeiiiinooooouuuuyy';
+  final lower = text.toLowerCase();
+  final out = StringBuffer();
+  for (final c in lower.split('')) {
+    final i = from.indexOf(c);
+    out.write(i < 0 ? c : to[i]);
+  }
+  return out.toString();
+}
+
+final _letter = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// Même règle que `highlight` du site : les mots tapés (au moins 2 lettres) en début de mot, sans accents ni
+/// majuscules — « ngous » dans « Laverie Sawa, Ngousso ».
+List<TextPart> highlight(String text, String query) {
+  final words = _plain(query).split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.length >= 2).toList();
+  if (text.isEmpty || words.isEmpty) return [(text: text, hit: false)];
+  final chars = text.split('');
+  final flat = chars.map(_plain).toList();
+  final marks = List<bool>.filled(chars.length, false);
+  for (var i = 0; i < chars.length; i++) {
+    if (i > 0 && _letter.hasMatch(flat[i - 1])) continue;
+    for (final word in words) {
+      if (i + word.length <= chars.length && flat.sublist(i, i + word.length).join() == word) {
+        marks.fillRange(i, i + word.length, true);
+      }
+    }
+  }
+  final parts = <TextPart>[];
+  for (var i = 0; i < chars.length; i++) {
+    if (parts.isNotEmpty && parts.last.hit == marks[i]) {
+      parts.last = (text: parts.last.text + chars[i], hit: marks[i]);
+    } else {
+      parts.add((text: chars[i], hit: marks[i]));
+    }
+  }
+  return parts;
+}

@@ -6,7 +6,7 @@ import { LocationError, currentPosition } from '../core/geolocation';
 import { CodePipe, I18n, TranslatePipe } from '../core/i18n/i18n.service';
 import { LocationService } from '../core/location.service';
 import { LatLon, NEARBY_CATEGORIES, Place } from '../core/models';
-import { fullName } from '../core/place-names';
+import { Part, fullName, highlight } from '../core/place-names';
 import { account, storage } from '../core/storage';
 import { OpenBadge } from '../shared/open-badge';
 import { Icon, IconName, categoryIcon } from '../shared/icon';
@@ -49,6 +49,9 @@ const NEARBY_SHOWN = 10;
           @if (nearbyError()) { <li class="message" role="presentation">{{ nearbyError() }}</li> }
           @else if (nearby() && !nearby()!.length) { <li class="message" role="presentation">{{ 'search.nearNone' | t }}</li> }
         }
+        @if (addressCount() > 1) {
+          <li class="title" role="presentation"><app-icon name="landmark" [size]="16" /><span class="grow">{{ 'search.addressesWith' | t: { count: addressCount(), word: text().trim() } }}</span></li>
+        }
         @for (place of shown(); track $index) {
           @if (category() && $index === nearbyCount() && $index > 0) {
             <li class="title" role="presentation"><span class="grow">{{ 'search.otherResults' | t }}</span></li>
@@ -57,8 +60,8 @@ const NEARBY_SHOWN = 10;
               (pointerdown)="$event.preventDefault()" (click)="pick(place)">
             <app-icon [name]="$index < nearbyCount() ? categoryIcon(place.type) : iconFor(place)" [size]="18" />
             <span class="grow">
-              <span class="name clip">{{ place.name }}</span>
-              <span class="detail clip">{{ place.type | code: 'category' }}{{ place.detail ? ' · ' + place.detail : '' }}</span>
+              <span class="name clip">@for (part of marked(place.name); track $index) { <span [class.hit]="part.hit">{{ part.text }}</span> }</span>
+              <span class="detail" [class.clip]="!searched()">{{ place.type | code: 'category' }}@if (place.detail) { <span>{{ ' · ' }}</span>@for (part of marked(place.detail); track $index) { <span [class.hit]="part.hit">{{ part.text }}</span> } }</span>
               @if (place.openingTime) { <app-open-badge class="hours" [hours]="place" /> }
             </span>
             @if (place.distanceM !== undefined) { <span class="detail num">{{ i18n.distance(place.distanceM) }}</span> }
@@ -91,7 +94,11 @@ const NEARBY_SHOWN = 10;
     @media (max-width: 640px) { li { min-height: 52px; } ul { max-height: 46dvh; } }
     .name { font-weight: 600; }
     .detail { font-size: 13px; color: var(--muted); }
-    .hours { margin-top: 4px; font-size: 12.5px; }`,
+    .hours { margin-top: 4px; font-size: 12.5px; }
+    .hit { font-weight: 750; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--primary-ink) 55%, transparent); text-underline-offset: 2px; }
+    .name .hit { color: var(--primary-ink); }
+    .name span, .detail.clip span { white-space: pre; }
+    .detail:not(.clip) span { white-space: pre-wrap; }`,
 })
 export class PlaceSearch {
   readonly label = input.required<string>();
@@ -136,6 +143,13 @@ export class PlaceSearch {
     // Recherche d'un type de lieu : le plus proche d'abord (tri stable, sans distance à la fin).
     if (this.category()) others.sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity));
     return [...near, ...others];
+  });
+  /** Un seul mot tapé : nombre d'adresses complètes proposées qui le contiennent, annoncé au-dessus de la liste. */
+  protected readonly addressCount = computed(() => {
+    const words = this.text().trim().split(/\s+/).filter(Boolean);
+    if (!this.searched() || this.category() || words.length !== 1) return 0;
+    const has = (text?: string): boolean => !!text && highlight(text, words[0]).some((part) => part.hit);
+    return this.results().filter((place) => has(place.name) || has(place.detail)).length;
   });
   protected readonly chips = computed(() => this.nearbyOn() && !this.text().trim());
   protected readonly open = computed(() => this.focused()
@@ -255,6 +269,11 @@ export class PlaceSearch {
     // La liste survit un instant au champ : au doigt, l'appui sur une suggestion peut arriver après la perte du focus.
     clearTimeout(this.closing);
     this.closing = setTimeout(() => this.focused.set(false), 200);
+  }
+
+  /** Mots tapés mis en évidence dans une suggestion (pas dans les lieux récents, choisis sans rien taper). */
+  protected marked(text: string): Part[] {
+    return this.searched() ? highlight(text, this.text()) : [{ text, hit: false }];
   }
 
   iconFor(place: Place): IconName {
