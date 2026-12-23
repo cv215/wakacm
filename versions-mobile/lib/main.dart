@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/router.dart';
 import 'core/api.dart';
+import 'core/error_reporter.dart';
 import 'core/i18n.dart';
 import 'core/location.dart';
 import 'core/network.dart';
@@ -21,6 +22,8 @@ import 'ui/widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Pannes envoyées au superadmin (e-mail et page « Pannes ») dès le démarrage.
+  ErrorReporter.instance.install();
   await Storage.init();
   await Future.wait([
     I18n.instance.init(),
@@ -40,7 +43,11 @@ Future<void> main() async {
     final context = rootNavigator.currentContext;
     return context == null || await showLocationPrimer(context);
   };
-  runApp(WakacmApp(router: buildRouter()));
+  final router = buildRouter();
+  router.routerDelegate.addListener(() {
+    ErrorReporter.instance.screen = router.routerDelegate.currentConfiguration.uri.path;
+  });
+  runApp(WakacmApp(router: router));
 }
 
 class WakacmApp extends StatefulWidget {

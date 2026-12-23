@@ -203,6 +203,8 @@ class NavigationService extends ChangeNotifier {
         locationSettings: AndroidSettings(
           accuracy: LocationAccuracy.bestForNavigation,
           intervalDuration: const Duration(seconds: 1),
+          // À l'arrêt, le téléphone ne réveille pas l'appli pour des positions identiques : calculs et batterie ménagés.
+          distanceFilter: 2,
           // Le service au premier plan garde le GPS actif quand l'écran s'éteint ou qu'une autre appli est ouverte.
           foregroundNotificationConfig: ForegroundNotificationConfig(
             notificationTitle: 'MyWakaCM',

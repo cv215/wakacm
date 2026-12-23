@@ -536,6 +536,59 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void crashesAreGroupedAndShownToTheSuperadminOnly() throws Exception {
+        String crash = """
+                {"source":"MOBILE","kind":"StateError","message":"Bad state: écran 12 fermé",
+                 "detail":"StateError: Bad state\\n#0 PlannerScreen._start (planner_screen.dart:120)","path":"/planificateur",
+                 "appVersion":"1.0.0","platform":"Android 15"}""";
+        call(post("/api/v1/errors"), null, crash, 202, null);
+        // Même erreur, autre numéro dans le message : comptée, pas répétée.
+        call(post("/api/v1/errors"), null, crash.replace("12", "57"), 202, null);
+        call(post("/api/v1/errors"), null, "{\"source\":\"SERVER\",\"kind\":\"X\"}", 400, "VALIDATION_ERROR");
+        JsonNode item = null;
+        for (int i = 0; i < 50 && (item == null || item.path("occurrences").asInt() < 2); i++) {
+            Thread.sleep(100);
+            for (JsonNode e : call(get("/api/v1/admin/errors"), admin, null, 200, null).path("items")) {
+                if ("StateError".equals(e.path("kind").asText())) {
+                    item = e;
+                }
+            }
+        }
+        assertThat(item).as("la panne apparaît dans l'espace superadmin").isNotNull();
+        assertThat(item.path("occurrences").asInt()).isEqualTo(2);
+        assertThat(item.path("source").asText()).isEqualTo("MOBILE");
+        assertThat(call(get("/api/v1/notifications"), admin, null, 200, null).toString())
+                .as("le superadmin est notifié").contains("SYSTEM_ERROR").contains("StateError");
+        assertThat(call(get("/api/v1/admin/errors/summary"), admin, null, 200, null).path("open").asLong()).isPositive();
+        String user = token(register(email()));
+        call(get("/api/v1/admin/errors"), user, null, 403, "ACCESS_DENIED");
+        call(put("/api/v1/admin/errors/" + item.path("id").asLong() + "/resolved"), admin, null, 204, null);
+        assertThat(call(get("/api/v1/admin/errors?resolved=true"), admin, null, 200, null).toString()).contains("StateError");
+    }
+
+    @Test
+    void nearbyUsesTheGeographicIndexAndSortsByDistance() throws Exception {
+        String user = token(register(email()));
+        long far = call(post("/api/v1/contributions"), user, """
+                {"name":"Pharmacie Lointaine","category":"PHARMACY","city":"Yaoundé","neighborhood":"Mvan",
+                 "lat":3.8300,"lon":11.5000,"accuracyM":8,"openingTime":"08:00","closingTime":"20:00"}""", 201, null).path("id").asLong();
+        long near = call(post("/api/v1/contributions"), user, """
+                {"name":"Pharmacie Toute Proche","category":"PHARMACY","city":"Yaoundé","neighborhood":"Mvan",
+                 "lat":3.8212,"lon":11.5012,"accuracyM":8,"openingTime":"08:00","closingTime":"20:00"}""", 201, null).path("id").asLong();
+        long outside = call(post("/api/v1/contributions"), user, """
+                {"name":"Pharmacie Hors Rayon","category":"PHARMACY","city":"Yaoundé","neighborhood":"Mvan",
+                 "lat":3.9500,"lon":11.5000,"accuracyM":8,"openingTime":"08:00","closingTime":"20:00"}""", 201, null).path("id").asLong();
+        for (long id : List.of(far, near, outside)) {
+            call(put("/api/v1/admin/contributions/" + id), admin, "{\"approved\":true}", 200, null);
+        }
+        JsonNode list = call(get("/api/v1/places/nearby?category=PHARMACY&lat=3.8200&lon=11.5000&lang=fr"), user, null, 200, null);
+        List<String> names = new java.util.ArrayList<>();
+        list.forEach(p -> names.add(p.path("name").asText()));
+        assertThat(names).contains("Pharmacie Toute Proche", "Pharmacie Lointaine").doesNotContain("Pharmacie Hors Rayon");
+        assertThat(names.indexOf("Pharmacie Toute Proche")).isLessThan(names.indexOf("Pharmacie Lointaine"));
+    }
+
+    @Test
     void popularNameIsSearchableAfterApproval() throws Exception {
         String user = token(register(email()));
         long id = call(post("/api/v1/contributions"), user, """
@@ -756,8 +809,10 @@ class ApiIntegrationTest {
         JsonNode home = call(post(url), author, """
                 {"name":"Chez Horaires","category":"HOME","lat":3.8790,"lon":11.5150,"accuracyM":7,
                  "openingTime":"08:00","closingTime":"20:00"}""", 201, null);
-        assertThat(home.path("openingTime").isNull()).as("un domicile n'a pas d'horaires").isTrue();
-        assertThat(home.path("closingTime").isNull()).isTrue();
+        // Champs vides omis par le serveur (default-property-inclusion: non_null) : absents ou nuls.
+        assertThat(home.path("openingTime").isMissingNode() || home.path("openingTime").isNull())
+                .as("un domicile n'a pas d'horaires").isTrue();
+        assertThat(home.path("closingTime").isMissingNode() || home.path("closingTime").isNull()).isTrue();
     }
 
     // ------------------------------------------------------------------ Établissements, compte

@@ -5,6 +5,7 @@ import { AlertInfo, Endpoint, LatLon, Place, RouteInfo, RouteLandmark } from '..
 import { shortName } from '../core/place-names';
 import { ThemeService } from '../core/theme.service';
 import { Icon, MODE_ICONS, iconElement } from '../shared/icon';
+import { clusterByPixels } from './cluster';
 import { CAMEROON, Coord, decodeShape, distance, toCoord } from './geo';
 import { refineStyle } from './map-style';
 import { PROTOCOL, STYLE_URL, TILE_HOST, fetchResource, mapProtocol } from './offline-tiles';
@@ -25,6 +26,12 @@ const OTHER_PLACE: [string, string] = ['#55605a', '#b5c0b8'];
 const TILE_NAMES_ZOOM = 16;
 /** Durée du suivi de la position, pour la carte comme pour la flèche (ms). */
 const FOLLOW_MS = 900;
+
+/** Les points sont regroupés tant que la carte n'est pas assez rapprochée pour les distinguer. */
+const CLUSTER_UNTIL_ZOOM = 16;
+const CLUSTER_CELL_PX = 56;
+/** Plafond de marqueurs affichés en même temps, quel que soit le nombre de lieux reçus. */
+const MAX_POINT_MARKERS = 120;
 
 const SEVERE = new Set(['ACCIDENT', 'ROAD_BLOCKED', 'ROAD_IMPASSABLE']);
 
@@ -89,6 +96,10 @@ export class MapView {
   readonly mapClick = output<MapPoint>();
   readonly placeClick = output<Place>();
   readonly moved = output<maplibregl.LngLatBounds>();
+  /** Déplacement fait par l'utilisateur (glisser, pincer, molette), pas par un cadrage automatique. */
+  readonly explored = output<maplibregl.LngLatBounds>();
+  /** Faux : la carte ne se recadre pas quand les lieux changent (recherche lancée depuis la zone que l'on regarde). */
+  readonly autoFrame = input(true);
 
   protected map?: maplibregl.Map;
   protected readonly failed = signal(false);
@@ -101,6 +112,9 @@ export class MapView {
   private readonly ready = signal(0);
   private readonly lines = computed(() => this.routes().map((route) => ({ route, coords: decodeShape(route.shape) })));
   private markers: maplibregl.Marker[] = [];
+  /** Repères, alertes et lieux, redessinés à chaque déplacement de la carte. */
+  private pointMarkers: maplibregl.Marker[] = [];
+  private pointLayout = '';
   private focused = false;
   private userMarker?: maplibregl.Marker;
   /** Position et cap affichés par la flèche, qui glisse d'une position GPS à la suivante. */
@@ -134,7 +148,7 @@ export class MapView {
       this.routes();
       this.places();
       this.center();
-      if (this.ready()) untracked(() => !this.user() && this.frame());
+      if (this.ready()) untracked(() => !this.user() && this.autoFrame() && this.frame());
     });
     effect(() => {
       const focus = this.focus();
@@ -196,7 +210,14 @@ export class MapView {
     // Quelques lieux n'ont pas de pictogramme dans la planche du fournisseur : seul leur nom s'affiche.
     map.on('styleimagemissing', ({ id }) => map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) }));
     map.on('click', (event) => this.click(event));
-    map.on('moveend', () => this.moved.emit(map.getBounds()));
+    let byUser = false;
+    map.on('movestart', (event) => (byUser = !!event.originalEvent));
+    map.on('moveend', () => {
+      this.drawPoints();
+      this.moved.emit(map.getBounds());
+      if (byUser) this.explored.emit(map.getBounds());
+      byUser = false;
+    });
     map.on('dragstart', () => this.following.set(false));
     void this.applyStyle();
   }
@@ -303,22 +324,64 @@ export class MapView {
     if (focus && focus.name !== shortName(destination?.label ?? '') && focus.name !== shortName(origin?.label ?? '')) this.add(labelled('wk-stop', focus.name), toCoord(focus));
     const pin = this.pin();
     if (pin) this.add(element('div', 'wk-stop'), toCoord(pin));
-    for (const landmark of this.landmarks()) this.popup(element('div', 'wk-landmark'), landmark.name, toCoord(landmark));
+    this.drawPoints(true);
+  }
+
+  /**
+   * Repères, alertes et lieux trouvés : seuls ceux de la zone visible sont dessinés, et les points serrés
+   * sont regroupés en une pastille chiffrée qu'un appui agrandit. La carte reste fluide même avec des centaines de lieux.
+   */
+  private drawPoints(changed = false): void {
+    const map = this.map;
+    if (!map) return;
+    const points: { at: Coord; show: (at: Coord) => void }[] = [];
+    for (const landmark of this.landmarks()) points.push({ at: toCoord(landmark), show: (at) => this.popup(element('div', 'wk-landmark'), landmark.name, at, this.pointMarkers) });
     for (const alert of this.alerts()) {
-      const node = element('button', `wk-alert${SEVERE.has(alert.type) ? ' severe' : ''}`);
-      const text = this.i18n.code('reportType', alert.type);
-      node.append(iconElement('warning', 17));
-      node.setAttribute('aria-label', text);
-      this.popup(node, `${text} · ${this.i18n.t('alert.verified')} ${this.i18n.dateTime(alert.validatedAt)}`, toCoord(alert));
+      points.push({ at: toCoord(alert), show: (at) => {
+        const node = element('button', `wk-alert${SEVERE.has(alert.type) ? ' severe' : ''}`);
+        const text = this.i18n.code('reportType', alert.type);
+        node.append(iconElement('warning', 17));
+        node.setAttribute('aria-label', text);
+        this.popup(node, `${text} · ${this.i18n.t('alert.verified')} ${this.i18n.dateTime(alert.validatedAt)}`, at, this.pointMarkers);
+      } });
     }
     for (const place of this.places()) {
-      const node = element('button', 'wk-place');
-      node.setAttribute('aria-label', place.name);
+      points.push({ at: toCoord(place), show: (at) => {
+        const node = element('button', 'wk-place');
+        node.setAttribute('aria-label', place.name);
+        node.addEventListener('click', (event) => {
+          event.stopPropagation();
+          this.placeClick.emit(place);
+        });
+        this.add(node, at, 'center', this.pointMarkers);
+      } });
+    }
+    const bounds = map.getBounds();
+    const [dLon, dLat] = [(bounds.getEast() - bounds.getWest()) * 0.15, (bounds.getNorth() - bounds.getSouth()) * 0.15];
+    const visible = points.filter(({ at: [lon, lat] }) => lon >= bounds.getWest() - dLon && lon <= bounds.getEast() + dLon && lat >= bounds.getSouth() - dLat && lat <= bounds.getNorth() + dLat);
+    const groups = map.getZoom() >= CLUSTER_UNTIL_ZOOM && visible.length <= MAX_POINT_MARKERS
+      ? visible.map((point) => [point])
+      : clusterByPixels(visible, ({ at }) => map.project(at), CLUSTER_CELL_PX, MAX_POINT_MARKERS);
+    // Même regroupement qu'avant le déplacement : on garde les marqueurs (et une bulle ouverte) tels quels.
+    const layout = groups.map((group) => group.map((point) => points.indexOf(point)).join(',')).join('|');
+    if (!changed && layout === this.pointLayout) return;
+    this.pointLayout = layout;
+    this.pointMarkers.forEach((marker) => marker.remove());
+    this.pointMarkers = [];
+    for (const group of groups) {
+      if (group.length === 1) {
+        group[0].show(group[0].at);
+        continue;
+      }
+      const center: Coord = [group.reduce((sum, { at }) => sum + at[0], 0) / group.length, group.reduce((sum, { at }) => sum + at[1], 0) / group.length];
+      const node = element('button', `wk-cluster${group.length >= 10 ? ' big' : ''}`);
+      node.textContent = group.length > 99 ? '99+' : String(group.length);
+      node.setAttribute('aria-label', this.i18n.t('map.cluster', { count: group.length }));
       node.addEventListener('click', (event) => {
         event.stopPropagation();
-        this.placeClick.emit(place);
+        map.easeTo({ center, zoom: Math.min(map.getZoom() + 2, 18), duration: 500 });
       });
-      this.add(node, toCoord(place));
+      this.add(node, center, 'center', this.pointMarkers);
     }
   }
 
@@ -373,14 +436,14 @@ export class MapView {
     }
   }
 
-  private add(node: HTMLElement, at: Coord, anchor: maplibregl.PositionAnchor = 'center'): maplibregl.Marker {
+  private add(node: HTMLElement, at: Coord, anchor: maplibregl.PositionAnchor = 'center', into = this.markers): maplibregl.Marker {
     const marker = new maplibregl.Marker({ element: node, anchor }).setLngLat(at).addTo(this.map!);
-    this.markers.push(marker);
+    into.push(marker);
     return marker;
   }
 
-  private popup(node: HTMLElement, text: string, at: Coord): void {
-    this.add(node, at).setPopup(new maplibregl.Popup({ offset: 16 }).setText(text));
+  private popup(node: HTMLElement, text: string, at: Coord, into = this.markers): void {
+    this.add(node, at, 'center', into).setPopup(new maplibregl.Popup({ offset: 16 }).setText(text));
   }
 }
 

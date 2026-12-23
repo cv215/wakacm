@@ -755,5 +755,10 @@
  "voice.neighborhood": "You are entering the {name} area.",
  "voice.rerouted": "New route. Arriving in {duration}.",
  "voice.rerouting": "Recalculating your route.",
- "voice.start": "Route to {destination}. Arriving in {duration}."
+ "voice.start": "Route to {destination}. Arriving in {duration}.",
+ "map.cluster": "{count} places here: tap to zoom in",
+ "nearby.mapArea": "Map area",
+ "nearby.more": "Show {count} more places",
+ "nearby.searchArea": "Search this area",
+ "notification.SYSTEM_ERROR": "Crash detected: {subject}"
 }

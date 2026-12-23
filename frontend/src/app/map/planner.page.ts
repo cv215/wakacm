@@ -16,6 +16,7 @@ import { RoutePath } from '../routing/route-path';
 import { RouteStop, placesAlong } from '../routing/route-places';
 import { Icon, MODE_ICONS } from '../shared/icon';
 import { Modal } from '../shared/modal';
+import { AreaCache, Box, boxSpan, padBox } from './area-cache';
 import { MapPoint, MapView } from './map-view';
 import { OfflineMaps } from './offline-maps';
 import { PlaceSearch } from './place-search';
@@ -76,6 +77,9 @@ export class PlannerPage {
   /** Point touché sur la carte, en attente d'un choix : y aller ou en partir. */
   protected readonly picked = signal<Place | null>(null);
   protected readonly publicPlaces = signal<Place[]>([]);
+  /** Zones déjà chargées : les grands lieux changent rarement, les alertes vite. */
+  private readonly placesCache = new AreaCache<Place[]>(10 * 60_000);
+  private readonly alertsCache = new AreaCache<AlertInfo[]>(60_000);
   private placesRequest = 0;
 
   protected readonly mapRoutes = computed(() => (this.nav.active() ? [this.nav.route()!] : this.store.routes()));
@@ -394,11 +398,24 @@ export class PlannerPage {
 
   private async loadPlaces(bounds: MapBounds): Promise<void> {
     if (this.nav.active() || !this.network.online()) return;
+    // On charge un peu plus large que l'écran : un petit glissement reste dans la zone connue, sans rappeler le serveur.
+    // Le niveau de détail suit la zone demandée (mêmes seuils que le serveur, rien au-delà de 0,25°).
+    const view = toBox(bounds);
+    const padded = padBox(view, 0.25);
+    const area = detailLevel(padded) !== null ? padded : view;
+    const level = detailLevel(area);
+    if (level === null) return;
+    const known = this.placesCache.find(view, level);
+    if (known) {
+      this.publicPlaces.set(known);
+      return;
+    }
     const request = ++this.placesRequest;
     await new Promise((resolve) => setTimeout(resolve, 400));
     if (request !== this.placesRequest) return;
     try {
-      const places = await this.api.get<Place[]>('/places/map', { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() });
+      const places = await this.api.get<Place[]>('/places/map', { ...area });
+      this.placesCache.put(area, places, level);
       if (request === this.placesRequest) this.publicPlaces.set(places);
     } catch {
       // Le fond de carte reste lisible sans ces noms.
@@ -407,11 +424,20 @@ export class PlannerPage {
 
   private async loadAlerts(bounds: MapBounds): Promise<void> {
     if (!this.features.enabled('REPORTS') || !this.network.online()) return;
+    const view = toBox(bounds);
+    const known = this.alertsCache.find(view);
+    if (known) {
+      this.areaAlerts.set(known);
+      return;
+    }
     const request = ++this.areaRequest;
     await new Promise((resolve) => setTimeout(resolve, 600));
     if (request !== this.areaRequest) return;
+    const area = padBox(view, 0.3);
     try {
-      this.areaAlerts.set(await this.api.get<AlertInfo[]>('/alerts', { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() }));
+      const alerts = await this.api.get<AlertInfo[]>('/alerts', { ...area });
+      this.alertsCache.put(area, alerts);
+      if (request === this.areaRequest) this.areaAlerts.set(alerts);
     } catch {
       // Les alertes enrichissent la carte ; leur absence ne doit pas gêner la planification.
     }
@@ -424,4 +450,14 @@ export class PlannerPage {
   private endpoint(place: Place | null) {
     return place ? { label: fullName(place), point: { lat: place.lat, lon: place.lon } } : null;
   }
+}
+
+function toBox(bounds: MapBounds): Box {
+  return { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
+}
+
+/** Niveau de détail des grands lieux (repris de PlaceService.onMap) ; null quand la zone est trop vaste. */
+function detailLevel(box: Box): number | null {
+  const span = boxSpan(box);
+  return span > 0.25 ? null : span > 0.08 ? 4 : span > 0.03 ? 3 : 2;
 }

@@ -755,5 +755,10 @@
  "voice.neighborhood": "Vous entrez dans le quartier {name}.",
  "voice.rerouted": "Nouvel itinéraire. Arrivée dans {duration}.",
  "voice.rerouting": "Recalcul de l’itinéraire.",
- "voice.start": "Itinéraire vers {destination}. Arrivée dans {duration}."
+ "voice.start": "Itinéraire vers {destination}. Arrivée dans {duration}.",
+ "map.cluster": "{count} lieux ici : touchez pour rapprocher",
+ "nearby.mapArea": "Zone de la carte",
+ "nearby.more": "Voir {count} lieux de plus",
+ "nearby.searchArea": "Rechercher dans cette zone",
+ "notification.SYSTEM_ERROR": "Panne détectée : {subject}"
 }

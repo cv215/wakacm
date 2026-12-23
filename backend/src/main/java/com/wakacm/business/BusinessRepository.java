@@ -20,5 +20,19 @@ public interface BusinessRepository extends JpaRepository<Business, Long> {
               and b.longitude between :west and :east""")
     List<Business> findInBox(String category, double south, double west, double north, double east);
 
+    /**
+     * Établissements d'une catégorie à moins de {@code radius} mètres, du plus proche au plus loin. Le rectangle
+     * ({@code &&}) passe par l'index GiST, ST_DWithin garde ensuite le vrai cercle, en mètres sur la sphère.
+     */
+    @Query(nativeQuery = true, value = """
+            SELECT b.* FROM businesses b JOIN business_categories c ON c.id = b.category_id
+            WHERE c.code = :category
+              AND b.location && ST_MakeEnvelope(:west, :south, :east, :north, 4326)
+              AND ST_DWithin(b.location::geography, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography, :radius)
+            ORDER BY b.location <-> ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)
+            LIMIT 100""")
+    List<Business> findNear(String category, double lat, double lon, double radius, double south, double west,
+                            double north, double east);
+
     List<Business> findByLatitudeBetweenAndLongitudeBetween(double south, double north, double west, double east);
 }

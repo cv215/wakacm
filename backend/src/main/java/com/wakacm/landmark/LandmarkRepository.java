@@ -45,6 +45,17 @@ public interface LandmarkRepository extends JpaRepository<Landmark, Long>, JpaSp
             LIMIT 500""")
     List<Landmark> findApprovedInBox(double south, double west, double north, double east);
 
+    /** Lieux publiés d'une catégorie dans un cercle, du plus proche au plus loin (index GiST puis ST_DWithin). */
+    @Query(nativeQuery = true, value = """
+            SELECT l.* FROM landmarks l JOIN landmark_categories c ON c.id = l.category_id
+            WHERE l.status = 'APPROVED' AND c.code = :category
+              AND l.location && ST_MakeEnvelope(:west, :south, :east, :north, 4326)
+              AND ST_DWithin(l.location::geography, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography, :radius)
+            ORDER BY l.location <-> ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)
+            LIMIT 100""")
+    List<Landmark> findApprovedNear(String category, double lat, double lon, double radius, double south,
+                                    double west, double north, double east);
+
     /**
      * Lieux proposés ou publiés dans un rectangle ; un lieu refusé libère son point. Lecture verrouillante : elle voit
      * les enregistrements que d'autres viennent de terminer, même au milieu d'une transaction.

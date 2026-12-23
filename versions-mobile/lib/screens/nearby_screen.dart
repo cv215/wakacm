@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/categories.dart';
+import '../core/geo.dart';
 import '../core/i18n.dart';
 import '../core/location.dart';
 import '../core/models.dart';
@@ -15,6 +19,16 @@ import '../ui/opening_hours.dart';
 import '../ui/parts.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+
+/// Résultats montrés d'un coup, puis par tranche avec « Voir plus ».
+const _page = 8;
+
+/// Déplacement de la carte au-delà duquel on cherche dans le nouveau secteur.
+const _exploreM = 1200.0;
+const _exploreDelay = Duration(milliseconds: 900);
+
+/// Durée de vie des réponses gardées en mémoire.
+const _cacheFor = Duration(minutes: 3);
 
 /// Lieux utiles autour d'un point, comme `landmarks/nearby.page.ts` : autour du départ du planificateur, sinon de
 /// la position actuelle.
@@ -38,6 +52,23 @@ class _NearbyScreenState extends State<NearbyScreen> {
   String _error = '';
   int _request = 0;
   final _map = GlobalKey<WakacmMapState>();
+
+  /// Résultats affichés : les plus proches d'abord, la suite à la demande.
+  int _shown = _page;
+
+  /// Centre de la carte quand la personne l'a déplacée loin du point recherché.
+  LatLon? _elsewhere;
+
+  /// Recherche lancée depuis la carte : on garde le cadrage choisi par la personne.
+  bool _fromMap = false;
+  Timer? _exploreTimer;
+  final _cache = <String, ({DateTime at, List<Place> places})>{};
+
+  @override
+  void dispose() {
+    _exploreTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -91,9 +122,34 @@ class _NearbyScreenState extends State<NearbyScreen> {
     }
   }
 
-  void _setCenter(Place place) {
-    setState(() => _around = place);
+  void _setCenter(Place place, {bool fromMap = false}) {
+    _exploreTimer?.cancel();
+    setState(() {
+      _around = place;
+      _fromMap = fromMap;
+      _elsewhere = null;
+    });
     _search();
+  }
+
+  /// Carte déplacée à la main : si l'on regarde un autre secteur, on propose (puis lance) la recherche à cet endroit.
+  void _explored(Bounds bounds) {
+    final point = LatLon((bounds.south + bounds.north) / 2, (bounds.west + bounds.east) / 2);
+    final center = _around;
+    _exploreTimer?.cancel();
+    if (center != null && distance(center, point) < _exploreM) {
+      if (_elsewhere != null) setState(() => _elsewhere = null);
+      return;
+    }
+    setState(() => _elsewhere = point);
+    // Chargement progressif : après une courte pause, la zone regardée est chargée d'elle-même.
+    _exploreTimer = Timer(_exploreDelay, _searchHere);
+  }
+
+  void _searchHere() {
+    final point = _elsewhere;
+    if (point == null || !mounted) return;
+    _setCenter(Place.user(t('nearby.mapArea'), point), fromMap: true);
   }
 
   void _choose(String category) {
@@ -115,9 +171,23 @@ class _NearbyScreenState extends State<NearbyScreen> {
     final center = _around;
     if (center == null) return;
     final request = ++_request;
+    // Même catégorie, même point (à 100 m près), il y a peu : la réponse précédente suffit, sans appel au serveur.
+    final key = '$_category:${center.lat.toStringAsFixed(3)}:${center.lon.toStringAsFixed(3)}:${I18n.instance.lang}';
+    final known = _cache[key];
+    if (known != null && DateTime.now().difference(known.at) < _cacheFor) {
+      setState(() {
+        _places = known.places;
+        _shown = _page;
+        _active = null;
+        _loading = false;
+      });
+      return;
+    }
     setState(() {
-      _loading = true;
+      // Les résultats déjà affichés restent visibles pendant le chargement de la nouvelle zone.
+      _loading = _places?.isNotEmpty != true;
       _active = null;
+      _shown = _page;
     });
     try {
       final list = await Api.instance.get<List<dynamic>>('/places/nearby', {
@@ -126,7 +196,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
         'lon': center.lon,
         'lang': I18n.instance.lang,
       });
-      if (mounted && request == _request) setState(() => _places = list.cast<Json>().map(Place.fromJson).toList());
+      final places = list.cast<Json>().map(Place.fromJson).toList()
+        ..sort((a, b) => (a.distanceM ?? double.infinity).compareTo(b.distanceM ?? double.infinity));
+      _cache[key] = (at: DateTime.now(), places: places);
+      if (mounted && request == _request) setState(() => _places = places);
     } catch (error) {
       if (error is ApiError && error.code == 'CATEGORY_UNKNOWN') {
         if (mounted && request == _request) setState(() => _places = const []);
@@ -152,16 +225,41 @@ class _NearbyScreenState extends State<NearbyScreen> {
           children: [
             SizedBox(
               height: MediaQuery.sizeOf(context).height * 0.34,
-              child: WakacmMap(
-                key: _map,
-                places: places ?? const [],
-                origin: around == null ? null : Endpoint(around.name, around),
-                center: around,
-                padding: const EdgeInsets.all(40),
-                onTap: (point) {
-                  final match = places?.where((place) => place.name == point.name).firstOrNull;
-                  if (match != null) _select(match);
-                },
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: WakacmMap(
+                      key: _map,
+                      places: places ?? const [],
+                      origin: around == null ? null : Endpoint(around.name, around),
+                      center: around,
+                      padding: const EdgeInsets.all(40),
+                      autoFrame: !_fromMap,
+                      onExplored: _explored,
+                      onTap: (point) {
+                        final match = places?.where((place) => place.name == point.name).firstOrNull;
+                        if (match != null) _select(match);
+                      },
+                    ),
+                  ),
+                  if (_elsewhere != null)
+                    Positioned(
+                      top: 12,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            _exploreTimer?.cancel();
+                            _searchHere();
+                          },
+                          style: FilledButton.styleFrom(elevation: 4, visualDensity: VisualDensity.compact),
+                          icon: const Icon(Icons.search_rounded, size: 18),
+                          label: Text(t('nearby.searchArea')),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             Material(
@@ -260,7 +358,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                       children: [
-                        for (final place in places)
+                        for (final place in places.take(_shown))
                           ListCard(
                             icon: placeIcon(place),
                             title: place.name,
@@ -284,6 +382,14 @@ class _NearbyScreenState extends State<NearbyScreen> {
                                 onPressed: () => _go(place),
                                 child: Text(t('common.goThere')),
                               ),
+                            ),
+                          ),
+                        if (places.length > _shown)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: OutlinedButton(
+                              onPressed: () => setState(() => _shown += _page),
+                              child: Text(t('nearby.more', {'count': math.min(_page, places.length - _shown)})),
                             ),
                           ),
                       ],

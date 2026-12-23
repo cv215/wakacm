@@ -2,7 +2,8 @@ package com.wakacm.location;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.wakacm.common.GeoUtils;
-import com.wakacm.common.TtlCache;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.wakacm.common.SharedCache;
 import com.wakacm.configuration.WakacmProperties;
 import com.wakacm.exception.BusinessException;
 import java.net.URI;
@@ -46,10 +47,11 @@ public class PhotonGeocodingProvider {
 
     private final RestClient client;
     private final String baseUrl;
-    private final TtlCache<URI, JsonNode> cache = new TtlCache<>(2000, Duration.ofHours(6).toMillis());
+    private final SharedCache cache;
 
-    public PhotonGeocodingProvider(RestClient providerRestClient, WakacmProperties properties) {
+    public PhotonGeocodingProvider(RestClient providerRestClient, WakacmProperties properties, SharedCache cache) {
         this.client = providerRestClient;
+        this.cache = cache;
         this.baseUrl = properties.geocoding().photonUrl();
     }
 
@@ -66,7 +68,8 @@ public class PhotonGeocodingProvider {
     }
 
     private JsonNode fetch(URI uri) {
-        return cache.get(uri, () -> {
+        // Réponses gardées 6 h (mémoire, et Redis s'il est configuré) : les mêmes recherches reviennent souvent.
+        return cache.get("photon", uri.toString(), Duration.ofHours(6), new TypeReference<JsonNode>() {}, () -> {
             try {
                 return client.get().uri(uri).retrieve().body(JsonNode.class);
             } catch (RestClientException e) {

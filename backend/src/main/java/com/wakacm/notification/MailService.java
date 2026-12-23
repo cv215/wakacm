@@ -59,6 +59,26 @@ public class MailService {
         });
     }
 
+    /** Alerte technique (panne) aux superadmins ; sans serveur SMTP, l'alerte reste visible dans l'espace superadmin. */
+    public void sendAlert(java.util.List<String> to, String subject, String text) {
+        if (!configured) {
+            log.warn("Panne non envoyée par e-mail : aucun serveur SMTP configuré (WAKACM_SMTP_HOST).");
+            return;
+        }
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(properties.mailFrom());
+        message.setTo(to.toArray(String[]::new));
+        message.setSubject(subject);
+        message.setText(text);
+        executor.execute(() -> {
+            try {
+                sender.getObject().send(message);
+            } catch (MailException e) {
+                log.error("Échec d'envoi d'une alerte de panne : {}", e.getClass().getSimpleName());
+            }
+        });
+    }
+
     @PreDestroy
     void shutdown() {
         executor.shutdown();

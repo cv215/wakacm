@@ -6,7 +6,9 @@ public enum NotificationType {
     CONTRIBUTION_APPROVED(Group.CONTRIBUTIONS), CONTRIBUTION_REJECTED(Group.CONTRIBUTIONS),
     PHOTO_REJECTED(Group.CONTRIBUTIONS),
     TRIP_FINISHED(Group.TRIPS), TRIP_SHARED(Group.TRIPS),
-    ACCOUNT_ROLE_CHANGED(Group.ALWAYS);
+    ACCOUNT_ROLE_CHANGED(Group.ALWAYS),
+    /** Panne de l'application, pour les superadmins uniquement. */
+    SYSTEM_ERROR(Group.ALWAYS);
 
     enum Group { REPORTS, CONTRIBUTIONS, TRIPS, ALWAYS }
 

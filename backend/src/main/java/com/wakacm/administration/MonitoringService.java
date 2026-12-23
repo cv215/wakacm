@@ -4,6 +4,8 @@ import com.wakacm.location.GeocodingProvider;
 import com.wakacm.notification.MailService;
 import com.wakacm.routing.RoutingProvider;
 import java.lang.management.ManagementFactory;
+import com.wakacm.common.SharedCache;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +20,17 @@ public class MonitoringService {
     private final RoutingProvider routing;
     private final GeocodingProvider geocoding;
     private final MailService mail;
+    private final SharedCache cache;
 
     public AdminDtos.SystemStatus status() {
         Runtime runtime = Runtime.getRuntime();
+        List<AdminDtos.ComponentStatus> components = new ArrayList<>(List.of(probe("DATABASE", this::databaseUp),
+                probe("ROUTING", routing::isAvailable), probe("GEOCODING", geocoding::isAvailable)));
+        if (cache.redisConfigured()) {
+            components.add(probe("CACHE", cache::redisUp));
+        }
         return new AdminDtos.SystemStatus(
-                List.of(probe("DATABASE", this::databaseUp), probe("ROUTING", routing::isAvailable),
-                        probe("GEOCODING", geocoding::isAvailable)),
+                components,
                 mail.isConfigured(), (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576,
                 runtime.maxMemory() / 1_048_576, ManagementFactory.getRuntimeMXBean().getUptime() / 1000);
     }

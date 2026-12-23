@@ -182,10 +182,10 @@ public class PlaceService {
         int radius = features.config(FeatureCode.NEARBY, "radiusMeters");
         GeoUtils.BoundingBox box = GeoUtils.BoundingBox.around(lat, lon, radius);
         List<Place> found = new ArrayList<>();
-        businesses.findInBox(category, box.south(), box.west(), box.north(), box.east())
+        // PostGIS : seuls les lieux du cercle sont lus, déjà triés par distance grâce aux index GiST.
+        businesses.findNear(category, lat, lon, radius, box.south(), box.west(), box.north(), box.east())
                 .forEach(b -> found.add(fromBusiness(b, lat, lon)));
-        landmarks.findApprovedInBox(box.south(), box.west(), box.north(), box.east()).stream()
-                .filter(l -> l.getCategory().getCode().equals(category))
+        landmarks.findApprovedNear(category, lat, lon, radius, box.south(), box.west(), box.north(), box.east()).stream()
                 .map(l -> fromLandmark(l, lat, lon, language))
                 .filter(p -> found.stream().noneMatch(f -> same(f, p)))
                 .toList().forEach(found::add);

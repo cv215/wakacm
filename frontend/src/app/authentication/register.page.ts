@@ -44,8 +44,7 @@ import { AuthSplit } from './auth-split';
   .other
   .link { text-decoration: underline; text-underline-offset: 4px; }
   .names { gap: 0 14px; }
-  .auth .field { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
-   .auth .field small { display: block; margin-top: 4px; font-size: 14px; }`,
+  `,
 })
 export class RegisterPage {
   private readonly auth = inject(AuthService);

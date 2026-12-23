@@ -19,6 +19,9 @@ export type NavigationState = 'idle' | 'waiting' | 'active' | 'arrived';
 
 const SHARE_INTERVAL_MS = 10_000;
 const REROUTE_INTERVAL_MS = 15_000;
+/** Positions GPS trop rapprochées (dans le temps et l'espace) ignorées : moins de calculs, batterie ménagée. */
+const MIN_FIX_INTERVAL_MS = 900;
+const MIN_FIX_MOVE_M = 2;
 
 /** Guidage en temps réel à partir du GPS de l'appareil, et de lui seul. */
 @Injectable({ providedIn: 'root' })
@@ -58,6 +61,7 @@ export class NavigationService {
   private lastPoint: Coord | null = null;
   private lastShared = 0;
   private lastReroute = 0;
+  private lastFix?: { point: Coord; at: number };
   /** Trajet dont la photo est chargée ou en cours de chargement. */
   private photoFor: object | null = null;
 
@@ -83,6 +87,7 @@ export class NavigationService {
     this.share.set(null);
     this.travelledM.set(0);
     this.lastPoint = null;
+    this.lastFix = undefined;
     this.state.set('waiting');
     this.say(this.i18n.t('voice.start', { destination: shortName(route.destination.label), duration: spokenDuration(this.lang, route.durationS) }, this.lang));
     this.watchPosition();
@@ -197,6 +202,10 @@ export class NavigationService {
 
   private onPosition({ coords }: GeolocationPosition): void {
     if (this.state() === 'arrived' || this.state() === 'idle') return;
+    // Position quasi identique reçue dans la même seconde : rien à recalculer ni à annoncer.
+    const fix: Coord = [coords.longitude, coords.latitude];
+    if (this.lastFix && Date.now() - this.lastFix.at < MIN_FIX_INTERVAL_MS && distance(this.lastFix.point, fix) < MIN_FIX_MOVE_M) return;
+    this.lastFix = { point: fix, at: Date.now() };
     this.gpsError.set(null);
     const progress = this.tracker.update({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy, heading: coords.heading, speed: coords.speed });
     this.weakSignal.set(progress === null);

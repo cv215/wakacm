@@ -345,3 +345,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: #007a5e; }
 app-admin-layout .content { --admin-green: #007a5e; --admin-green-hover: #00634c; }
 .tile { background: linear-gradient(140deg, color-mix(in srgb, #007a5e 12%, var(--card)), color-mix(in srgb, #00a37c 24%, var(--card))); color: #00664f; }
 :root[data-theme='dark'] .tile, .public-night .tile { background: linear-gradient(140deg, rgb(0 163 124 / .26), rgb(0 122 94 / .16)); color: #3fd3a6; }
+
+/* Pastille de regroupement des lieux sur la carte (clustering). */
+.wk-cluster { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px; border: 3px solid #fff; background: linear-gradient(135deg, #00a37c, #007a5e); color: #fff; font: 800 13px/1 Manrope, system-ui, sans-serif; box-shadow: 0 0 0 4px rgb(0 122 94 / .22), 0 3px 10px rgb(0 0 0 / .3); cursor: pointer; transition: transform .15s ease; }
+.wk-cluster.big { min-width: 42px; height: 42px; font-size: 14px; background: linear-gradient(135deg, #e0b000, #ce1126); box-shadow: 0 0 0 5px rgb(206 17 38 / .2), 0 3px 10px rgb(0 0 0 / .3); }
+.wk-cluster:hover { transform: scale(1.08); }

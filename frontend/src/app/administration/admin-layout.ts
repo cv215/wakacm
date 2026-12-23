@@ -99,6 +99,7 @@ export class AdminLayout {
     { path: '/administration/moderation', label: 'admin.moderation', icon: 'shield-check', permissions: hubPermissions(MODERATION) },
     { path: '/administration/lieux-geographie', label: 'admin.placesGeography', icon: 'map', permissions: hubPermissions(PLACES) },
     { path: '/administration/reglages', label: 'admin.settings', icon: 'settings', permissions: hubPermissions(SETTINGS) },
+    { path: '/administration/pannes', label: 'admin.errors', icon: 'alert', permissions: ['MONITORING_VIEW'] },
     { path: '/administration/journal', label: 'admin.auditLog', icon: 'log', permissions: ['LOGS_VIEW'] },
   ];
   protected readonly entries = computed(() => {

@@ -35,4 +35,18 @@ public class TtlCache<K, V> {
         }
         return value;
     }
+
+    /** Valeur encore valide, sinon {@code null} (une valeur nulle mise en cache se lit aussi comme absente). */
+    public V find(K key) {
+        synchronized (entries) {
+            CachedValue<V> entry = entries.get(key);
+            return entry != null && entry.expiresAt() > System.currentTimeMillis() ? entry.value() : null;
+        }
+    }
+
+    public void put(K key, V value) {
+        synchronized (entries) {
+            entries.put(key, new CachedValue<>(value, System.currentTimeMillis() + ttlMillis));
+        }
+    }
 }

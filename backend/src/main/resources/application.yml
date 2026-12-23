@@ -88,6 +88,17 @@ wakacm:
   voice:
     url: ${WAKACM_VOICE_URL:http://localhost:5050}
   user-agent: ${WAKACM_USER_AGENT:MyWakaCM/1.0 (+https://www.mywakacm.com)}
+  # Adresses qui reçoivent aussi les alertes de panne (séparées par des virgules), en plus des superadmins.
+  alert-emails: ${WAKACM_ALERT_EMAILS:}
+  # Cache partagé des recherches : redis://… ou rediss://… (Render Key Value, Upstash). Vide : cache en mémoire.
+  redis-url: ${WAKACM_REDIS_URL:}
+  # Stockage objet des photos (Cloudflare R2, AWS S3, Backblaze B2). Vide : photos dans PostgreSQL.
+  s3:
+    bucket: ${WAKACM_S3_BUCKET:}
+    endpoint: ${WAKACM_S3_ENDPOINT:}
+    region: ${WAKACM_S3_REGION:auto}
+    access-key: ${WAKACM_S3_ACCESS_KEY:}
+    secret-key: ${WAKACM_S3_SECRET_KEY:}
 
 logging:
   level:

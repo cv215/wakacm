@@ -19,6 +19,7 @@
     <jjwt.version>0.12.6</jjwt.version>
     <springdoc.version>2.8.17</springdoc.version>
     <!-- Version de Flyway qui prend en charge MySQL 8.4 (base en ligne) sans avertissement. -->
+    <awssdk.version>2.42.0</awssdk.version>
     <flyway.version>11.20.3</flyway.version>
   </properties>
 
@@ -30,6 +31,17 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-mail</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
     <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-core</artifactId></dependency>
+    <!-- Cache partagé des recherches (Redis / Render Key Value) : actif seulement si WAKACM_REDIS_URL est définie. -->
+    <dependency><groupId>io.lettuce</groupId><artifactId>lettuce-core</artifactId></dependency>
+    <!-- Stockage objet compatible S3 (Cloudflare R2, AWS S3, Backblaze B2…) pour les photos : actif si WAKACM_S3_BUCKET est définie. -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId><artifactId>s3</artifactId><version>${awssdk.version}</version>
+      <exclusions>
+        <exclusion><groupId>software.amazon.awssdk</groupId><artifactId>netty-nio-client</artifactId></exclusion>
+        <exclusion><groupId>software.amazon.awssdk</groupId><artifactId>apache-client</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency><groupId>software.amazon.awssdk</groupId><artifactId>url-connection-client</artifactId><version>${awssdk.version}</version></dependency>
     <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
     <!-- Lecture seule de l'ancienne base MySQL, le temps d'en copier les données (MysqlImport). -->

@@ -3,7 +3,13 @@ package com.wakacm.exception;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.wakacm.monitoring.ErrorEventService;
+import com.wakacm.security.AppPrincipal;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +26,14 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 
 @Slf4j
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
+    private final ErrorEventService errors;
+
+    private static Long currentUserId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getPrincipal() instanceof AppPrincipal me ? me.id() : null;
+    }
 
     @ExceptionHandler(BusinessException.class)
     ResponseEntity<ApiError> business(BusinessException e) {
@@ -68,12 +81,13 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ApiError> unexpected(Exception e) {
+    ResponseEntity<ApiError> unexpected(Exception e, HttpServletRequest request) {
         if (e instanceof ErrorResponse response) {
             int status = response.getStatusCode().value();
             return respond(status, status == 404 ? "NOT_FOUND" : "REQUEST_REJECTED");
         }
         log.error("Erreur inattendue", e);
+        errors.recordServer(e, request.getMethod() + " " + request.getRequestURI(), currentUserId());
         return respond(500, "INTERNAL_ERROR");
     }
 

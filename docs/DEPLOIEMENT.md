@@ -70,3 +70,35 @@ DB_HOST=... DB_USER=... DB_PASSWORD=... DB_NAME=wakacm_restauration scripts/rest
 - **Administration > Surveillance** : base de données, Valhalla, Photon, e-mails, mémoire.
 - `/actuator/health` : à relier à un service externe de surveillance de disponibilité.
 - Les erreurs du backend sont dans les journaux Render. La collecte des erreurs du navigateur reste à choisir.
+
+## Pannes, cache Redis et stockage des photos
+
+### Alertes de panne
+Toute erreur du serveur (réponse 500), du site (erreur JavaScript) ou de l'application mobile (erreur Flutter) est
+enregistrée dans la table `error_events`, regroupée par erreur, puis :
+- affichée dans **Administration → Pannes** (superadmin, permission `MONITORING_VIEW`), avec la cause (pile d'appels),
+  l'écran, la version, l'appareil et le nombre d'occurrences ; bouton « Marquer résolue » ;
+- notifiée au superadmin (cloche des notifications) ;
+- envoyée par **e-mail** aux superadmins (et à `WAKACM_SUPERADMIN_EMAIL`) via le SMTP déjà configuré : à la première
+  apparition, quand une panne résolue revient, puis au plus toutes les 6 h ; 20 e-mails par heure au maximum.
+
+Variable facultative : `WAKACM_ALERT_EMAILS` — autres adresses à prévenir, séparées par des virgules.
+
+### PostGIS
+Déjà utilisé (repères, signalements). La migration V7 ajoute une colonne géographique indexée (GiST) aux
+établissements, sites touristiques et quartiers. « À proximité » lit seulement le cercle demandé (`ST_DWithin`) et
+trie par distance avec l'index (`<->`). Rien à configurer : l'extension `postgis` est active depuis la V1.
+
+### Cache Redis (facultatif)
+Sans configuration, le cache reste en mémoire (comme avant). Pour un cache partagé et conservé après redémarrage :
+Render → New → **Key Value** (offre gratuite possible), même région que le service, puis sur le service `wakacm` :
+`WAKACM_REDIS_URL=redis://red-xxxxx:6379` (adresse interne fournie par Render). Si Redis ne répond pas, le serveur
+continue avec le cache mémoire. État visible dans Administration → Paramètres → Surveillance.
+
+### Stockage objet des photos (facultatif)
+Sans configuration, les photos restent dans PostgreSQL (table `stored_files`). Avec un stockage compatible S3
+(ex. Cloudflare R2, 10 Go gratuits) :
+`WAKACM_S3_BUCKET`, `WAKACM_S3_ENDPOINT` (R2 : `https://<id-compte>.r2.cloudflarestorage.com`),
+`WAKACM_S3_REGION` (`auto` pour R2), `WAKACM_S3_ACCESS_KEY`, `WAKACM_S3_SECRET_KEY`.
+Les nouvelles photos y vont directement ; les anciennes y sont déplacées en arrière-plan par lots de 25 toutes les
+5 minutes, puis effacées de la base. Si le stockage ne répond pas, la photo est gardée en base : rien n'est perdu.

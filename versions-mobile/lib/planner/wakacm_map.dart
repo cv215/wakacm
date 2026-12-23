@@ -43,6 +43,9 @@ const _severe = {'ACCIDENT', 'ROAD_BLOCKED', 'ROAD_IMPASSABLE'};
 /// Au-delà de ce zoom, le fond de carte écrit lui-même les commerces ; les carrefours, jamais.
 const _tileNamesZoom = 16.0;
 
+/// Les résultats « à proximité » sont regroupés jusqu'à ce zoom ; au-delà, chacun a son nom.
+const _clusterUntilZoom = 15.0;
+
 const _yaounde = LatLng(3.8667, 11.5167);
 
 /// Vue en relief (bouton « 3D ») : bâtiments en volume et carte inclinée. Le choix vaut pour toutes les cartes
@@ -80,6 +83,8 @@ class WakacmMap extends StatefulWidget {
     this.onTap,
     this.onMoved,
     this.onDragged,
+    this.onExplored,
+    this.autoFrame = true,
   });
 
   final List<RouteInfo> routes;
@@ -108,12 +113,21 @@ class WakacmMap extends StatefulWidget {
   final ValueChanged<Bounds>? onMoved;
   final VoidCallback? onDragged;
 
+  /// Fin d'un déplacement fait par la personne (glisser, pincer), pas par un cadrage automatique.
+  final ValueChanged<Bounds>? onExplored;
+
+  /// Faux : la carte garde son cadrage quand les lieux changent (recherche lancée depuis la zone regardée).
+  final bool autoFrame;
+
   @override
   State<WakacmMap> createState() => WakacmMapState();
 }
 
 class WakacmMapState extends State<WakacmMap> {
   MapLibreMapController? _map;
+
+  /// Le déplacement en cours vient d'un geste de la personne.
+  bool _gesture = false;
   String? _style;
   String? _styleKey;
   bool _failed = false;
@@ -197,7 +211,7 @@ class WakacmMapState extends State<WakacmMap> {
         old.destination?.point != widget.destination?.point;
     if (widget.follow && widget.user != null) {
       if (old.user != widget.user || !old.follow) _followUser();
-    } else if (framed) {
+    } else if (framed && widget.autoFrame) {
       frame();
     }
   }
@@ -293,6 +307,11 @@ class WakacmMapState extends State<WakacmMap> {
     for (final id in ['routes', 'labels', 'ends', 'alerts', 'public-places', 'user']) {
       await map.addGeoJsonSource(id, empty);
     }
+    // Résultats « à proximité » : regroupés en pastilles chiffrées tant qu'ils se chevauchent (clustering).
+    await map.addSource(
+      'found',
+      const GeojsonSourceProperties(data: empty, cluster: true, clusterRadius: 44, clusterMaxZoom: _clusterUntilZoom),
+    );
     final halo = _dark ? '#151d19' : '#ffffff';
     final casing = _dark ? '#0f1512' : '#ffffff';
     List<Object> width(double low, double high) => [
@@ -320,29 +339,30 @@ class WakacmMapState extends State<WakacmMap> {
     await line('route-casing', true, casing, width(8, 16));
     await line('route-main', true, _dark ? '#35b45b' : '#1e8e3e', width(5, 11));
 
-    Future<void> places(String id, Object filter, double maxzoom) => map.addSymbolLayer(
-      'public-places',
-      id,
-      SymbolLayerProperties(
-        textField: [
-          'concat',
-          '●\n',
-          ['get', 'name'],
-        ],
-        textFont: ['Noto Sans Bold'],
-        textSize: 11.5,
-        textMaxWidth: 9,
-        textLineHeight: 1.1,
-        symbolSortKey: ['get', 'rank'],
-        textPadding: 6,
-        textColor: ['get', 'color'],
-        textHaloColor: halo,
-        textHaloWidth: 1.5,
-      ),
-      filter: filter,
-      maxzoom: maxzoom,
-      enableInteraction: false,
-    );
+    Future<void> places(String id, Object filter, double maxzoom, [String source = 'public-places']) =>
+        map.addSymbolLayer(
+          source,
+          id,
+          SymbolLayerProperties(
+            textField: [
+              'concat',
+              '●\n',
+              ['get', 'name'],
+            ],
+            textFont: ['Noto Sans Bold'],
+            textSize: 11.5,
+            textMaxWidth: 9,
+            textLineHeight: 1.1,
+            symbolSortKey: ['get', 'rank'],
+            textPadding: 6,
+            textColor: ['get', 'color'],
+            textHaloColor: halo,
+            textHaloWidth: 1.5,
+          ),
+          filter: filter,
+          maxzoom: maxzoom,
+          enableInteraction: false,
+        );
     await places('public-crossroads', [
       '==',
       ['get', 'type'],
@@ -361,12 +381,54 @@ class WakacmMapState extends State<WakacmMap> {
         true,
       ],
     ], _tileNamesZoom);
-    // Résultats d'une recherche « à proximité » : visibles à tous les zooms.
-    await places('found-places', [
-      '==',
-      ['get', 'found'],
-      true,
-    ], 24);
+    // Résultats d'une recherche « à proximité » : visibles à tous les zooms, regroupés quand ils sont serrés.
+    await places(
+      'found-places',
+      [
+        '!',
+        ['has', 'point_count'],
+      ],
+      24,
+      'found',
+    );
+    await map.addCircleLayer(
+      'found',
+      'found-clusters',
+      const CircleLayerProperties(
+        circleRadius: [
+          'step',
+          ['get', 'point_count'],
+          16,
+          10,
+          21,
+        ],
+        circleColor: [
+          'step',
+          ['get', 'point_count'],
+          '#007a5e',
+          10,
+          '#ce1126',
+        ],
+        circleStrokeColor: '#ffffff',
+        circleStrokeWidth: 3,
+      ),
+      filter: ['has', 'point_count'],
+      enableInteraction: false,
+    );
+    await map.addSymbolLayer(
+      'found',
+      'found-count',
+      const SymbolLayerProperties(
+        textField: ['get', 'point_count_abbreviated'],
+        textFont: ['Noto Sans Bold'],
+        textSize: 13,
+        textColor: '#ffffff',
+        textAllowOverlap: true,
+        textIgnorePlacement: true,
+      ),
+      filter: ['has', 'point_count'],
+      enableInteraction: false,
+    );
 
     await map.addCircleLayer(
       'alerts',
@@ -583,20 +645,20 @@ class WakacmMapState extends State<WakacmMap> {
         ]),
       );
       final dark = _dark;
+      String color(Place place) =>
+          dark ? (_placeColors[place.type] ?? _otherPlace).$2 : (_placeColors[place.type] ?? _otherPlace).$1;
+      await map.setGeoJsonSource(
+        'found',
+        _collection([
+          for (final (rank, place) in w.places.indexed)
+            _point(place, {'name': place.name, 'type': place.type, 'rank': rank, 'color': color(place)}),
+        ]),
+      );
       await map.setGeoJsonSource(
         'public-places',
         _collection([
-          // Lieux trouvés (à proximité) d'abord : ils passent devant les grands lieux de la carte.
-          for (final (rank, place) in [...w.places, ...w.publicPlaces].indexed)
-            _point(place, {
-              'name': place.name,
-              'type': place.type,
-              'rank': rank,
-              'found': rank < w.places.length,
-              'color': dark
-                  ? (_placeColors[place.type] ?? _otherPlace).$2
-                  : (_placeColors[place.type] ?? _otherPlace).$1,
-            }),
+          for (final (rank, place) in w.publicPlaces.indexed)
+            _point(place, {'name': place.name, 'type': place.type, 'rank': rank, 'color': color(place)}),
         ]),
       );
       final user = w.user;
@@ -681,10 +743,21 @@ class WakacmMapState extends State<WakacmMap> {
       const reach = 14.0;
       final found = await map.queryRenderedFeaturesInRect(
         Rect.fromLTRB(point.x - reach, point.y - reach, point.x + reach, point.y + reach),
-        ['found-places', 'public-crossroads', 'public-others', ..._poiLayers],
+        ['found-clusters', 'found-places', 'public-crossroads', 'public-others', ..._poiLayers],
         null,
       );
       for (final feature in found.cast<Map>()) {
+        // Pastille de regroupement : on rapproche la carte jusqu'à ce que ses lieux se séparent.
+        final clusterId = (feature['properties'] as Map?)?['cluster_id'];
+        if (clusterId is num) {
+          final c = ((feature['geometry'] as Map)['coordinates'] as List).cast<num>();
+          final zoom = await map.getClusterExpansionZoom('found', clusterId.toInt());
+          await map.animateCamera(
+            CameraUpdate.newLatLngZoom(LatLng(c[1].toDouble(), c[0].toDouble()), zoom.toDouble() + 0.5),
+            duration: const Duration(milliseconds: 500),
+          );
+          return;
+        }
         final geometry = feature['geometry'] as Map?;
         final properties = feature['properties'] as Map?;
         final featureName = properties?['name'] ?? properties?['name:${I18n.instance.lang}'];
@@ -704,17 +777,19 @@ class WakacmMapState extends State<WakacmMap> {
 
   Future<void> _idle() async {
     final map = _map;
-    if (map == null || widget.onMoved == null) return;
+    final byUser = _gesture;
+    _gesture = false;
+    if (map == null || (widget.onMoved == null && widget.onExplored == null)) return;
     try {
       final region = await map.getVisibleRegion();
-      widget.onMoved!(
-        Bounds(
-          region.southwest.latitude,
-          region.southwest.longitude,
-          region.northeast.latitude,
-          region.northeast.longitude,
-        ),
+      final bounds = Bounds(
+        region.southwest.latitude,
+        region.southwest.longitude,
+        region.northeast.latitude,
+        region.northeast.longitude,
       );
+      widget.onMoved?.call(bounds);
+      if (byUser) widget.onExplored?.call(bounds);
     } catch (_) {}
   }
 
@@ -755,7 +830,9 @@ class WakacmMapState extends State<WakacmMap> {
             onMapClick: (point, at) => unawaited(_click(point, at)),
             onCameraIdle: () => unawaited(_idle()),
             onCameraMoveStarted: (reason) {
-              if (reason == CameraMoveReason.gesture) widget.onDragged?.call();
+              if (reason != CameraMoveReason.gesture) return;
+              _gesture = true;
+              widget.onDragged?.call();
             },
           ),
         if (_failed)

@@ -51,6 +51,7 @@ export const routes: Routes = [
               { path: 'fonctionnalites', canActivate: [permission('FEATURES_MANAGE')], loadComponent: () => import('./feature-management/admin-features.page').then((m) => m.AdminFeaturesPage) },
               { path: 'parametres', canActivate: [permission('SETTINGS_MANAGE')], loadComponent: () => import('./administration/admin-settings.page').then((m) => m.AdminSettingsPage) },
               { path: 'surveillance', canActivate: [permission('MONITORING_VIEW')], loadComponent: () => import('./administration/admin-monitoring.page').then((m) => m.AdminMonitoringPage) },
+              { path: 'pannes', canActivate: [permission('MONITORING_VIEW')], loadComponent: () => import('./administration/admin-errors.page').then((m) => m.AdminErrorsPage) },
               { path: 'journal', canActivate: [permission('LOGS_VIEW')], loadComponent: () => import('./administration/admin-logs.page').then((m) => m.AdminLogsPage) },
             ],
           },

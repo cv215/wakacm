@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app/shell.dart';
 import '../config.dart';
 import '../core/api.dart';
+import '../core/area_cache.dart';
 import '../core/categories.dart';
 import '../core/geo.dart';
 import '../core/i18n.dart';
@@ -57,6 +58,10 @@ class _PlannerScreenState extends State<PlannerScreen> {
   List<AlertInfo> _areaAlerts = const [];
   int _areaRequest = 0;
   List<Place> _publicPlaces = const [];
+
+  /// Zones déjà chargées : les grands lieux changent rarement, les alertes vite.
+  final _placesCache = AreaCache<List<Place>>(const Duration(minutes: 10));
+  final _alertsCache = AreaCache<List<AlertInfo>>(const Duration(minutes: 1));
   int _placesRequest = 0;
 
   /// Point touché sur la carte, en attente d'un choix : y aller ou en partir.
@@ -432,14 +437,24 @@ class _PlannerScreenState extends State<PlannerScreen> {
 
   Future<void> _loadPlaces(Bounds bounds) async {
     if (!Network.instance.online) return;
+    // Un peu plus large que l'écran : un petit glissement reste dans la zone connue, sans rappeler le serveur.
+    final padded = padBounds(bounds, 0.25);
+    final area = detailLevel(padded) != null ? padded : bounds;
+    final level = detailLevel(area);
+    if (level == null) return;
+    final known = _placesCache.find(bounds, level: level);
+    if (known != null) {
+      if (!identical(known, _publicPlaces)) setState(() => _publicPlaces = known);
+      return;
+    }
     final request = ++_placesRequest;
     await Future<void>.delayed(const Duration(milliseconds: 400));
     if (request != _placesRequest) return;
     try {
-      final list = await Api.instance.get<List<dynamic>>('/places/map', bounds.toQuery());
-      if (request == _placesRequest && mounted) {
-        setState(() => _publicPlaces = list.cast<Json>().map(Place.fromJson).toList());
-      }
+      final list = await Api.instance.get<List<dynamic>>('/places/map', area.toQuery());
+      final places = list.cast<Json>().map(Place.fromJson).toList();
+      _placesCache.put(area, places, level: level);
+      if (request == _placesRequest && mounted) setState(() => _publicPlaces = places);
     } catch (_) {
       // Le fond de carte reste lisible sans ces noms.
     }
@@ -447,14 +462,20 @@ class _PlannerScreenState extends State<PlannerScreen> {
 
   Future<void> _loadAlerts(Bounds bounds) async {
     if (!Features.instance.enabled('REPORTS') || !Network.instance.online) return;
+    final known = _alertsCache.find(bounds);
+    if (known != null) {
+      if (!identical(known, _areaAlerts)) setState(() => _areaAlerts = known);
+      return;
+    }
     final request = ++_areaRequest;
     await Future<void>.delayed(const Duration(milliseconds: 600));
     if (request != _areaRequest) return;
+    final area = padBounds(bounds, 0.3);
     try {
-      final list = await Api.instance.get<List<dynamic>>('/alerts', bounds.toQuery());
-      if (request == _areaRequest && mounted) {
-        setState(() => _areaAlerts = list.cast<Json>().map(AlertInfo.fromJson).toList());
-      }
+      final list = await Api.instance.get<List<dynamic>>('/alerts', area.toQuery());
+      final alerts = list.cast<Json>().map(AlertInfo.fromJson).toList();
+      _alertsCache.put(area, alerts);
+      if (request == _areaRequest && mounted) setState(() => _areaAlerts = alerts);
     } catch (_) {
       // Les alertes enrichissent la carte ; leur absence ne gêne pas la planification.
     }
