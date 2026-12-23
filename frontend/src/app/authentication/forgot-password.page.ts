@@ -63,7 +63,7 @@ type Step = 'email' | 'code' | 'password';
     </app-auth-split>`,
   styles: `
     .progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 20px; padding: 0; list-style: none; }
-    .progress li { height: 5px; border-radius: 3px; background: var(--border); transition: background .25s; }
+    .progress li { height: 5px; border-radius: 3px; background: var(--border); }
     .progress li.done, .progress li.now { background: var(--primary); }
     .notice { margin: 0 0 16px; } .btn { margin-top: 6px; }
     .code { font-size: 28px; font-weight: 750; letter-spacing: .45em; text-align: center; padding-left: .45em; }

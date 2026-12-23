@@ -27,6 +27,8 @@ public interface LandmarkRepository extends JpaRepository<Landmark, Long>, JpaSp
     /** Photos envoyées par les utilisateurs et pas encore vérifiées, les plus récentes d'abord. */
     Page<Landmark> findByPhotoFileIsNotNullAndPhotoCheckedFalseOrderByIdDesc(Pageable pageable);
 
+    long countByPhotoFileIsNotNullAndPhotoCheckedFalse();
+
     /**
      * wk_plain (minuscules, sans accents) : « ebanda » retrouve « Ébanda ». Les lieux publiés, plus ceux que la
      * personne a proposés et qui attendent encore la validation : son auteur doit pouvoir y aller tout de suite.

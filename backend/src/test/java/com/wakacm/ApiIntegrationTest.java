@@ -589,6 +589,25 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void adminQueueFollowsPermissionsAndDashboardHasTrends() throws Exception {
+        String user = token(register(email()));
+        call(post("/api/v1/contributions"), user, """
+                {"name":"Carrefour de la File","category":"CROSSROADS","city":"Yaoundé","neighborhood":"Mvan",
+                 "lat":3.8101,"lon":11.5101,"accuracyM":8,"openingTime":"00:00","closingTime":"00:00"}""", 201, null);
+        JsonNode queue = call(get("/api/v1/admin/queue"), admin, null, 200, null);
+        java.util.Map<String, Long> counts = new java.util.HashMap<>();
+        queue.forEach(q -> counts.put(q.path("key").asText(), q.path("count").asLong()));
+        assertThat(counts).as("le superadmin voit toute la file").containsKeys("REPORTS", "CONTRIBUTIONS", "PHOTOS", "ERRORS");
+        assertThat(counts.get("CONTRIBUTIONS")).isPositive();
+        call(get("/api/v1/admin/queue"), user, null, 403, "ACCESS_DENIED");
+        JsonNode dashboard = call(get("/api/v1/admin/dashboard?days=7"), admin, null, 200, null);
+        assertThat(dashboard.path("signupsPerDay")).hasSize(7);
+        assertThat(dashboard.path("reportsPerDay")).hasSize(7);
+        assertThat(dashboard.path("signupsPerDay").get(6).path("total").asLong()).as("inscriptions du jour comptées").isPositive();
+        assertThat(dashboard.has("previousTrips")).isTrue();
+    }
+
+    @Test
     void popularNameIsSearchableAfterApproval() throws Exception {
         String user = token(register(email()));
         long id = call(post("/api/v1/contributions"), user, """

@@ -4,6 +4,7 @@ import { FeatureService } from '../core/feature.service';
 import { CodePipe, I18n, TranslatePipe } from '../core/i18n/i18n.service';
 import { AlertInfo, LatLon, MODES, Place, RouteInfo } from '../core/models';
 import { LocationService } from '../core/location.service';
+import { LocationHelp } from './location-help';
 import { NetworkService } from '../core/network.service';
 import { fullName, shortName } from '../core/place-names';
 import { storage } from '../core/storage';
@@ -30,7 +31,7 @@ interface MapBounds { getSouth(): number; getWest(): number; getNorth(): number;
 
 @Component({
   selector: 'app-planner',
-  imports: [CodePipe, GuidancePanel, Icon, MapView, Modal, PlaceSearch, RoutePath, TranslatePipe],
+  imports: [CodePipe, GuidancePanel, Icon, LocationHelp, MapView, Modal, PlaceSearch, RoutePath, TranslatePipe],
   templateUrl: './planner.page.html',
   styleUrl: './planner.page.scss',
   host: { '[class.guiding]': 'nav.active()', '[class.arrived]': "nav.state() === 'arrived'" },
@@ -100,8 +101,8 @@ export class PlannerPage {
   protected readonly locationError = computed(() => {
     const position = this.location.position();
     const error = this.location.error();
-    if (error) return this.i18n.error(error);
-    return position && !inCameroon(position) ? this.i18n.error('OUTSIDE_COVERAGE') : '';
+    if (error) return error;
+    return position && !inCameroon(position) ? ('OUTSIDE_COVERAGE' as const) : null;
   });
   protected readonly locationText = computed(() => {
     const position = this.location.position();

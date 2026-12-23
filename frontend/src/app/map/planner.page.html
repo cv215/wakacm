@@ -15,8 +15,8 @@
               <button type="button" class="icon-btn bare" [disabled]="location.locating()" (click)="locate()" [attr.aria-label]="'planner.locate' | t" [title]="'planner.locate' | t"><app-icon name="locate" /></button>
             </app-place-search>
             @if (store.followsDevice()) {
-              @if (locationError(); as message) {
-                <div class="notice warn small-text located"><app-icon name="warning" [size]="18" /><span>{{ message }} <button type="button" class="retry" (click)="locate()">{{ 'nav.retryGps' | t }}</button></span></div>
+              @if (locationError(); as code) {
+                <app-location-help [code]="code" (retry)="locate()" />
               } @else {
                 <p class="located muted small-text" role="status"><i [class.wait]="!location.position()"></i>{{ locationText() }}</p>
               }

@@ -37,6 +37,12 @@ public class AdminController {
         return statistics.dashboard(days);
     }
 
+    /** File « À traiter » de la personne connectée (selon ses permissions) : pastilles du menu et cloche. */
+    @GetMapping("/queue")
+    public List<StatisticsDtos.QueueItem> queue(@AuthenticationPrincipal AppPrincipal me) {
+        return statistics.queue(me);
+    }
+
     @GetMapping("/users")
     @PreAuthorize("hasAuthority('USERS_MANAGE')")
     public PageResponse<AdminDtos.UserRow> users(@RequestParam(defaultValue = "") String q,

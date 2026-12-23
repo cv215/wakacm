@@ -10,6 +10,15 @@ const RETRY_MS = 15_000;
 const FRESH_MS = 60_000;
 
 export interface LivePosition extends LatLon { accuracy: number }
+/**
+ * Pourquoi la position est refusée : le site est bloqué dans le navigateur, le téléphone la refuse au navigateur
+ * (localisation coupée ou navigateur non autorisé), la demande a été fermée sans réponse, ou la page est ouverte
+ * dans le navigateur intégré d'une application (WhatsApp, Facebook…) qui ne transmet pas la position.
+ */
+export type Denial = 'site' | 'device' | 'dismissed' | 'inapp';
+
+/** Navigateur intégré à une application : la position y est souvent refusée sans rien demander. */
+export const inAppBrowser = (ua = navigator.userAgent) => /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|TikTok|musical_ly|; wv\)/i.test(ua);
 
 /**
  * Position de l'appareil. Elle est demandée dès l'entrée dans l'application, puis suivie en continu tant qu'une page
@@ -20,6 +29,7 @@ export class LocationService {
   readonly position = signal<LivePosition | null>(null);
   readonly error = signal<LocationErrorCode | null>(null);
   readonly locating = signal(false);
+  readonly denial = signal<Denial | null>(null);
   private watch: number | null = null;
   private silence?: ReturnType<typeof setTimeout>;
   private retry?: ReturnType<typeof setTimeout>;
@@ -97,6 +107,7 @@ export class LocationService {
 
   private found(position: LivePosition): void {
     this.foundAt = Date.now();
+    this.denial.set(null);
     this.position.set(position);
     this.error.set(null);
     this.locating.set(false);
@@ -111,8 +122,25 @@ export class LocationService {
   private give(code: LocationErrorCode): void {
     this.halt();
     this.error.set(code);
+    if (code === 'GPS_DENIED') void this.explain();
+    else this.denial.set(null);
     // Un refus se lève dans les réglages du navigateur, pas en insistant.
     if (code !== 'GPS_DENIED') this.retry = setTimeout(() => this.resume(), RETRY_MS);
+  }
+
+  /** Distingue un site bloqué d'un téléphone qui refuse la position au navigateur (le message n'est pas le même). */
+  private async explain(): Promise<void> {
+    if (inAppBrowser()) {
+      this.denial.set('inapp');
+      return;
+    }
+    let state: PermissionState | null = null;
+    try {
+      state = (await navigator.permissions?.query({ name: 'geolocation' }))?.state ?? null;
+    } catch {
+      state = null;
+    }
+    this.denial.set(state === 'granted' ? 'device' : state === 'prompt' ? 'dismissed' : 'site');
   }
 
   /** Sans GPS précis (ordinateur, intérieur), une position approchée vaut mieux que rien. */

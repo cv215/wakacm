@@ -17,17 +17,17 @@ import { AuthSplit } from './auth-split';
         @if (incomplete()) { <p class="notice bad" role="alert"><app-icon name="alert" />{{ 'form.required' | t }}</p> }
         <app-attempt-notice #notice />
         @if (waking()) { <p class="notice" role="status"><app-icon name="clock" />{{ 'auth.waking' | t }}</p> }
-        <label class="field"><span>{{ 'auth.email' | t }}</span><input type="email" name="email" [(ngModel)]="email" (ngModelChange)="notice.clear()" autocomplete="username" placeholder="vous@exemple.cm" required></label>
+        <label class="field"><span>{{ 'auth.email' | t }}</span><span class="ctl"><app-icon name="mail" [size]="19" /><input type="email" name="email" [(ngModel)]="email" (ngModelChange)="notice.clear()" autocomplete="username" placeholder="vous@exemple.cm" required></span></label>
         <div class="field">
           <label for="password">{{ 'auth.password' | t }}</label>
-          <app-password-reveal [(shown)]="shown"><input id="password" class="control" [type]="shown() ? 'text' : 'password'" name="password" [(ngModel)]="password" autocomplete="current-password" required></app-password-reveal>
-          <a class="forgot" routerLink="/mot-de-passe-oublie" [state]="{ email }">{{ 'auth.forgot' | t }}</a>
+          <span class="ctl"><app-icon name="lock" [size]="19" /><app-password-reveal [(shown)]="shown"><input id="password" class="control" [type]="shown() ? 'text' : 'password'" name="password" [(ngModel)]="password" autocomplete="current-password" required></app-password-reveal></span>
         </div>
+        <a class="forgot" routerLink="/mot-de-passe-oublie" [state]="{ email }">{{ 'auth.forgot' | t }}</a>
         <button class="btn block" [disabled]="busy() || notice.locked()">{{ 'auth.login' | t }}<app-icon name="arrow-right" /></button>
       </form>
       <p class="other muted">{{ 'auth.noAccount' | t }}<a class="link" routerLink="/inscription">{{ 'auth.createAccount' | t }}</a></p>
     </app-auth-split>`,
-  styles: `.notice { margin: 0 0 16px; } .btn { margin-top: 6px; } .other { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; } .other .link { text-decoration: underline; text-underline-offset: 4px; } .forgot { justify-self: end; padding: 4px 0; font-size: 14px; font-weight: 600; }`,
+  styles: `.notice { margin: 0 0 16px; } .btn { margin-top: 6px; } .other .link { text-decoration: underline; text-underline-offset: 4px; } .forgot { display: block; width: fit-content; margin: -6px 0 6px auto; padding: 4px 0; font-size: 14px; font-weight: 650; text-decoration: none; } .forgot:hover { text-decoration: underline; }`,
 })
 export class LoginPage {
   readonly retour = input<string>();

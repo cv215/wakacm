@@ -95,6 +95,7 @@ export interface Dashboard {
   days: number; users: number; newUsers: number; trips: number; periodTrips: number; activeTrips: number; reports: number;
   pendingReports: number; contributions: number; pendingContributions: number; businesses: number; tripsPerDay: Count[];
   tripsPerMode: Count[]; tripsPerCity: Count[]; recentActivity: AdminLog[];
+  signupsPerDay: Count[]; reportsPerDay: Count[]; previousNewUsers: number; previousTrips: number;
 }
 export interface UserRow {
   id: number; firstName: string; lastName: string; email: string; phone?: string; role: Role; enabled: boolean;

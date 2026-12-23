@@ -8,9 +8,10 @@ h1 { font-size: 22px; letter-spacing: -.03em; }
 .located i { width: 8px; height: 8px; border-radius: 50%; background: #1e9b6c; flex: none; }
 .located i.wait { background: #d39a2a; animation: blink 1.2s ease-in-out infinite alternate; }
 @keyframes blink { to { opacity: .3; } }
-.retry { border: 0; background: none; padding: 4px 0; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .swap { display: grid; place-items: center; width: 40px; height: 40px; margin: -42px 4px 6px auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); cursor: pointer; color: var(--muted); }
-app-place-search + .swap, .notice + .swap { margin-top: 8px; }
+app-place-search + .swap { margin-top: 8px; }
+/* Après l'encart de localisation, l'inversion reste collée au champ d'arrivée au lieu de laisser un grand vide. */
+app-location-help + .swap { margin: 10px 4px -30px auto; position: relative; z-index: 1; }
 .swap:hover { color: var(--primary-ink); border-color: var(--soft-border); }
 .recap { display: none; }
 .tap { margin: 10px 0 0; text-align: center; }
