@@ -35,6 +35,9 @@ class _ContributionsScreenState extends State<ContributionsScreen> {
   /// Adresse qui vient d'être envoyée, affichée en entier à son auteur.
   Landmark? _created;
 
+  /// Adresse « à corriger » ouverte dans le formulaire du premier onglet.
+  Landmark? _fixing;
+
   // Note d'une route.
   final _roadName = TextEditingController();
   final _comment = TextEditingController();
@@ -91,6 +94,16 @@ class _ContributionsScreenState extends State<ContributionsScreen> {
     await _load();
   });
 
+  /// Correction : la nouvelle photo d'abord (elle est demandée), puis l'adresse, qui repart en vérification.
+  Future<void> _correct(Landmark place, Json values, File? photo) => _run(() async {
+    if (photo != null) await Api.instance.upload<void>('/contributions/${place.id}/photo', photo);
+    await Api.instance.put<void>('/contributions/${place.id}', values);
+    if (mounted) setState(() => _fixing = null);
+    await _load();
+  }, 'fix.corrected');
+
+  String _issues(Landmark place) => place.fixIssues.map((issue) => I18n.instance.code('fixIssue', issue)).join(', ');
+
   Future<void> _addPhoto(Landmark item) async {
     final photo = await pickPhoto(context);
     if (photo == null) return;
@@ -146,7 +159,23 @@ class _ContributionsScreenState extends State<ContributionsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
                 children: [
                   PageIntro(t('contributions.text')),
-                  if (_created case final place?)
+                  if (_fixing case final place?) ...[
+                    _FixBox(
+                      issues: _issues(place),
+                      comment: place.fixComment,
+                      position: place.fixIssues.contains('POSITION'),
+                    ),
+                    const SizedBox(height: 14),
+                    _AddressForm(
+                      key: ValueKey('fix-${place.id}'),
+                      busy: _busy,
+                      initial: place,
+                      needPosition: place.fixIssues.contains('POSITION'),
+                      photoRequired: place.fixIssues.contains('PHOTO'),
+                      onSaved: (values, photo) => _correct(place, values, photo),
+                    ),
+                    TextButton(onPressed: () => setState(() => _fixing = null), child: Text(t('common.cancel'))),
+                  ] else if (_created case final place?)
                     _Created(place: place, onAnother: () => setState(() => _created = null))
                   else
                     _AddressForm(busy: _busy, onSaved: _send),
@@ -240,7 +269,29 @@ class _ContributionsScreenState extends State<ContributionsScreen> {
                             Text(t('photo.checking'), style: TextStyle(color: p.muted, fontSize: 12.5)),
                         ],
                         if (item.status == 'APPROVED') _AddressShare(address: item.address, published: true),
-                        if (item.status != 'REJECTED' && item.photoPath == null)
+                        if (item.status == 'TO_FIX') ...[
+                          const SizedBox(height: 10),
+                          _FixBox(
+                            issues: _issues(item),
+                            comment: item.fixComment,
+                            action: Builder(
+                              builder: (context) => FilledButton.icon(
+                                style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
+                                onPressed: () {
+                                  setState(() {
+                                    _created = null;
+                                    _fixing = item;
+                                  });
+                                  // Le formulaire est dans le premier onglet : on y va directement.
+                                  DefaultTabController.of(context).index = 0;
+                                },
+                                icon: const Icon(Icons.build_rounded, size: 18),
+                                label: Text(t('fix.correct')),
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (item.status != 'REJECTED' && item.status != 'TO_FIX' && item.photoPath == null)
                           TextButton.icon(
                             onPressed: _busy ? null : () => _addPhoto(item),
                             icon: const Icon(Icons.add_a_photo_rounded, size: 18),
@@ -251,6 +302,66 @@ class _ContributionsScreenState extends State<ContributionsScreen> {
                   ),
               ],
             ),
+    );
+  }
+}
+
+/// Ce que l'examen demande de corriger : liste des problèmes, message de l'équipe et, au besoin, un bouton.
+class _FixBox extends StatelessWidget {
+  const _FixBox({required this.issues, this.comment, this.position = false, this.action});
+
+  final String issues;
+  final String? comment;
+  final bool position;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(Palette.yellow.withValues(alpha: .10), p.card),
+        border: Border.all(color: Color.alphaBlend(Palette.warning.withValues(alpha: .35), p.border)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.build_rounded, size: 18, color: Palette.warning),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${t('fix.toCorrect')} ',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      TextSpan(text: issues),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (comment != null && comment!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              '« $comment »',
+              style: TextStyle(color: p.muted, fontStyle: FontStyle.italic),
+            ),
+          ],
+          if (position) ...[
+            const SizedBox(height: 6),
+            Text(t('fix.positionHint'), style: TextStyle(color: p.muted, fontSize: 13)),
+          ],
+          if (action != null) ...[const SizedBox(height: 10), action!],
+        ],
+      ),
     );
   }
 }
@@ -356,10 +467,26 @@ class _Area {
 /// Ajout d'une adresse, comme `address-form.ts` : le GPS donne le point, le quartier et la ville ; il ne reste
 /// que le nom.
 class _AddressForm extends StatefulWidget {
-  const _AddressForm({required this.busy, required this.onSaved});
+  const _AddressForm({
+    super.key,
+    required this.busy,
+    required this.onSaved,
+    this.initial,
+    this.needPosition = true,
+    this.photoRequired = false,
+  });
 
   final bool busy;
   final Future<void> Function(Json place, File? photo) onSaved;
+
+  /// Correction d'une adresse « à corriger » : le formulaire part de ses valeurs.
+  final Landmark? initial;
+
+  /// La position est en cause : un nouveau point doit être pris sur place ; sinon l'ancien est gardé.
+  final bool needPosition;
+
+  /// La photo est en cause : une nouvelle est demandée.
+  final bool photoRequired;
 
   @override
   State<_AddressForm> createState() => _AddressFormState();
@@ -395,6 +522,20 @@ class _AddressFormState extends State<_AddressForm> {
     super.initState();
     _name.addListener(_refresh);
     _sector.addListener(_refresh);
+    final place = widget.initial;
+    if (place != null) {
+      _name.text = place.name;
+      _sector.text = place.sector ?? '';
+      _localNames.text = place.localNames.join(', ');
+      _description.text = place.description ?? '';
+      _category = _categories.contains(place.category) ? place.category : _category;
+      _opening = place.openingTime ?? '';
+      _closing = place.closingTime ?? '';
+      if (!widget.needPosition) {
+        _position = LivePosition(place.lat, place.lon, place.accuracyM ?? 0);
+        _locate(_position!);
+      }
+    }
   }
 
   @override
@@ -430,7 +571,10 @@ class _AddressFormState extends State<_AddressForm> {
     setState(() {
       _area = area;
       _failed = area == null;
-      _neighborhood = area?.neighborhood ?? '';
+      final previous = widget.initial?.neighborhood;
+      _neighborhood = previous != null && (area?.nearby.contains(previous) ?? false)
+          ? previous
+          : area?.neighborhood ?? '';
     });
   }
 
@@ -451,6 +595,7 @@ class _AddressFormState extends State<_AddressForm> {
     final position = _position;
     final name = _name.text.trim();
     if (name.isEmpty || position == null || !_present || (_needsHours && !_hoursGiven)) return;
+    if (widget.photoRequired && _photo == null) return;
     final sector = _sector.text.trim();
     widget.onSaved({
       if (_needsHours) 'openingTime': _opening,
@@ -476,7 +621,7 @@ class _AddressFormState extends State<_AddressForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OnSitePosition(position: _position, onChanged: _setPosition),
+        if (widget.initial == null || widget.needPosition) OnSitePosition(position: _position, onChanged: _setPosition),
         if (_position != null) ...[
           const SizedBox(height: 18),
           if (area != null) ...[
@@ -616,6 +761,11 @@ class _AddressFormState extends State<_AddressForm> {
                 ),
                 const SizedBox(height: 4),
                 Text(t('photo.hint'), style: TextStyle(color: p.muted, fontSize: 12.5)),
+                if (_tried && widget.photoRequired && _photo == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(t('fix.photoMissing'), style: const TextStyle(color: Palette.danger, fontSize: 12.5)),
+                  ),
               ],
             ),
           ),
@@ -659,7 +809,12 @@ class _AddressFormState extends State<_AddressForm> {
             ),
           ),
           const SizedBox(height: 12),
-          BusyButton(label: t('address.send'), icon: Icons.check_rounded, busy: widget.busy, onPressed: _submit),
+          BusyButton(
+            label: t(widget.initial != null ? 'fix.send' : 'address.send'),
+            icon: Icons.check_rounded,
+            busy: widget.busy,
+            onPressed: _submit,
+          ),
         ],
       ],
     );

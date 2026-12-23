@@ -5,6 +5,8 @@ public enum NotificationType {
     REPORT_VALIDATED(Group.REPORTS), REPORT_REJECTED(Group.REPORTS),
     CONTRIBUTION_APPROVED(Group.CONTRIBUTIONS), CONTRIBUTION_REJECTED(Group.CONTRIBUTIONS),
     PHOTO_REJECTED(Group.CONTRIBUTIONS),
+    /** Adresse à corriger : envoyée même si les notifications de contributions sont coupées, car elle attend une action. */
+    CONTRIBUTION_TO_FIX(Group.ALWAYS),
     TRIP_FINISHED(Group.TRIPS), TRIP_SHARED(Group.TRIPS),
     ACCOUNT_ROLE_CHANGED(Group.ALWAYS),
     /** Panne de l'application, pour les superadmins uniquement. */

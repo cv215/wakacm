@@ -64,7 +64,7 @@ public interface LandmarkRepository extends JpaRepository<Landmark, Long>, JpaSp
      */
     @Query(nativeQuery = true, value = """
             SELECT l.* FROM landmarks l
-            WHERE l.status IN ('PENDING', 'APPROVED')
+            WHERE l.status IN ('PENDING', 'APPROVED', 'TO_FIX')
               AND l.location && ST_MakeEnvelope(:west, :south, :east, :north, 4326)
             FOR UPDATE""")
     List<Landmark> findActiveInBox(double south, double west, double north, double east);

@@ -785,6 +785,61 @@ class ApiIntegrationTest {
         mvc.perform(auth(multipart(contribution).file(file), author)).andExpect(status().isConflict());
     }
 
+    @Test
+    void reviewerCanAskTheAuthorToFixTheirAddress() throws Exception {
+        String author = token(register(email()));
+        String other = token(register(email()));
+        String place = """
+                {"name":"%s","category":"SHOP","lat":%s,"lon":11.5121,"accuracyM":%s,
+                 "openingTime":"08:00","closingTime":"20:00"}""";
+        JsonNode created = call(post("/api/v1/contributions"), author, place.formatted("Boutik Tanty", "3.8661", "7"),
+                201, null);
+        long id = created.path("id").asLong();
+        String fix = "/api/v1/admin/contributions/" + id + "/fix";
+
+        call(post(fix), other, "{\"issues\":[\"PHOTO\"]}", 403, null);
+        call(post(fix), admin, "{\"issues\":[]}", 400, null);
+        call(post(fix), admin, "{\"issues\":[\"COLOR\"]}", 400, null);
+        JsonNode asked = call(post(fix), admin,
+                "{\"issues\":[\"PHOTO\",\"NAME\",\"PHOTO\"],\"comment\":\" Photo floue, nom mal écrit \"}", 200, null);
+        assertThat(asked.path("status").asText()).isEqualTo("TO_FIX");
+        assertThat(asked.path("fixIssues").toString()).isEqualTo("[\"PHOTO\",\"NAME\"]");
+        assertThat(asked.path("fixComment").asText()).isEqualTo("Photo floue, nom mal écrit");
+
+        // L'auteur est prévenu, voit ce qu'il doit corriger, et son adresse lui reste réservée.
+        mvc.perform(auth(get("/api/v1/notifications"), author))
+                .andExpect(jsonPath("$.page.items[0].type").value("CONTRIBUTION_TO_FIX"))
+                .andExpect(jsonPath("$.page.items[0].subject").value(created.path("address").asText()))
+                .andExpect(jsonPath("$.page.items[0].comment").value("Photo floue, nom mal écrit"));
+        mvc.perform(auth(get("/api/v1/contributions"), author))
+                .andExpect(jsonPath("$[0].status").value("TO_FIX"))
+                .andExpect(jsonPath("$[0].fixIssues[0]").value("PHOTO"));
+        call(post("/api/v1/contributions"), other, place.formatted("Boutik Tanty", "3.8662", "7"), 409,
+                "ADDRESS_ALREADY_USED");
+        call(put("/api/v1/admin/contributions/" + id), admin, "{\"approved\":true}", 409, "ALREADY_PROCESSED");
+        mvc.perform(auth(get("/api/v1/admin/contributions").param("status", "TO_FIX"), admin))
+                .andExpect(jsonPath("$.items[*].id", hasItem((int) id)));
+
+        // Seul l'auteur corrige ; un nouveau point doit être précis, l'ancien peut être gardé.
+        String url = "/api/v1/contributions/" + id;
+        call(put(url), other, place.formatted("Boutique Tanty", "3.8661", "7"), 404, "LANDMARK_NOT_FOUND");
+        call(put(url), author, place.formatted("Boutique Tanty", "3.8665", "90"), 400, "POSITION_NOT_PRECISE");
+        mvc.perform(auth(multipart(url + "/photo")
+                .file(new MockMultipartFile("file", "a.png", "image/png", png())), author)).andExpect(status().isOk());
+        JsonNode corrected = call(put(url), author, place.formatted("Boutique Tanty", "3.8661", "90"), 200, null);
+        assertThat(corrected.path("status").asText()).isEqualTo("PENDING");
+        assertThat(corrected.path("name").asText()).isEqualTo("Boutique Tanty");
+        assertThat(corrected.path("accuracyM").asDouble()).as("point d'origine gardé avec sa précision").isEqualTo(7);
+        assertThat(corrected.path("fixIssues")).isEmpty();
+        assertThat(corrected.hasNonNull("fixComment")).isFalse();
+        call(put(url), author, place.formatted("Boutique Tanty", "3.8661", "7"), 409, "ALREADY_PROCESSED");
+
+        // Repartie en attente : elle peut maintenant être publiée.
+        call(put("/api/v1/admin/contributions/" + id), admin, "{\"approved\":true}", 200, null);
+        assertThat(search(other, "boutique tanty").path("places").get(0).path("name").asText())
+                .isEqualTo("Boutique Tanty");
+    }
+
     private ResultActions destinationPhoto(String token, String label, double lat, double lon) throws Exception {
         return mvc.perform(auth(get("/api/v1/places/photo").param("label", label).param("lat", "" + lat)
                 .param("lon", "" + lon), token));

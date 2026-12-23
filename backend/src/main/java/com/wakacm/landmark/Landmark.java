@@ -53,6 +53,12 @@ public class Landmark extends BaseEntity {
     /** Vrai une fois la photo acceptée par un administrateur ; une nouvelle photo de l'auteur repasse à faux. */
     private boolean photoChecked;
 
+    /** Problèmes à corriger signalés par l'examen (PHOTO, POSITION, NAME…), séparés par des virgules. */
+    private String fixIssues;
+
+    /** Message de l'examinateur qui accompagne la demande de correction. */
+    private String fixComment;
+
     /**
      * Heures d'ouverture et de fermeture, à l'heure du Cameroun ; vides pour un domicile. Égales : ouvert 24 h/24.
      * Fermeture avant l'ouverture : le lieu ferme après minuit.

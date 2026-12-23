@@ -377,10 +377,20 @@ class Landmark extends LatLon {
       createdAt = j['createdAt'] as String? ?? '',
       openingTime = _s(j['openingTime']),
       closingTime = _s(j['closingTime']),
+      accuracyM = (j['accuracyM'] as num?)?.toDouble(),
+      fixIssues = ((j['fixIssues'] as List?) ?? const []).cast<String>(),
+      fixComment = _s(j['fixComment']),
       super.fromJson(j);
   final int id;
   final String name;
   final String address;
+
+  /// Précision du GPS au moment où le point a été pris sur place.
+  final double? accuracyM;
+
+  /// Adresse « à corriger » (statut TO_FIX) : problèmes relevés (PHOTO, POSITION…) et message de l'examinateur.
+  final List<String> fixIssues;
+  final String? fixComment;
   final String? openingTime;
   final String? closingTime;
   final String? sector;

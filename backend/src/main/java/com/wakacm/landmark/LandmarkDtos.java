@@ -1,6 +1,7 @@
 package com.wakacm.landmark;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -17,7 +18,14 @@ public final class LandmarkDtos {
     public record LandmarkDto(Long id, String name, List<String> localNames, String category, String description,
                               String city, String neighborhood, String sector, String address, double lat, double lon, ContributionStatus status,
                               String photoPath, boolean photoChecked, Double accuracyM, Instant createdAt,
-                              String openingTime, String closingTime) {}
+                              String openingTime, String closingTime, List<String> fixIssues, String fixComment) {}
+
+    /** Ce qu'un examinateur peut demander de corriger. */
+    public static final String FIX_ISSUE = "PHOTO|POSITION|NAME|CATEGORY|HOURS|DESCRIPTION|OTHER";
+
+    /** Demande de correction envoyée à l'auteur : au moins un problème, et un message facultatif. */
+    public record FixRequest(@NotEmpty @Size(max = 7) List<@NotNull @Pattern(regexp = FIX_ISSUE) String> issues,
+                             @Size(max = 500) String comment) {}
 
     /**
      * Proposition faite sur place : la ville et le quartier se déduisent de la position.

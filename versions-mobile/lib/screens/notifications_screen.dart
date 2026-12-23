@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
@@ -93,7 +94,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return i18n.code('notification', item.type).replaceAll('{subject}', subject);
   }
 
-  IconData _icon(AppNotification item) => item.type.startsWith('TRIP')
+  IconData _icon(AppNotification item) => item.type == 'CONTRIBUTION_TO_FIX'
+      ? Icons.build_rounded
+      : item.type.startsWith('TRIP')
       ? Icons.route_rounded
       : item.type.startsWith('REPORT')
       ? Icons.warning_amber_rounded
@@ -144,6 +147,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 if (item.comment != null && item.comment!.isNotEmpty) item.comment!,
                                 I18n.instance.dateTime(item.createdAt),
                               ].join('\n'),
+                              // Adresse à corriger : un bouton mène directement à « Mes contributions ».
+                              below: item.type == 'CONTRIBUTION_TO_FIX'
+                                  ? Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: FilledButton.icon(
+                                        style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                                        onPressed: () => context.push('/contributions'),
+                                        icon: const Icon(Icons.build_rounded, size: 18),
+                                        label: Text(t('fix.correct')),
+                                      ),
+                                    )
+                                  : null,
                               trailing: item.read
                                   ? null
                                   : _busy.contains('${item.id}') || _busy.contains('all')

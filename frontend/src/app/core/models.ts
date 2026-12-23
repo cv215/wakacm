@@ -66,11 +66,16 @@ export interface Report extends LatLon {
   id: number; type: ReportType; status: 'PENDING' | 'VALIDATED' | 'REJECTED'; description?: string; createdAt: string;
   expiresAt?: string; photoIds: number[];
 }
-export type ContributionStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ContributionStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'TO_FIX';
+/** Ce qu'un examinateur peut demander de corriger sur une adresse. */
+export const FIX_ISSUES = ['PHOTO', 'POSITION', 'NAME', 'CATEGORY', 'HOURS', 'DESCRIPTION', 'OTHER'] as const;
+export type FixIssue = (typeof FIX_ISSUES)[number];
 export interface Landmark extends LatLon {
   id: number; name: string; address: string; localNames: string[]; category: string; description?: string; city?: string;
   neighborhood?: string; sector?: string | null; photoPath?: string | null; photoChecked?: boolean; accuracyM?: number | null; status: ContributionStatus; createdAt: string;
   openingTime?: string | null; closingTime?: string | null;
+  /** Adresse « à corriger » : problèmes relevés et message de l'examinateur. */
+  fixIssues?: FixIssue[]; fixComment?: string | null;
 }
 export interface RoadCondition extends LatLon {
   id: number; roadName?: string; rating: number; comment?: string; status: ContributionStatus; createdAt: string;

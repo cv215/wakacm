@@ -145,7 +145,7 @@ class Pill extends StatelessWidget {
 Color? statusColor(String status) => switch (status) {
   'VALIDATED' || 'FINISHED' || 'ACTIVE' => Palette.green,
   'REJECTED' || 'CANCELLED' => Palette.danger,
-  'PENDING' || 'IN_PROGRESS' => Palette.warning,
+  'PENDING' || 'IN_PROGRESS' || 'TO_FIX' => Palette.warning,
   _ => null,
 };
 

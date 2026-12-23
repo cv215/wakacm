@@ -85,6 +85,22 @@ public class LandmarkController {
         return service.decide(me, id, decision.approved(), decision.comment());
     }
 
+    /** Demande à l'auteur de corriger son adresse (photo, position, nom…) au lieu de la refuser. */
+    @PostMapping("/api/v1/admin/contributions/{id}/fix")
+    @PreAuthorize("hasAuthority('CONTRIBUTIONS_VALIDATE')")
+    public LandmarkDtos.LandmarkDto requestFix(@AuthenticationPrincipal AppPrincipal me, @PathVariable Long id,
+                                               @Valid @RequestBody LandmarkDtos.FixRequest request) {
+        return service.requestFix(me, id, request);
+    }
+
+    /** L'auteur envoie sa correction : l'adresse repart en attente d'examen. */
+    @PutMapping("/api/v1/contributions/{id}")
+    public LandmarkDtos.LandmarkDto correct(@AuthenticationPrincipal AppPrincipal me, @PathVariable Long id,
+                                            @Valid @RequestBody LandmarkDtos.Contribution request) {
+        rateLimiter.check("contribution", me.id().toString(), 20, Duration.ofHours(1));
+        return service.correct(me.id(), id, request);
+    }
+
     @GetMapping("/api/v1/admin/photos")
     @PreAuthorize("hasAnyAuthority('CONTRIBUTIONS_VALIDATE', 'LANDMARKS_MANAGE')")
     public PageResponse<LandmarkDtos.LandmarkDto> photosToCheck(@RequestParam(defaultValue = "0") int page,

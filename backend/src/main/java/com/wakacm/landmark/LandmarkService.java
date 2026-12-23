@@ -35,6 +35,7 @@ public class LandmarkService {
     private final AdminLogService adminLog;
     private final FileStorage storage;
     private final PlaceService places;
+    private final FixRequestMail fixMail;
 
     @Transactional(readOnly = true)
     public List<LandmarkDtos.LandmarkDto> inBox(GeoUtils.BoundingBox box) {
@@ -77,6 +78,7 @@ public class LandmarkService {
             throw BusinessException.notFound("LANDMARK_NOT_FOUND");
         }
         boolean open = landmark.getStatus() == ContributionStatus.PENDING
+                || landmark.getStatus() == ContributionStatus.TO_FIX
                 || landmark.getStatus() == ContributionStatus.APPROVED && landmark.getPhotoFile() == null;
         if (!open) {
             throw BusinessException.conflict("ALREADY_PROCESSED");
@@ -178,6 +180,62 @@ public class LandmarkService {
         }
         adminLog.record(actor, approved ? "CONTRIBUTION_APPROVED" : "CONTRIBUTION_REJECTED", "landmark:" + id,
                 landmark.getName());
+        return mapper.toDto(landmark);
+    }
+
+    /**
+     * L'examen trouve un problème réparable (photo floue, point mal placé, mauvais nom…) : au lieu de refuser,
+     * l'adresse passe « à corriger », son auteur reçoit une notification (et un e-mail) avec la liste des problèmes,
+     * et l'adresse lui reste réservée.
+     */
+    @Transactional
+    public LandmarkDtos.LandmarkDto requestFix(AppPrincipal actor, Long id, LandmarkDtos.FixRequest request) {
+        Landmark landmark = load(id);
+        if (landmark.getStatus() != ContributionStatus.PENDING && landmark.getStatus() != ContributionStatus.TO_FIX) {
+            throw BusinessException.conflict("ALREADY_PROCESSED");
+        }
+        if (landmark.getCreatedBy() == null) {
+            throw BusinessException.conflict("AUTHOR_UNKNOWN");
+        }
+        String comment = request.comment() == null || request.comment().isBlank() ? null : request.comment().trim();
+        landmark.setStatus(ContributionStatus.TO_FIX);
+        landmark.setFixIssues(String.join(",", new LinkedHashSet<>(request.issues())));
+        landmark.setFixComment(comment);
+        notifications.notify(landmark.getCreatedBy(), NotificationType.CONTRIBUTION_TO_FIX, subject(landmark), comment);
+        fixMail.send(landmark, request.issues(), comment);
+        adminLog.record(actor, "CONTRIBUTION_FIX_REQUESTED", "landmark:" + id,
+                landmark.getName() + " · " + landmark.getFixIssues());
+        return mapper.toDto(landmark);
+    }
+
+    /**
+     * L'auteur corrige son adresse « à corriger » : elle repart en attente d'examen. Un nouveau point doit être pris
+     * sur place, avec la même exigence de précision que la première fois ; sinon le point d'origine est gardé.
+     */
+    @Transactional
+    public LandmarkDtos.LandmarkDto correct(Long userId, Long id, LandmarkDtos.Contribution request) {
+        Landmark landmark = load(id);
+        if (!userId.equals(landmark.getCreatedBy())) {
+            throw BusinessException.notFound("LANDMARK_NOT_FOUND");
+        }
+        if (landmark.getStatus() != ContributionStatus.TO_FIX) {
+            throw BusinessException.conflict("ALREADY_PROCESSED");
+        }
+        boolean moved = landmark.getLatitude() != request.lat() || landmark.getLongitude() != request.lon();
+        if (moved && (request.accuracyM() == null || request.accuracyM() > MAX_ACCURACY_M)) {
+            throw BusinessException.badRequest("POSITION_NOT_PRECISE");
+        }
+        PlaceService.Area area = places.area(request.lat(), request.lon());
+        String neighborhood = area.nearby().contains(request.neighborhood()) ? request.neighborhood()
+                : area.neighborhood();
+        Double accuracy = landmark.getAccuracyM();
+        apply(landmark, new LandmarkDtos.SaveLandmark(request.name(), request.localNames(), request.category(),
+                request.description(), area.city(), neighborhood, request.sector(), request.lat(), request.lon(),
+                request.openingTime(), request.closingTime()));
+        landmark.setAccuracyM(moved ? request.accuracyM() : accuracy);
+        landmark.setStatus(ContributionStatus.PENDING);
+        landmark.setFixIssues(null);
+        landmark.setFixComment(null);
         return mapper.toDto(landmark);
     }
 

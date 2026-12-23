@@ -1,9 +1,9 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../core/api';
 import { CodePipe, TranslatePipe } from '../core/i18n/i18n.service';
 import { LivePosition } from '../core/location.service';
-import { LANDMARK_CATEGORIES } from '../core/models';
+import { LANDMARK_CATEGORIES, Landmark } from '../core/models';
 import { HoursField } from '../shared/hours-field';
 import { PhotoField } from '../shared/photo-field';
 import { OnSitePosition } from './on-site-position';
@@ -20,7 +20,7 @@ export interface AddressSubmission { place: AddressInput; photo: File | null }
   selector: 'app-address-form',
   imports: [CodePipe, FormsModule, HoursField, OnSitePosition, PhotoField, TranslatePipe],
   template: `
-    <app-on-site-position [(position)]="position" />
+    @if (!initial() || needPosition()) { <app-on-site-position [(position)]="position" /> }
     @if (position()) {
       <form (ngSubmit)="submit()">
         @if (area(); as a) {
@@ -38,12 +38,13 @@ export interface AddressSubmission { place: AddressInput; photo: File | null }
         <label class="field"><span>{{ 'address.kind' | t }}</span><select name="category" [ngModel]="category()" (ngModelChange)="category.set($event)">@for (c of categories; track c) { <option [value]="c">{{ c | code: 'category' }}</option> }</select></label>
         @if (needsHours()) { <app-hours-field [(opening)]="opening" [(closing)]="closing" [invalid]="tried() && !hoursGiven()" /> }
         <app-photo-field [(photo)]="photo" />
+        @if (tried() && photoRequired() && !photo()) { <p class="error-text small-text" role="alert">{{ 'fix.photoMissing' | t }}</p> }
         <details><summary>{{ 'address.more' | t }}</summary>
           <label class="field"><span>{{ 'landmark.localNames' | t }}</span><input type="text" name="localNames" [(ngModel)]="localNames"><small>{{ 'landmark.localNamesHint' | t }}</small></label>
           <label class="field"><span>{{ 'common.description' | t }}</span><textarea name="description" [(ngModel)]="description" maxlength="1000"></textarea></label>
         </details>
         @if (tried() && !name().trim()) { <p class="error-text small-text" role="alert">{{ 'address.nameMissing' | t }}</p> }
-        <button class="btn block" [disabled]="busy()">{{ 'address.send' | t }}</button>
+        <button class="btn block" [disabled]="busy()">{{ (initial() ? 'fix.send' : 'address.send') | t }}</button>
       </form>
     }`,
   styles: `
@@ -59,6 +60,12 @@ export interface AddressSubmission { place: AddressInput; photo: File | null }
 export class AddressForm {
   readonly busy = input(false);
   readonly saved = output<AddressSubmission>();
+  /** Correction d'une adresse « à corriger » : le formulaire part de ses valeurs. */
+  readonly initial = input<Landmark | null>(null);
+  /** La position est en cause : un nouveau point doit être pris sur place ; sinon l'ancien est gardé. */
+  readonly needPosition = input(true);
+  /** La photo est en cause : une nouvelle est demandée. */
+  readonly photoRequired = input(false);
   protected readonly categories = ['HOME', 'SHOP', ...LANDMARK_CATEGORIES.filter((c) => c !== 'HOME' && c !== 'SHOP')];
   protected readonly position = signal<LivePosition | null>(null);
   protected readonly area = signal<Area | null>(null);
@@ -86,6 +93,20 @@ export class AddressForm {
 
   constructor() {
     effect(() => {
+      const place = this.initial();
+      if (!place) return;
+      untracked(() => {
+        this.name.set(place.name);
+        this.sector.set(place.sector ?? '');
+        this.category.set(place.category);
+        this.opening.set(place.openingTime ?? '');
+        this.closing.set(place.closingTime ?? '');
+        this.localNames = place.localNames.join(', ');
+        this.description = place.description ?? '';
+        if (!this.needPosition()) this.position.set({ lat: place.lat, lon: place.lon, accuracy: place.accuracyM ?? 0 });
+      });
+    });
+    effect(() => {
       const position = this.position();
       this.area.set(null);
       this.failed.set(false);
@@ -98,7 +119,7 @@ export class AddressForm {
     this.tried.set(true);
     const position = this.position();
     const name = this.name().trim();
-    if (!name || !position || (this.needsHours() && !this.hoursGiven())) return;
+    if (!name || !position || (this.needsHours() && !this.hoursGiven()) || (this.photoRequired() && !this.photo())) return;
     const hours = this.needsHours() ? { openingTime: this.opening(), closingTime: this.closing() } : {};
     this.saved.emit({
       place: {
@@ -117,6 +138,7 @@ export class AddressForm {
     if (this.position() !== position) return;
     this.area.set(area);
     this.failed.set(!area);
-    this.neighborhood.set(area?.neighborhood ?? '');
+    const previous = this.initial()?.neighborhood;
+    this.neighborhood.set(previous && area?.nearby.includes(previous) ? previous : (area?.neighborhood ?? ''));
   }
 }

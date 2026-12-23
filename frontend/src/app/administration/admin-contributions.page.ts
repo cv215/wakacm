@@ -7,10 +7,11 @@ import { SecureImage } from '../shared/secure-image';
 import { OpenBadge } from '../shared/open-badge';
 import { AdminBase } from './admin-base';
 import { Decision, DecisionBar } from './decision-bar';
+import { FixDemand, FixRequest } from './fix-request';
 
 @Component({
   selector: 'app-admin-contributions',
-  imports: [CodePipe, DecisionBar, OpenBadge, Pager, Rating, SecureImage, TranslatePipe],
+  imports: [CodePipe, DecisionBar, FixRequest, OpenBadge, Pager, Rating, SecureImage, TranslatePipe],
   template: `
     <div class="page-head"><h1>{{ 'nav.contributions' | t }}</h1></div>
     <h2>{{ 'photos.title' | t }}@if (photos()?.total; as total) { <span class="badge">{{ total }}</span> }</h2>
@@ -20,7 +21,8 @@ import { Decision, DecisionBar } from './decision-bar';
         <li><div class="grow"><img class="photo big" [secureSrc]="item.photoPath!" [alt]="item.name">
           <div class="row between wrap"><strong>{{ item.address }}</strong><span class="badge" [class.ok]="item.status === 'APPROVED'">{{ item.status | code: 'status' }}</span></div>
           <p class="muted small-text">{{ item.category | code: 'category' }} · {{ i18n.dateTime(item.createdAt) }} · <a [href]="osm(item)" target="_blank" rel="noopener">OpenStreetMap</a></p>
-          <app-decision-bar [busy]="busy()" [approveLabel]="item.status === 'PENDING' ? 'photo.approvePlace' : 'photo.approve'" rejectLabel="photo.reject" placeholder="photo.rejectReason" (decided)="decidePhoto(item.id, $event)" /></div></li>
+          <app-decision-bar [busy]="busy()" [approveLabel]="item.status === 'PENDING' ? 'photo.approvePlace' : 'photo.approve'" rejectLabel="photo.reject" placeholder="photo.rejectReason" (decided)="decidePhoto(item.id, $event)" />
+          @if (item.status === 'PENDING') { <app-fix-request [busy]="busy()" (requested)="askFix(item.id, $event)" /> }</div></li>
       } @empty { <li class="muted">{{ 'photos.empty' | t }}</li> }</ul><app-pager [page]="p" (go)="loadPhotos($event)" />
     }
     <div class="row between wrap places"><h2>{{ 'contributions.places' | t }}</h2><div class="chips">@for (item of statuses; track item) { <button type="button" class="chip" [attr.aria-pressed]="status() === item" (click)="choose(item)">{{ item | code: 'status' }}</button> }</div></div>
@@ -33,7 +35,13 @@ import { Decision, DecisionBar } from './decision-bar';
           @if (item.accuracyM; as metres) { <p class="small-text">{{ 'onSite.admin' | t: { metres: ceil(metres) } }}</p> }
           @if (item.description) { <p>{{ item.description }}</p> }
           @if (item.photoPath; as path) { <img class="photo" [secureSrc]="path" [alt]="item.name"><button type="button" class="link" [disabled]="busy()" (click)="removePhoto(item.id)">{{ 'photo.remove' | t }}</button> }
-          @if (item.status === 'PENDING') { <app-decision-bar [busy]="busy()" (decided)="decide('contributions', item.id, $event)" /> }</div></li>
+          @if (item.status === 'TO_FIX') {
+            <div class="asked"><strong>{{ 'fix.asked' | t }}</strong> {{ issueList(item.fixIssues) }}@if (item.fixComment) { <span class="muted"> · « {{ item.fixComment }} »</span> }</div>
+          }
+          @if (item.status === 'PENDING') {
+            <app-decision-bar [busy]="busy()" (decided)="decide('contributions', item.id, $event)" />
+            <app-fix-request [busy]="busy()" (requested)="askFix(item.id, $event)" />
+          }</div></li>
       } @empty { <li class="muted">{{ 'admin.nothingHere' | t }}</li> }</ul><app-pager [page]="p" (go)="loadLandmarks($event)" />
     }
     <h2>{{ 'contributions.roads' | t }}</h2>
@@ -46,11 +54,12 @@ import { Decision, DecisionBar } from './decision-bar';
     }`,
   styles: `.photo { display: block; width: min(100%, 320px); max-height: 220px; object-fit: cover; border-radius: 12px; margin: 10px 0 6px; background: var(--input); }
     .photo.big { width: min(100%, 520px); max-height: 380px; object-fit: contain; margin-top: 0; }
+    .asked { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, #fcd116 12%, var(--card)); border: 1px solid color-mix(in srgb, #d39a2a 40%, var(--border)); font-size: 14px; }
     h2 { margin: 22px 0 12px; display: flex; align-items: center; gap: 10px; } .places { margin-top: 10px; } .places h2 { margin-bottom: 0; }`,
 })
 export class AdminContributionsPage extends AdminBase {
   protected readonly ceil = Math.ceil;
-  protected readonly statuses: ContributionStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
+  protected readonly statuses: ContributionStatus[] = ['PENDING', 'TO_FIX', 'APPROVED', 'REJECTED'];
   protected readonly status = signal<ContributionStatus>('PENDING');
   protected readonly landmarks = signal<Page<Landmark> | null>(null);
   protected readonly roads = signal<Page<RoadCondition> | null>(null);
@@ -93,6 +102,18 @@ export class AdminContributionsPage extends AdminBase {
       await this.api.put(`/admin/${kind}/${id}`, decision);
       await (kind === 'contributions' ? Promise.all([this.loadLandmarks(0), this.loadPhotos(0)]) : this.loadRoads(0));
     }, this.i18n.t('common.saved'));
+  }
+
+  /** L'adresse passe « à corriger » et son auteur est prévenu (notification et e-mail). */
+  askFix(id: number, demand: FixDemand): Promise<void> {
+    return this.run(async () => {
+      await this.api.post(`/admin/contributions/${id}/fix`, demand);
+      await Promise.all([this.loadLandmarks(this.landmarks()?.page ?? 0), this.loadPhotos(this.photos()?.page ?? 0)]);
+    }, this.i18n.t('fix.sent'));
+  }
+
+  issueList(issues: string[] | undefined): string {
+    return (issues ?? []).map((issue) => this.i18n.code('fixIssue', issue)).join(', ');
   }
 
   removePhoto(id: number): Promise<void> {

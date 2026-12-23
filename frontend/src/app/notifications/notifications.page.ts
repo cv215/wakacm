@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Api } from '../core/api';
 import { I18n, TranslatePipe } from '../core/i18n/i18n.service';
+import { RouterLink } from '@angular/router';
 import { AppNotification, Page } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { Icon, IconName } from '../shared/icon';
@@ -9,7 +10,7 @@ import { NotificationStore } from './notification.store';
 
 @Component({
   selector: 'app-notifications',
-  imports: [Icon, Pager, TranslatePipe],
+  imports: [Icon, Pager, RouterLink, TranslatePipe],
   template: `
     <div class="page narrow">
       <div class="page-head"><h1>{{ 'nav.notifications' | t }}</h1>
@@ -18,14 +19,14 @@ import { NotificationStore } from './notification.store';
         <ul class="list">
           @for (item of p.items; track item.id) {
             <li [class.unread]="!item.read"><span class="tile"><app-icon [name]="icon(item)" /></span>
-              <div class="grow"><strong>{{ title(item) }}</strong>@if (item.comment) { <p>{{ item.comment }}</p> }<p class="muted small-text">{{ i18n.dateTime(item.createdAt) }}</p></div>
+              <div class="grow"><strong>{{ title(item) }}</strong>@if (item.comment) { <p>{{ item.comment }}</p> }@if (item.type === 'CONTRIBUTION_TO_FIX') { <a class="btn small fix" routerLink="/contributions"><app-icon name="wrench" [size]="16" />{{ 'fix.correct' | t }}</a> }<p class="muted small-text">{{ i18n.dateTime(item.createdAt) }}</p></div>
               @if (!item.read) { <button type="button" class="link" [disabled]="busy().has(item.id + '') || busy().has('all')" [attr.aria-busy]="busy().has(item.id + '')" (click)="read(item)">{{ busy().has(item.id + '') ? ('common.loading' | t) : ('notifications.read' | t) }}</button> }</li>
           } @empty { <li class="card empty">{{ 'notifications.empty' | t }}</li> }
         </ul>
         <app-pager [page]="p" (go)="load($event)" />
       }
     </div>`,
-  styles: `.unread { background: var(--primary-soft); border-color: var(--soft-border); } .unread .tile { background: var(--card); }`,
+  styles: `.fix { margin: 6px 0 4px; gap: 8px; } .unread { background: var(--primary-soft); border-color: var(--soft-border); } .unread .tile { background: var(--card); }`,
 })
 export class NotificationsPage {
   protected readonly store = inject(NotificationStore);
@@ -63,6 +64,7 @@ export class NotificationsPage {
   }
 
   icon(item: AppNotification): IconName {
+    if (item.type === 'CONTRIBUTION_TO_FIX') return 'wrench';
     return item.type.startsWith('TRIP') ? 'route' : item.type.startsWith('REPORT') ? 'warning' : item.type.startsWith('ACCOUNT') ? 'shield' : 'pin-plus';
   }
 

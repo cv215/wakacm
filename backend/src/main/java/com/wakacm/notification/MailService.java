@@ -59,6 +59,25 @@ public class MailService {
         });
     }
 
+    /** Message à un utilisateur (adresse à corriger…) ; sans serveur SMTP, la notification dans l'application suffit. */
+    public void sendNotice(String to, String subject, String text) {
+        if (!configured || to == null || to.isBlank()) {
+            return;
+        }
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(properties.mailFrom());
+        message.setTo(to);
+        message.setSubject(subject);
+        message.setText(text);
+        executor.execute(() -> {
+            try {
+                sender.getObject().send(message);
+            } catch (MailException e) {
+                log.error("Échec d'envoi d'un e-mail à un utilisateur : {}", e.getClass().getSimpleName());
+            }
+        });
+    }
+
     /** Alerte technique (panne) aux superadmins ; sans serveur SMTP, l'alerte reste visible dans l'espace superadmin. */
     public void sendAlert(java.util.List<String> to, String subject, String text) {
         if (!configured) {

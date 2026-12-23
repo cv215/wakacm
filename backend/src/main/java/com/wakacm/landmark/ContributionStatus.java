@@ -1,3 +1,4 @@
 package com.wakacm.landmark;
 
-public enum ContributionStatus { PENDING, APPROVED, REJECTED }
+/** TO_FIX : l'examen a trouvé un problème (photo, position…) ; l'auteur doit corriger son adresse, qui repart en attente. */
+public enum ContributionStatus { PENDING, APPROVED, REJECTED, TO_FIX }
