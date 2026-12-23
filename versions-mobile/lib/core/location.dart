@@ -27,10 +27,15 @@ class LivePosition extends LatLon {
 }
 
 class LocationError implements Exception {
-  const LocationError(this.code);
+  const LocationError(this.code, [this.reason]);
 
   /// GPS_DENIED, GPS_UNAVAILABLE ou GPS_TIMEOUT, comme sur le site.
   final String code;
+
+  /// Cause précise, pour expliquer quoi faire (même idée que `Denial` du site) :
+  /// `service` (localisation du téléphone éteinte), `forever` (refus définitif : seuls les réglages le lèvent),
+  /// `dismissed` (pas encore autorisée : la demande peut être reposée).
+  final String? reason;
 }
 
 LivePosition _live(Position p) => LivePosition(
@@ -51,21 +56,20 @@ bool _primerDeclined = false;
 
 /// Autorisation et service de localisation ; lève [LocationError] si l'un manque.
 Future<void> ensureLocation() async {
-  if (!await Geolocator.isLocationServiceEnabled()) throw const LocationError('GPS_UNAVAILABLE');
+  if (!await Geolocator.isLocationServiceEnabled()) throw const LocationError('GPS_UNAVAILABLE', 'service');
   var permission = await Geolocator.checkPermission();
   if (permission == LocationPermission.denied) {
     final primer = locationPrimer;
     if (primer != null) {
       if (_primerDeclined || !await primer()) {
         _primerDeclined = true;
-        throw const LocationError('GPS_DENIED');
+        throw const LocationError('GPS_DENIED', 'dismissed');
       }
     }
     permission = await Geolocator.requestPermission();
   }
-  if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-    throw const LocationError('GPS_DENIED');
-  }
+  if (permission == LocationPermission.deniedForever) throw const LocationError('GPS_DENIED', 'forever');
+  if (permission == LocationPermission.denied) throw const LocationError('GPS_DENIED', 'dismissed');
 }
 
 /// Une seule position : précise d'abord, approchée (réseau) si le GPS ne capte pas.
@@ -83,9 +87,9 @@ Future<LivePosition> currentPosition({bool precise = true}) async {
   } on TimeoutException {
     throw const LocationError('GPS_TIMEOUT');
   } on PermissionDeniedException {
-    throw const LocationError('GPS_DENIED');
+    throw const LocationError('GPS_DENIED', 'forever');
   } on LocationServiceDisabledException {
-    throw const LocationError('GPS_UNAVAILABLE');
+    throw const LocationError('GPS_UNAVAILABLE', 'service');
   }
 }
 
@@ -100,6 +104,9 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
 
   LivePosition? position;
   String? error;
+
+  /// Cause du dernier échec ([LocationError.reason]) ; null si inconnue ou si la position est trouvée.
+  String? denial;
   bool locating = false;
 
   StreamSubscription<Position>? _watch;
@@ -151,7 +158,7 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await ensureLocation();
     } on LocationError catch (e) {
-      if (run == _run) _give(e.code);
+      if (run == _run) _give(e.code, e.reason);
       return;
     }
     if (run != _run) return;
@@ -178,6 +185,7 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
     _foundAt = DateTime.now();
     position = next;
     error = null;
+    denial = null;
     locating = false;
     notifyListeners();
   }
@@ -187,9 +195,10 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// L'erreur reste affichée pendant les nouveaux essais, pour que le message ne clignote pas.
-  void _give(String code) {
+  void _give(String code, [String? reason]) {
     _halt();
     error = code;
+    denial = reason;
     notifyListeners();
     // Un refus se lève dans les réglages, pas en insistant.
     if (code != 'GPS_DENIED') _retryTimer = Timer(_retry, () => _wanted ? _begin() : null);
@@ -198,8 +207,8 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
   /// Sans GPS précis (intérieur), une position approchée vaut mieux que rien.
   Future<void> _failed(int run, Object e) async {
     if (run != _run) return;
-    if (e is PermissionDeniedException) return _give('GPS_DENIED');
-    if (e is LocationServiceDisabledException) return _give('GPS_UNAVAILABLE');
+    if (e is PermissionDeniedException) return _give('GPS_DENIED', 'forever');
+    if (e is LocationServiceDisabledException) return _give('GPS_UNAVAILABLE', 'service');
     await _approximate(run);
   }
 
@@ -215,7 +224,7 @@ class LocationService extends ChangeNotifier with WidgetsBindingObserver {
       if (run == _run && locating) _found(approximate);
     } on LocationError catch (error) {
       // Le flux précis continue : l'erreur n'est montrée que s'il ne donne rien non plus.
-      if (run == _run && error.code != 'GPS_TIMEOUT') _give(error.code);
+      if (run == _run && error.code != 'GPS_TIMEOUT') _give(error.code, error.reason);
     }
   }
 }

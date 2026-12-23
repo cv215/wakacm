@@ -23,6 +23,7 @@ import '../ui/icons.dart';
 import '../ui/popup.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'location_help.dart';
 import 'place_search_screen.dart';
 import 'planner_store.dart';
 import 'wakacm_map.dart';
@@ -164,13 +165,20 @@ class _PlannerScreenState extends State<PlannerScreen> {
     return '${near != null ? t('planner.near', {'name': near.name}) : t('planner.found')} · $accuracy';
   }
 
-  /// Bouton « ma position » : reprend le suivi automatique et recentre la carte.
-  /// Explique d'abord, dans la langue de l'application, quoi faire dans les réglages d'Android.
-  Future<void> _openSettings({required bool permission}) async {
-    if (!await showSettingsGuide(context, permission: permission)) return;
-    await (permission ? Geolocator.openAppSettings() : Geolocator.openLocationSettings());
+  /// Bouton de l'encart de localisation : mène directement à ce qui débloque la position.
+  void _fixLocation(LocationFix fix) {
+    switch (fix) {
+      case LocationFix.appSettings:
+        unawaited(Geolocator.openAppSettings());
+      case LocationFix.locationSettings:
+        unawaited(Geolocator.openLocationSettings());
+      case LocationFix.ask:
+      case LocationFix.retry:
+        _locate();
+    }
   }
 
+  /// Bouton « ma position » : reprend le suivi automatique et recentre la carte.
   void _locate() {
     _store.origin = null;
     _store.reset();
@@ -566,29 +574,29 @@ class _PlannerScreenState extends State<PlannerScreen> {
         ),
       ),
       Positioned(left: 12, right: 12, top: insets.top + 10, child: planning ? _tripCard(palette) : _searchBar(palette)),
-      if (!sheet && _picked == null) Positioned(left: 12, right: 12, bottom: 12, child: _statusCard(palette)),
-      Positioned(
-        right: 14,
-        bottom: (sheet ? height * 0.42 + 12 : 120) + 62,
-        child: ListenableBuilder(
-          listenable: Map3d.instance,
-          builder: (context, _) => _MapButton(
-            text: Map3d.instance.on ? '2D' : '3D',
-            tooltip: t(Map3d.instance.on ? 'mobile.view2d' : 'mobile.view3d'),
-            onPressed: Map3d.instance.toggle,
+      // Sans trajet : les boutons de la carte s'empilent au-dessus de l'encart d'état, quelle que soit sa hauteur
+      // (l'aide à la localisation est plus haute que le simple état).
+      if (!sheet && _picked == null)
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: 12,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Padding(padding: const EdgeInsets.only(right: 2), child: _view3dButton()),
+              const SizedBox(height: 10),
+              Padding(padding: const EdgeInsets.only(right: 2), child: _locateButton()),
+              const SizedBox(height: 12),
+              _statusCard(palette),
+            ],
           ),
-        ),
-      ),
-      Positioned(
-        right: 14,
-        bottom: sheet ? height * 0.42 + 12 : 120,
-        child: _MapButton(
-          icon: Icons.my_location_rounded,
-          tooltip: t('planner.locate'),
-          busy: _location.locating,
-          onPressed: _locate,
-        ),
-      ),
+        )
+      else ...[
+        Positioned(right: 14, bottom: (sheet ? height * 0.42 + 12 : 120) + 62, child: _view3dButton()),
+        Positioned(right: 14, bottom: sheet ? height * 0.42 + 12 : 120, child: _locateButton()),
+      ],
       if (sheet && _picked == null) _routesSheet(palette, saved),
       if (_picked != null) Positioned(left: 12, right: 12, bottom: 12, child: _pickedCard(palette, _picked!)),
     ],
@@ -723,6 +731,22 @@ class _PlannerScreenState extends State<PlannerScreen> {
     );
   }
 
+  Widget _view3dButton() => ListenableBuilder(
+    listenable: Map3d.instance,
+    builder: (context, _) => _MapButton(
+      text: Map3d.instance.on ? '2D' : '3D',
+      tooltip: t(Map3d.instance.on ? 'mobile.view2d' : 'mobile.view3d'),
+      onPressed: Map3d.instance.toggle,
+    ),
+  );
+
+  Widget _locateButton() => _MapButton(
+    icon: Icons.my_location_rounded,
+    tooltip: t('planner.locate'),
+    busy: _location.locating,
+    onPressed: _locate,
+  );
+
   /// État de la position (maquette « Départ manuel » quand le GPS est refusé) et astuce de la carte.
   Widget _statusCard(Palette palette) {
     final error = _store.followsDevice ? _locationError : '';
@@ -732,45 +756,14 @@ class _PlannerScreenState extends State<PlannerScreen> {
       shadowColor: Colors.black26,
       borderRadius: BorderRadius.circular(18),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        padding: error.isNotEmpty ? const EdgeInsets.all(8) : const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: error.isNotEmpty
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.location_disabled_rounded, color: Palette.warning),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(error)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
-                        onPressed: _chooseOrigin,
-                        icon: const Icon(Icons.edit_location_alt_rounded, size: 20),
-                        label: Text(t('planner.origin')),
-                      ),
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42)),
-                        onPressed: _location.error == 'GPS_DENIED' || _location.error == 'GPS_UNAVAILABLE'
-                            ? () => _openSettings(permission: _location.error == 'GPS_DENIED')
-                            : _locate,
-                        child: Text(
-                          _location.error == 'GPS_DENIED' || _location.error == 'GPS_UNAVAILABLE'
-                              ? t('mobile.gpsSettings')
-                              : t('nav.retryGps'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+            ? LocationHelp(
+                error: _location.error ?? 'OUTSIDE_COVERAGE',
+                denial: _location.error == null ? null : _location.denial,
+                message: error,
+                onFix: _fixLocation,
+                onChooseOrigin: _chooseOrigin,
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
