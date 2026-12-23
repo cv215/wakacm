@@ -14,10 +14,25 @@ interface Writing { code: AdminFeature['code']; text: AnnouncementText }
 /** Taille maximale d'une vidéo d'annonce, comme `FileStorage.MAX_VIDEO_BYTES` du serveur. */
 export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
 
-/** Une fonctionnalité est « présente » quand elle est activée et dans sa période ; sinon elle est « à venir ». */
+/** « Présente » : approuvée, activée, dans sa période et sans module requis coupé ; sinon elle est « à venir ». */
 export function isPresent(item: AdminFeature, now = Date.now()): boolean {
-  return item.state === 'ENABLED' && (!item.startsAt || Date.parse(item.startsAt) <= now) && (!item.endsAt || Date.parse(item.endsAt) > now);
+  return item.state === 'ENABLED' && (item.delivery ?? 'APPROVED') === 'APPROVED' && !item.blockedBy?.length
+    && (!item.startsAt || Date.parse(item.startsAt) <= now) && (!item.endsAt || Date.parse(item.endsAt) > now);
 }
+
+/** Code livré : le module peut tourner (en essai interne s'il n'est pas encore approuvé). */
+export const delivered = (item: AdminFeature): boolean => ['READY_FOR_REVIEW', 'APPROVED'].includes(item.delivery ?? 'APPROVED');
+
+type Group = 'features.present' | 'features.review' | 'features.upcoming' | 'features.roadmap';
+
+/** Répartition de la page : présentes, en attente d'approbation, prêtes mais coupées, et feuille de route. */
+export function groupOf(item: AdminFeature, now = Date.now()): Group {
+  if (isPresent(item, now)) return 'features.present';
+  if (item.delivery === 'READY_FOR_REVIEW') return 'features.review';
+  return delivered(item) ? 'features.upcoming' : 'features.roadmap';
+}
+
+type Decision = 'APPROVE' | 'CHANGES' | 'REJECT';
 
 @Component({
   selector: 'app-admin-features',
@@ -27,14 +42,44 @@ export function isPresent(item: AdminFeature, now = Date.now()): boolean {
     @for (group of groups(); track group.key) {
       <section class="block"><h2>{{ group.key | t }} <span class="muted num">({{ group.items.length }})</span></h2><p class="muted small-text">{{ group.hint | t }}</p>
       <ul class="list">@for (item of group.items; track item.id) {
-      <li><div class="grow"><strong>{{ item.code | code: 'feature' }}</strong><p class="muted small-text">{{ summary(item) }}</p>
+      <li [class.roadmap]="!delivered(item)"><div class="grow"><strong>{{ item.code | code: 'feature' }}</strong>
+          @if (item.paid) { <span class="badge paid">{{ 'features.paid' | t }}</span> }
+          <p class="muted small-text desc">{{ $any('featureInfo.' + item.code) | t }}</p>
+          @if (delivered(item)) { <p class="muted small-text">{{ summary(item) }}</p> }
+          @if (item.requires.length) { <p class="small-text muted">{{ 'features.requires' | t: { list: names(item.requires) } }}</p> }
+          @if (item.blockedBy.length && item.state !== 'DISABLED') { <p class="small-text warn-text">{{ 'features.blockedBy' | t: { list: names(item.blockedBy) } }}</p> }
+          @if (item.reviewNote) { <p class="small-text note">{{ 'features.reviewNote' | t: { note: item.reviewNote } }}</p> }
           @if (announcement(item); as a) { <p class="small-text ann"><app-icon name="bell" [size]="14" />{{ annStatus(a) }}@if (a.hasVideo) { · {{ 'announce.withVideo' | t }} }</p> }</div>
-        <span class="badge" [class.ok]="item.state === 'ENABLED'" [class.warn]="item.state === 'TEST'" [class.bad]="item.state === 'DISABLED'">{{ item.state | code: 'featureState' }}</span>
+        @if (delivered(item)) {
+          <span class="badge" [class.ok]="item.state === 'ENABLED'" [class.warn]="item.state === 'TEST'" [class.bad]="item.state === 'DISABLED'">{{ item.state | code: 'featureState' }}</span>
+        } @else {
+          <span class="badge" [class.bad]="item.delivery === 'REJECTED'" [class.warn]="item.delivery === 'CHANGES_REQUIRED' || item.delivery === 'IN_DEVELOPMENT'">{{ $any('delivery.' + item.delivery) | t }}</span>
+        }
         <div class="tools">
-          @if (canAnnounce) { <button type="button" class="btn ghost small" (click)="openAnnouncement(item)"><app-icon name="bell" [size]="15" />{{ 'announce.button' | t }}</button> }
-          @if (canToggle) { <button type="button" class="btn ghost small" (click)="showHistory(item)">{{ 'nav.history' | t }}</button><button type="button" class="btn ghost small" (click)="edit(item)">{{ 'features.configure' | t }}</button> }</div>
-        @if (canToggle) { <label class="switch" [title]="'features.switch' | t: { name: (item.code | code: 'feature') }"><input type="checkbox" role="switch" [checked]="item.state !== 'DISABLED'" [disabled]="busy()" [attr.aria-label]="'features.switch' | t: { name: (item.code | code: 'feature') }" (change)="flip(item, $event)"><i></i></label> }</li>
+          @if (canAnnounce && !item.paid && delivered(item)) { <button type="button" class="btn ghost small" (click)="openAnnouncement(item)"><app-icon name="bell" [size]="15" />{{ 'announce.button' | t }}</button> }
+          @if (canToggle && item.delivery === 'READY_FOR_REVIEW') {
+            <button type="button" class="btn ghost small" [disabled]="busy()" (click)="setState(item, item.state === 'TEST' ? 'DISABLED' : 'TEST')">{{ (item.state === 'TEST' ? 'features.stopTrial' : 'features.trial') | t }}</button>
+            <button type="button" class="btn small" (click)="reviewing.set({ item, decision: 'APPROVE', note: '' })"><app-icon name="check" [size]="15" />{{ 'features.approve' | t }}</button>
+            <button type="button" class="btn ghost small" (click)="reviewing.set({ item, decision: 'CHANGES', note: '' })">{{ 'features.askChanges' | t }}</button>
+            <button type="button" class="btn ghost small danger-text" (click)="reviewing.set({ item, decision: 'REJECT', note: '' })">{{ 'features.reject' | t }}</button>
+          }
+          @if (canToggle && delivered(item)) { <button type="button" class="btn ghost small" (click)="showHistory(item)">{{ 'nav.history' | t }}</button>@if (item.delivery === 'APPROVED') { <button type="button" class="btn ghost small" (click)="edit(item)">{{ 'features.configure' | t }}</button> } }</div>
+        @if (canToggle && item.delivery === 'APPROVED') { <label class="switch" [title]="'features.switch' | t: { name: (item.code | code: 'feature') }"><input type="checkbox" role="switch" [checked]="item.state !== 'DISABLED'" [disabled]="busy()" [attr.aria-label]="'features.switch' | t: { name: (item.code | code: 'feature') }" (change)="flip(item, $event)"><i></i></label> }</li>
       } @empty { <li class="muted">{{ 'admin.nothingHere' | t }}</li> }</ul></section>
+    }
+    @if (confirming(); as c) {
+      <app-modal [heading]="'features.paidTitle' | t: { name: (c.code | code: 'feature') }" [width]="520" (closed)="confirming.set(null)">
+        <p>{{ 'features.paidText' | t }}</p>
+        <label class="field"><span>{{ 'features.paidType' | t: { code: c.code } }}</span><input type="text" name="confirmation" autocomplete="off" [(ngModel)]="confirmation" [placeholder]="c.code"></label>
+        <div class="row end mt"><button type="button" class="btn ghost" (click)="confirming.set(null)">{{ 'common.cancel' | t }}</button><button type="button" class="btn" [disabled]="busy() || confirmation.trim() !== c.code" (click)="setState(c, 'ENABLED', confirmation.trim())">{{ 'features.paidConfirm' | t }}</button></div>
+      </app-modal>
+    }
+    @if (reviewing(); as r) {
+      <app-modal [heading]="$any('features.decision.' + r.decision) | t: { name: (r.item.code | code: 'feature') }" [width]="520" (closed)="reviewing.set(null)">
+        <p class="muted">{{ $any('features.decisionText.' + r.decision) | t }}</p>
+        <label class="field"><span>{{ (r.decision === 'APPROVE' ? 'features.noteOptional' : 'features.noteRequired') | t }}</span><textarea name="note" rows="3" maxlength="500" [(ngModel)]="r.note"></textarea></label>
+        <div class="row end mt"><button type="button" class="btn ghost" (click)="reviewing.set(null)">{{ 'common.cancel' | t }}</button><button type="button" class="btn" [class.danger]="r.decision === 'REJECT'" [disabled]="busy() || (r.decision !== 'APPROVE' && !r.note.trim())" (click)="review(r.item, r.decision, r.note)">{{ $any('features.do.' + r.decision) | t }}</button></div>
+      </app-modal>
     }
     @if (turningOff(); as off) {
       <app-modal [heading]="'features.offTitle' | t: { name: (off.code | code: 'feature') }" [width]="480" (closed)="turningOff.set(null)">
@@ -88,7 +133,9 @@ export function isPresent(item: AdminFeature, now = Date.now()): boolean {
     .list > li { gap: 14px; padding: 16px 18px; border-radius: 14px; transition: border-color .15s, box-shadow .15s; }
     .list > li:hover { border-color: var(--soft-border); box-shadow: var(--shadow); }
     .tools { display: flex; gap: 8px; flex-wrap: wrap; }
-    .block { margin-bottom: 24px; } .block h2 { font-size: 1.05rem; } .block > p { margin: 2px 0 10px; }
+    .block { margin-bottom: 24px; } .roadmap { background: var(--surface, transparent); border-style: dashed !important; }
+    .paid { margin-left: 8px; background: #fff4d6; color: #7a5300; } .desc { margin: 2px 0; } .warn-text { color: var(--warning, #b26a00); }
+    .note { color: var(--danger); } .block h2 { font-size: 1.05rem; } .block > p { margin: 2px 0 10px; }
     .ann { display: flex; align-items: center; gap: 6px; color: var(--primary-ink); margin-top: 4px; }
     .status { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
     .video { display: grid; gap: 10px; } .video video { width: 100%; max-height: 300px; border-radius: 12px; background: #000; }
@@ -106,10 +153,14 @@ export class AdminFeaturesPage extends AdminBase {
   protected readonly announcements = signal<AdminAnnouncement[]>([]);
   protected readonly writing = signal<Writing | null>(null);
   protected readonly videoUrl = signal<string | null>(null);
-  protected readonly groups = computed(() => [
-    { key: 'features.present' as const, hint: 'features.presentHint' as const, items: this.items().filter((f) => isPresent(f)) },
-    { key: 'features.upcoming' as const, hint: 'features.upcomingHint' as const, items: this.items().filter((f) => !isPresent(f)) },
-  ]);
+  protected readonly delivered = delivered;
+  protected readonly confirming = signal<AdminFeature | null>(null);
+  protected readonly reviewing = signal<{ item: AdminFeature; decision: Decision; note: string } | null>(null);
+  protected confirmation = '';
+  /** Les sections vides ne s'affichent pas, sauf les deux principales. */
+  protected readonly groups = computed(() => (['features.present', 'features.review', 'features.upcoming', 'features.roadmap'] as const)
+    .map((key) => ({ key, hint: `${key}Hint` as Key, items: this.items().filter((f) => groupOf(f) === key) }))
+    .filter((g) => g.items.length || g.key === 'features.present' || g.key === 'features.upcoming'));
   protected readonly current = computed(() => {
     const code = this.writing()?.code;
     return this.announcements().find((a) => a.code === code) ?? null;
@@ -151,17 +202,35 @@ export class AdminFeaturesPage extends AdminBase {
   flip(item: AdminFeature, event: Event): void {
     const box = event.target as HTMLInputElement;
     box.checked = item.state !== 'DISABLED';
-    if (item.state === 'DISABLED') void this.setState(item, 'ENABLED');
-    else this.turningOff.set(item);
+    if (item.state !== 'DISABLED') this.turningOff.set(item);
+    // Fonction payante : seconde confirmation, le code du module est retapé (cahier des charges 11.2).
+    else if (item.paid) {
+      this.confirmation = '';
+      this.confirming.set(item);
+    } else void this.setState(item, 'ENABLED');
   }
 
-  setState(item: AdminFeature, state: AdminFeature['state']): Promise<void> {
+  setState(item: AdminFeature, state: AdminFeature['state'], confirmation?: string): Promise<void> {
     const { id, percentage, configuration } = item;
     return this.run(async () => {
-      await this.api.put(`/admin/features/${id}`, { state, percentage, configuration: Object.fromEntries(configuration.map((c) => [c.key, c.value])) });
+      await this.api.put(`/admin/features/${id}`, { state, percentage, confirmation, configuration: Object.fromEntries(configuration.map((c) => [c.key, c.value])) });
       this.turningOff.set(null);
+      this.confirming.set(null);
       await Promise.all([this.load(), this.features.load()]);
     }, this.i18n.t('common.saved'));
+  }
+
+  /** Approuver, demander des corrections ou refuser un module livré. */
+  review(item: AdminFeature, decision: Decision, note: string): Promise<void> {
+    return this.run(async () => {
+      await this.api.post(`/admin/features/${item.id}/review`, { decision, note: note.trim() || null });
+      this.reviewing.set(null);
+      await Promise.all([this.load(), this.features.load()]);
+    }, this.i18n.t(`features.done.${decision}` as Key));
+  }
+
+  names(codes: string[]): string {
+    return codes.map((code) => this.i18n.code('feature', code)).join(', ');
   }
 
   showHistory(item: AdminFeature): Promise<void> {

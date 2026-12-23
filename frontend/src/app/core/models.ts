@@ -3,7 +3,11 @@ export type TransportMode = 'WALK' | 'BICYCLE' | 'MOTORCYCLE' | 'CAR';
 export type Role = 'USER' | 'ADMIN' | 'SUPER_ADMIN';
 export type FeatureCode =
   | 'VOICE_GUIDANCE' | 'MAP_3D' | 'OFFLINE_MAPS' | 'REPORTS' | 'ROAD_RATINGS' | 'CONTRIBUTIONS' | 'TRIP_SHARING'
-  | 'FAVORITES' | 'HISTORY' | 'NEARBY' | 'BUSINESSES' | 'TOURISM' | 'NOTIFICATIONS' | 'LOCATION_PROOF' | 'TAXI';
+  | 'FAVORITES' | 'HISTORY' | 'NEARBY' | 'BUSINESSES' | 'TOURISM' | 'NOTIFICATIONS' | 'LOCATION_PROOF' | 'TAXI'
+  // Modules du cahier des charges : livrés plus tard, activables seulement après approbation du Super Admin.
+  | 'BUSINESS_PORTAL' | 'SUBSCRIPTIONS' | 'PAYMENTS_ORANGE_MONEY' | 'PAYMENTS_MTN_MOMO' | 'PAYMENTS_CARD' | 'BUSINESS_BOOST'
+  | 'BUSINESS_ANALYTICS' | 'MULTI_LOCATION' | 'BUSINESS_NOTIFICATIONS' | 'ROAD_INCIDENTS' | 'MOBILITY_YANGO' | 'SOCIAL_SHARING';
+export type FeatureDelivery = 'NOT_STARTED' | 'IN_DEVELOPMENT' | 'READY_FOR_REVIEW' | 'APPROVED' | 'CHANGES_REQUIRED' | 'REJECTED';
 
 export const MODES: TransportMode[] = ['WALK', 'BICYCLE', 'MOTORCYCLE', 'CAR'];
 export const REPORT_TYPES = [
@@ -109,6 +113,9 @@ export interface UserRow {
 export interface AdminFeature {
   id: number; code: FeatureCode; state: 'DISABLED' | 'TEST' | 'ENABLED'; percentage: number; startsAt?: string;
   endsAt?: string; configuration: { key: string; value: number; min: number; max: number }[];
+  /** Avancement du module, distinct de son activation (cahier des charges 11.0). */
+  delivery: FeatureDelivery; paid: boolean; requires: FeatureCode[]; blockedBy: FeatureCode[];
+  reviewNote?: string; reviewedBy?: string; reviewedAt?: string;
 }
 /** Annonce d'une fonctionnalité : textes dans les deux langues et vidéo facultative. */
 export interface AnnouncementText { titleFr: string; titleEn: string; benefitFr: string; benefitEn: string; howToFr: string; howToEn: string }

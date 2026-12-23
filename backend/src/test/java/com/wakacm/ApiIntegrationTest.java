@@ -786,6 +786,73 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void futureModulesFollowDeliveryApprovalThenActivation() throws Exception {
+        String user = token(register(email()));
+        long portal = featureId("BUSINESS_PORTAL");
+        long subscriptions = featureId("SUBSCRIPTIONS");
+        String on = "{\"state\":\"ENABLED\",\"percentage\":100%s}";
+        JsonNode listed = null;
+        for (JsonNode f : call(get("/api/v1/admin/features"), admin, null, 200, null)) {
+            if ("PAYMENTS_ORANGE_MONEY".equals(f.path("code").asText())) {
+                listed = f;
+            }
+        }
+        assertThat(listed).isNotNull();
+        assertThat(listed.path("delivery").asText()).isEqualTo("NOT_STARTED");
+        assertThat(listed.path("paid").asBoolean()).isTrue();
+        assertThat(listed.path("requires").toString()).contains("SUBSCRIPTIONS");
+        try {
+            // Pas de code livré : impossible d'allumer, même en test interne, ni d'approuver.
+            call(put("/api/v1/admin/features/" + portal), admin, on.formatted(""), 409, "FEATURE_NOT_DELIVERED");
+            call(put("/api/v1/admin/features/" + portal), admin, "{\"state\":\"TEST\",\"percentage\":100}", 409,
+                    "FEATURE_NOT_DELIVERED");
+            call(post("/api/v1/admin/features/" + portal + "/review"), admin, "{\"decision\":\"APPROVE\"}", 409,
+                    "FEATURE_REVIEW_INVALID");
+            assertThat(call(get("/api/v1/features"), user, null, 200, null).toString()).doesNotContain("BUSINESS_PORTAL");
+
+            // Livraison des deux modules (faite par la mise en production de leur code).
+            jdbc.update("UPDATE feature_flags SET delivery = 'READY_FOR_REVIEW' WHERE code IN ('BUSINESS_PORTAL', 'SUBSCRIPTIONS')");
+            call(put("/api/v1/admin/features/" + portal), admin, on.formatted(""), 409, "FEATURE_NOT_APPROVED");
+            call(post("/api/v1/admin/features/" + subscriptions + "/review"), admin, "{\"decision\":\"CHANGES\"}", 400,
+                    "FEATURE_REVIEW_NOTE_REQUIRED");
+            assertThat(call(post("/api/v1/admin/features/" + subscriptions + "/review"), admin,
+                    "{\"decision\":\"CHANGES\",\"note\":\"Afficher la devise XAF\"}", 200, null).path("delivery").asText())
+                    .isEqualTo("CHANGES_REQUIRED");
+            jdbc.update("UPDATE feature_flags SET delivery = 'READY_FOR_REVIEW' WHERE code = 'SUBSCRIPTIONS'");
+            call(post("/api/v1/admin/features/" + portal + "/review"), admin, "{\"decision\":\"APPROVE\"}", 200, null);
+            call(post("/api/v1/admin/features/" + subscriptions + "/review"), admin, "{\"decision\":\"APPROVE\"}", 200, null);
+            call(post("/api/v1/admin/features/" + portal + "/review"), user, "{\"decision\":\"APPROVE\"}", 403, null);
+
+            // Dépendance, puis seconde confirmation pour une fonction payante.
+            call(put("/api/v1/admin/features/" + subscriptions), admin, on.formatted(",\"confirmation\":\"SUBSCRIPTIONS\""),
+                    409, "FEATURE_DEPENDENCY");
+            call(put("/api/v1/admin/features/" + portal), admin, on.formatted(""), 400, "FEATURE_CONFIRMATION_REQUIRED");
+            call(put("/api/v1/admin/features/" + portal), admin, on.formatted(",\"confirmation\":\"BUSINESS_PORTAL\""), 200, null);
+            call(put("/api/v1/admin/features/" + subscriptions), admin, on.formatted(",\"confirmation\":\"SUBSCRIPTIONS\""),
+                    200, null);
+            assertThat(call(get("/api/v1/features"), user, null, 200, null).toString())
+                    .contains("BUSINESS_PORTAL").contains("SUBSCRIPTIONS");
+            // Les annonces payantes ne partent jamais vers les comptes ordinaires.
+            call(put("/api/v1/admin/announcements/BUSINESS_PORTAL"), admin, """
+                    {"titleFr":"Espace Pro","titleEn":"Pro space","benefitFr":"x","benefitEn":"x","howToFr":"x","howToEn":"x"}""",
+                    409, "ANNOUNCEMENT_BUSINESS_ONLY");
+
+            // Couper le portail coupe aussi les abonnements qui en dépendent.
+            call(put("/api/v1/admin/features/" + portal), admin, "{\"state\":\"DISABLED\",\"percentage\":100}", 200, null);
+            assertThat(call(get("/api/v1/features"), user, null, 200, null).toString()).doesNotContain("SUBSCRIPTIONS");
+            for (JsonNode f : call(get("/api/v1/admin/features"), admin, null, 200, null)) {
+                if ("SUBSCRIPTIONS".equals(f.path("code").asText())) {
+                    assertThat(f.path("blockedBy").toString()).contains("BUSINESS_PORTAL");
+                }
+            }
+        } finally {
+            call(put("/api/v1/admin/features/" + subscriptions), admin, "{\"state\":\"DISABLED\",\"percentage\":100}", 200, null);
+            call(put("/api/v1/admin/features/" + portal), admin, "{\"state\":\"DISABLED\",\"percentage\":100}", 200, null);
+            jdbc.update("UPDATE feature_flags SET delivery = 'NOT_STARTED' WHERE code IN ('BUSINESS_PORTAL', 'SUBSCRIPTIONS')");
+        }
+    }
+
+    @Test
     void administratorsAddPlaceCategoriesThatPeopleCanUse() throws Exception {
         String user = token(register(email()));
         String url = "/api/v1/admin/landmark-categories";

@@ -25,8 +25,16 @@ public class FeatureController {
 
     @GetMapping("/api/v1/admin/features")
     @PreAuthorize("hasAnyAuthority('FEATURES_MANAGE', 'ANNOUNCEMENTS_MANAGE')")
-    public List<FeatureDtos.AdminFeature> list() {
-        return service.listForAdmin();
+    public List<FeatureDtos.AdminFeature> list(@AuthenticationPrincipal AppPrincipal me) {
+        return service.listForAdmin(me);
+    }
+
+    /** Approuver, demander des corrections ou refuser un module présenté (Super Admin). */
+    @PostMapping("/api/v1/admin/features/{id}/review")
+    @PreAuthorize("hasAuthority('FEATURES_MANAGE')")
+    public FeatureDtos.AdminFeature review(@AuthenticationPrincipal AppPrincipal me, @PathVariable Long id,
+                                           @Valid @RequestBody FeatureDtos.Review request) {
+        return service.review(me, id, request);
     }
 
     @PutMapping("/api/v1/admin/features/{id}")

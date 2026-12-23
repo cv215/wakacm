@@ -24,7 +24,8 @@ public class FeatureService {
     public record FeatureChanged(FeatureCode code) {}
 
     /** État d'une fonctionnalité, gardé en mémoire : il est consulté à presque chaque requête. */
-    record Flag(FeatureState state, int percentage, Instant startsAt, Instant endsAt, Map<String, Integer> config) {}
+    record Flag(FeatureState state, int percentage, Instant startsAt, Instant endsAt, Map<String, Integer> config,
+                FeatureDelivery delivery) {}
 
     private record Snapshot(Map<FeatureCode, Flag> flags, long expiresAt) {}
 
@@ -40,8 +41,9 @@ public class FeatureService {
     public FeatureDtos.ActiveFeatures activeFor(AppPrincipal principal) {
         Map<FeatureCode, Map<String, Integer>> active = new EnumMap<>(FeatureCode.class);
         Instant now = Instant.now();
-        flags().forEach((code, flag) -> {
-            if (isActive(code, flag, principal, now)) {
+        Map<FeatureCode, Flag> flags = flags();
+        flags.forEach((code, flag) -> {
+            if (isActive(code, flags, principal, now)) {
                 active.put(code, flag.config());
             }
         });
@@ -49,17 +51,30 @@ public class FeatureService {
     }
 
     public boolean isActive(FeatureCode code, AppPrincipal principal) {
-        Flag flag = flags().get(code);
-        return flag != null && isActive(code, flag, principal, Instant.now());
+        return isActive(code, flags(), principal, Instant.now());
     }
 
-    static boolean isActive(FeatureCode code, Flag flag, AppPrincipal principal, Instant now) {
+    /**
+     * Active pour cette personne : module livré, allumé, dans sa période, dans son pourcentage, et tous les modules
+     * dont il dépend actifs eux aussi (couper les abonnements coupe donc aussi les paiements).
+     */
+    static boolean isActive(FeatureCode code, Map<FeatureCode, Flag> flags, AppPrincipal principal, Instant now) {
+        Flag flag = flags.get(code);
+        if (flag == null || flag.delivery() == null || !flag.delivery().delivered()) {
+            return false;
+        }
+        for (FeatureCode required : code.requires()) {
+            if (!isActive(required, flags, principal, now)) {
+                return false;
+            }
+        }
         boolean staff = principal != null && !"USER".equals(principal.role());
         if (flag.state() == FeatureState.DISABLED) {
             return false;
         }
-        if (flag.state() == FeatureState.TEST) {
-            return staff;
+        if (flag.state() == FeatureState.TEST || flag.delivery() != FeatureDelivery.APPROVED) {
+            // Essai interne ; une fonction payante n'est montrée qu'au Super Admin (cahier des charges, règle de gouvernance).
+            return code.paid() ? principal != null && principal.isSuperAdmin() : staff;
         }
         if (flag.startsAt() != null && now.isBefore(flag.startsAt())
                 || flag.endsAt() != null && !now.isBefore(flag.endsAt())) {
@@ -79,9 +94,15 @@ public class FeatureService {
 
     /** Active pour tout le monde en ce moment (hors pourcentage) : moment de publier son annonce. */
     public boolean isLive(FeatureCode code) {
-        Flag flag = flags().get(code);
-        Instant now = Instant.now();
-        return flag != null && flag.state() == FeatureState.ENABLED
+        return live(code, flags(), Instant.now());
+    }
+
+    /** Approuvée, allumée pour tous, dans sa période, et ses dépendances aussi. */
+    static boolean live(FeatureCode code, Map<FeatureCode, Flag> flags, Instant now) {
+        Flag flag = flags.get(code);
+        return flag != null && flag.delivery() == FeatureDelivery.APPROVED
+                && code.requires().stream().allMatch(r -> live(r, flags, now))
+                && flag.state() == FeatureState.ENABLED
                 && (flag.startsAt() == null || !now.isBefore(flag.startsAt()))
                 && (flag.endsAt() == null || now.isBefore(flag.endsAt()));
     }
@@ -115,7 +136,8 @@ public class FeatureService {
             FeatureRollout r = f.rollout();
             flags.put(f.getCode(), new Flag(f.getState(), r.getPercentage(), r.getStartsAt(), r.getEndsAt(),
                     f.getConfigurations().stream().collect(Collectors.toUnmodifiableMap(
-                            FeatureConfiguration::getConfigKey, FeatureConfiguration::getConfigValue))));
+                            FeatureConfiguration::getConfigKey, FeatureConfiguration::getConfigValue)),
+                    f.getDelivery()));
         }
         return flags;
     }
@@ -133,14 +155,19 @@ public class FeatureService {
         }
     }
 
+    /** Les modules payants ne sont montrés qu'à qui pilote les fonctionnalités (le Super Admin). */
     @Transactional(readOnly = true)
-    public List<FeatureDtos.AdminFeature> listForAdmin() {
-        return repository.findAll().stream().map(this::toAdmin).toList();
+    public List<FeatureDtos.AdminFeature> listForAdmin(AppPrincipal viewer) {
+        boolean pilot = viewer.permissions().contains("FEATURES_MANAGE");
+        Map<FeatureCode, Flag> flags = flags();
+        return repository.findAll().stream().filter(f -> pilot || !f.getCode().paid())
+                .sorted(java.util.Comparator.comparing(FeatureFlag::getCode)).map(f -> toAdmin(f, flags)).toList();
     }
 
     @Transactional
     public FeatureDtos.AdminFeature update(AppPrincipal actor, Long id, FeatureDtos.UpdateFeature request) {
         FeatureFlag flag = load(id);
+        checkCanRun(flag, request);
         String before = describe(flag);
         flag.setState(request.state());
         flag.rollout().setPercentage(request.percentage());
@@ -150,7 +177,63 @@ public class FeatureService {
         forget();
         adminLog.record(actor, "FEATURE_UPDATED", flag.getCode().name(), before + " -> " + describe(flag));
         events.publishEvent(new FeatureChanged(flag.getCode()));
-        return toAdmin(flag);
+        return toAdmin(flag, null);
+    }
+
+    /**
+     * Séquence du cahier des charges (11.0, 11.2) : un module non livré ne s'allume pas ; un module livré mais pas encore
+     * approuvé ne peut être qu'essayé en interne ; ses dépendances doivent être actives ; une fonction payante demande
+     * de retaper son code.
+     */
+    private void checkCanRun(FeatureFlag flag, FeatureDtos.UpdateFeature request) {
+        if (request.state() == FeatureState.DISABLED) {
+            return;
+        }
+        FeatureDelivery delivery = flag.getDelivery();
+        if (delivery == null || !delivery.delivered()) {
+            throw BusinessException.conflict("FEATURE_NOT_DELIVERED");
+        }
+        if (request.state() == FeatureState.ENABLED && delivery != FeatureDelivery.APPROVED) {
+            throw BusinessException.conflict("FEATURE_NOT_APPROVED");
+        }
+        if (request.state() == FeatureState.ENABLED) {
+            Map<FeatureCode, Flag> flags = read();
+            if (flag.getCode().requires().stream().anyMatch(r -> !live(r, flags, Instant.now()))) {
+                throw BusinessException.conflict("FEATURE_DEPENDENCY");
+            }
+            if (flag.getCode().paid() && flag.getState() != FeatureState.ENABLED
+                    && !flag.getCode().name().equals(request.confirmation())) {
+                throw BusinessException.badRequest("FEATURE_CONFIRMATION_REQUIRED");
+            }
+        }
+    }
+
+    /** Décision du Super Admin sur un module présenté (Approuver, Demander des corrections, Refuser). */
+    @Transactional
+    public FeatureDtos.AdminFeature review(AppPrincipal actor, Long id, FeatureDtos.Review review) {
+        FeatureFlag flag = load(id);
+        FeatureDelivery from = flag.getDelivery();
+        String note = review.note() == null ? null : review.note().trim();
+        FeatureDelivery to = switch (review.decision()) {
+            case APPROVE -> from == FeatureDelivery.READY_FOR_REVIEW ? FeatureDelivery.APPROVED : null;
+            case CHANGES -> from.delivered() && flag.getState() == FeatureState.DISABLED
+                    ? FeatureDelivery.CHANGES_REQUIRED : null;
+            case REJECT -> from.delivered() && flag.getState() == FeatureState.DISABLED ? FeatureDelivery.REJECTED : null;
+        };
+        if (to == null) {
+            throw BusinessException.conflict("FEATURE_REVIEW_INVALID");
+        }
+        if (review.decision() != FeatureDtos.Decision.APPROVE && (note == null || note.isEmpty())) {
+            throw BusinessException.badRequest("FEATURE_REVIEW_NOTE_REQUIRED");
+        }
+        flag.setDelivery(to);
+        flag.setReviewNote(note == null || note.isEmpty() ? null : note);
+        flag.setReviewedBy(actor.email());
+        flag.setReviewedAt(Instant.now());
+        forget();
+        adminLog.record(actor, "FEATURE_REVIEWED", flag.getCode().name(),
+                from + " -> " + to + (note == null || note.isEmpty() ? "" : " : " + note));
+        return toAdmin(flag, null);
     }
 
     @Transactional
@@ -165,7 +248,7 @@ public class FeatureService {
         forget();
         adminLog.record(actor, "FEATURE_SCHEDULED", flag.getCode().name(), before + " -> " + describe(flag));
         events.publishEvent(new FeatureChanged(flag.getCode()));
-        return toAdmin(flag);
+        return toAdmin(flag, null);
     }
 
     private void applyConfig(FeatureFlag flag, String key, Integer value) {
@@ -189,10 +272,14 @@ public class FeatureService {
                 .collect(Collectors.joining(","));
     }
 
-    private FeatureDtos.AdminFeature toAdmin(FeatureFlag f) {
+    private FeatureDtos.AdminFeature toAdmin(FeatureFlag f, Map<FeatureCode, Flag> known) {
+        Map<FeatureCode, Flag> flags = known == null ? read() : known;
+        Instant now = Instant.now();
+        List<FeatureCode> blockedBy = f.getCode().requires().stream().filter(r -> !live(r, flags, now)).toList();
         return new FeatureDtos.AdminFeature(f.getId(), f.getCode(), f.getState(), f.rollout().getPercentage(),
                 f.rollout().getStartsAt(), f.rollout().getEndsAt(), f.getConfigurations().stream()
                 .map(c -> new FeatureDtos.ConfigDto(c.getConfigKey(), c.getConfigValue(), c.getMinValue(),
-                        c.getMaxValue())).toList());
+                        c.getMaxValue())).toList(), f.getDelivery(), f.getCode().paid(), f.getCode().requires(),
+                blockedBy, f.getReviewNote(), f.getReviewedBy(), f.getReviewedAt());
     }
 }

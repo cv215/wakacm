@@ -4,10 +4,10 @@ import { customCategories } from '../core/category-registry';
 import { I18n } from '../core/i18n/i18n.service';
 import { AdminFeature } from '../core/models';
 import { categoryIcon } from '../shared/icon';
-import { isPresent } from './admin-features.page';
+import { groupOf, isPresent } from './admin-features.page';
 
-const feature = (state: AdminFeature['state'], startsAt?: string, endsAt?: string): AdminFeature =>
-  ({ id: 1, code: 'TAXI', state, percentage: 100, startsAt, endsAt, configuration: [] });
+const feature = (state: AdminFeature['state'], startsAt?: string, endsAt?: string, more: Partial<AdminFeature> = {}): AdminFeature =>
+  ({ id: 1, code: 'TAXI', state, percentage: 100, startsAt, endsAt, configuration: [], delivery: 'APPROVED', paid: false, requires: [], blockedBy: [], ...more });
 
 describe('fonctionnalités présentes et à venir', () => {
   const now = Date.parse('2026-12-23T10:00:00Z');
@@ -22,6 +22,20 @@ describe('fonctionnalités présentes et à venir', () => {
     expect(isPresent(feature('TEST'), now)).toBe(false);
     expect(isPresent(feature('ENABLED', '2027-01-01T00:00:00Z'), now)).toBe(false);
     expect(isPresent(feature('ENABLED', undefined, '2026-12-22T00:00:00Z'), now)).toBe(false);
+  });
+});
+
+describe('modules du cahier des charges', () => {
+  it('non livré : feuille de route ; livré : à approuver ; approuvé mais coupé : à venir', () => {
+    expect(groupOf(feature('DISABLED', undefined, undefined, { code: 'PAYMENTS_CARD', delivery: 'NOT_STARTED', paid: true }))).toBe('features.roadmap');
+    expect(groupOf(feature('DISABLED', undefined, undefined, { delivery: 'CHANGES_REQUIRED' }))).toBe('features.roadmap');
+    expect(groupOf(feature('TEST', undefined, undefined, { delivery: 'READY_FOR_REVIEW' }))).toBe('features.review');
+    expect(groupOf(feature('DISABLED'))).toBe('features.upcoming');
+    expect(groupOf(feature('ENABLED'))).toBe('features.present');
+  });
+
+  it('activé mais dépendant d’un module coupé : pas encore présent', () => {
+    expect(isPresent(feature('ENABLED', undefined, undefined, { code: 'SUBSCRIPTIONS', blockedBy: ['BUSINESS_PORTAL'] }))).toBe(false);
   });
 });
 

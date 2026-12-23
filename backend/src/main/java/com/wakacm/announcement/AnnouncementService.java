@@ -51,6 +51,11 @@ public class AnnouncementService {
 
     @Transactional
     public AnnouncementDtos.Admin save(AppPrincipal actor, FeatureCode code, AnnouncementDtos.Edit edit) {
+        if (code.paid()) {
+            // Cahier des charges 22.1 : les annonces payantes ne visent que les comptes Business, qui n'existent pas
+            // encore ; aucune annonce de fonction payante ne part donc vers les utilisateurs ordinaires.
+            throw BusinessException.conflict("ANNOUNCEMENT_BUSINESS_ONLY");
+        }
         FeatureAnnouncement a = announcements.findByFeatureCode(code).orElseGet(() -> {
             FeatureAnnouncement created = new FeatureAnnouncement();
             created.setFeatureCode(code);
