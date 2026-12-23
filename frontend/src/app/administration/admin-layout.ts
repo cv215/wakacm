@@ -199,6 +199,7 @@ export class AdminLayout {
       { path: '/administration/lieux-geographie', label: 'admin.placesGeography', icon: 'map', permissions: hubPermissions(PLACES) },
     ] },
     { label: 'admin.group.system', entries: [
+      { path: '/administration/fonctionnalites', label: 'admin.features', icon: 'toggle', permissions: ['FEATURES_MANAGE', 'ANNOUNCEMENTS_MANAGE'] },
       { path: '/administration/reglages', label: 'admin.settings', icon: 'settings', permissions: hubPermissions(SETTINGS) },
       { path: '/administration/journal', label: 'admin.auditLog', icon: 'log', permissions: ['LOGS_VIEW'] },
     ] },
