@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import 'place_categories.dart';
 import 'storage.dart';
 
 /// Textes propres au téléphone : écrans de la maquette qui n'existent pas sur le site, et messages du site qui
@@ -109,6 +110,8 @@ const Map<String, Map<String, String>> _mobile = {
     'mobile.proof.openFailed': "Impossible d'ouvrir cette application. Copiez le lien à la place.",
     'mobile.proof.cameraOnly':
         "Seul l'appareil photo est proposé : une image de la galerie ne peut pas servir de preuve.",
+    'mobile.video.play': "Lire la vidéo",
+    'mobile.video.pause': "Mettre en pause",
     'mobile.locHelp.turnOn': "Activer la localisation",
     'mobile.locHelp.title.forever': "MyWakaCM n’a pas le droit d’utiliser votre position.",
     'mobile.locHelp.title.service': "La localisation de votre téléphone est éteinte.",
@@ -224,6 +227,8 @@ const Map<String, Map<String, String>> _mobile = {
     'mobile.proof.email': "Email",
     'mobile.proof.openFailed': "This app could not be opened. Copy the link instead.",
     'mobile.proof.cameraOnly': "Only the camera is offered: a gallery picture cannot be used as proof.",
+    'mobile.video.play': "Play the video",
+    'mobile.video.pause': "Pause",
     'mobile.locHelp.turnOn': "Turn on location",
     'mobile.locHelp.title.forever': "MyWakaCM isn’t allowed to use your location.",
     'mobile.locHelp.title.service': "Your phone’s location is turned off.",
@@ -279,7 +284,7 @@ class I18n extends ChangeNotifier {
     _android.invokeMethod<void>('set', code).catchError((Object _) {});
   }
 
-  bool has(String key) => _dictionaries['fr']!.containsKey(key);
+  bool has(String key) => _dictionaries['fr']?.containsKey(key) ?? false;
 
   /// [language] force une langue : le guidage parle dans la langue de ses instructions, pas forcément celle de l'écran.
   String t(String key, [Map<String, Object?> params = const {}, String? language]) {
@@ -288,7 +293,12 @@ class I18n extends ChangeNotifier {
   }
 
   /// Traduit une clé construite à partir d'un code serveur ; renvoie le code si aucune traduction n'existe.
-  String code(String prefix, String code) => has('$prefix.$code') ? t('$prefix.$code') : code;
+  String code(String prefix, String code) {
+    if (has('$prefix.$code')) return t('$prefix.$code');
+    // Catégorie ajoutée par l'administration : ses propres libellés.
+    final custom = prefix == 'category' ? PlaceCategories.instance.custom[code] : null;
+    return custom == null ? code : (lang == 'en' ? custom.en : custom.fr);
+  }
 
   String error(String code) => has('error.$code') ? t('error.$code') : t('error.INTERNAL_ERROR');
 

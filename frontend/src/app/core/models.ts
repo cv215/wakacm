@@ -3,7 +3,7 @@ export type TransportMode = 'WALK' | 'BICYCLE' | 'MOTORCYCLE' | 'CAR';
 export type Role = 'USER' | 'ADMIN' | 'SUPER_ADMIN';
 export type FeatureCode =
   | 'VOICE_GUIDANCE' | 'MAP_3D' | 'OFFLINE_MAPS' | 'REPORTS' | 'ROAD_RATINGS' | 'CONTRIBUTIONS' | 'TRIP_SHARING'
-  | 'FAVORITES' | 'HISTORY' | 'NEARBY' | 'BUSINESSES' | 'TOURISM' | 'NOTIFICATIONS';
+  | 'FAVORITES' | 'HISTORY' | 'NEARBY' | 'BUSINESSES' | 'TOURISM' | 'NOTIFICATIONS' | 'LOCATION_PROOF' | 'TAXI';
 
 export const MODES: TransportMode[] = ['WALK', 'BICYCLE', 'MOTORCYCLE', 'CAR'];
 export const REPORT_TYPES = [
@@ -110,6 +110,14 @@ export interface AdminFeature {
   id: number; code: FeatureCode; state: 'DISABLED' | 'TEST' | 'ENABLED'; percentage: number; startsAt?: string;
   endsAt?: string; configuration: { key: string; value: number; min: number; max: number }[];
 }
+/** Annonce d'une fonctionnalité : textes dans les deux langues et vidéo facultative. */
+export interface AnnouncementText { titleFr: string; titleEn: string; benefitFr: string; benefitEn: string; howToFr: string; howToEn: string }
+export interface AdminAnnouncement extends AnnouncementText {
+  id: number; code: FeatureCode; hasVideo: boolean; videoType?: string; ready: boolean; publishedAt?: string; updatedAt?: string; views: number;
+}
+export interface Announcement extends AnnouncementText { id: number; code: FeatureCode; hasVideo: boolean; publishedAt: string }
+/** Catégorie de lieu ; celles ajoutées par l'administration portent leurs propres libellés et icône. */
+export interface PlaceCategory { id: number; code: string; labelFr: string; labelEn: string; icon: string; custom: boolean; active: boolean; places: number }
 export interface PermissionInfo { code: string; superAdminOnly: boolean; granted: boolean }
 export interface Setting { key: string; value: number; description: string }
 export interface SystemStatus {

@@ -1,4 +1,5 @@
 import { Injectable, Pipe, PipeTransform, effect, inject, signal } from '@angular/core';
+import { customCategories } from '../category-registry';
 import { Lang } from '../models';
 import { storage } from '../storage';
 import { en } from './en';
@@ -32,7 +33,9 @@ export class I18n {
   /** Traduit une clé construite à partir d'un code serveur ; renvoie le code si aucune traduction n'existe. */
   code(prefix: string, code: string): string {
     const key = `${prefix}.${code}`;
-    return key in fr ? this.t(key as Key) : code;
+    if (key in fr) return this.t(key as Key);
+    const custom = prefix === 'category' ? customCategories()[code] : undefined;
+    return custom ? (this.lang() === 'en' ? custom.labelEn : custom.labelFr) : code;
   }
 
   error(code: string): string {

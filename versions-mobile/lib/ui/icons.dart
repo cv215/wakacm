@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
+import '../core/place_categories.dart';
 
 // Icônes partagées, équivalents de `shared/icon.ts` (MODE_ICONS, stepIcon, icônes des catégories).
 
@@ -49,7 +50,35 @@ IconData categoryIcon(String category) => switch (category) {
   'STREET' => Icons.route_rounded,
   'CITY' => Icons.location_city_rounded,
   'NEIGHBORHOOD' || 'VILLAGE' => Icons.holiday_village_rounded,
-  _ => Icons.place_rounded,
+  _ => _customIcons[PlaceCategories.instance.custom[category]?.icon] ?? Icons.place_rounded,
+};
+
+/// Icônes que l'administration peut donner à une catégorie (mêmes noms que `CategoryDtos.ICONS` du serveur).
+const _customIcons = {
+  'pin': Icons.place_rounded,
+  'store': Icons.storefront_rounded,
+  'utensils': Icons.restaurant_rounded,
+  'bed': Icons.hotel_rounded,
+  'fuel': Icons.local_gas_station_rounded,
+  'hospital': Icons.local_hospital_rounded,
+  'pill': Icons.local_pharmacy_rounded,
+  'school': Icons.school_rounded,
+  'graduation': Icons.account_balance_rounded,
+  'landmark': Icons.account_balance_outlined,
+  'building': Icons.location_city_rounded,
+  'cart': Icons.local_grocery_store_rounded,
+  'bag': Icons.shopping_bag_rounded,
+  'wrench': Icons.car_repair_rounded,
+  'camera': Icons.photo_camera_rounded,
+  'castle': Icons.fort_rounded,
+  'signpost': Icons.alt_route_rounded,
+  'heart': Icons.favorite_rounded,
+  'star': Icons.star_rounded,
+  'users': Icons.groups_rounded,
+  'car': Icons.directions_car_rounded,
+  'bike': Icons.directions_bike_rounded,
+  'phone': Icons.phone_rounded,
+  'activity': Icons.monitor_heart_rounded,
 };
 
 /// Icône d'un résultat de recherche, comme `iconFor` de `place-search.ts`.

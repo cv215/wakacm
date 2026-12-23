@@ -1,8 +1,9 @@
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api } from '../core/api';
 import { CodePipe, TranslatePipe } from '../core/i18n/i18n.service';
-import { LANDMARK_CATEGORIES, Landmark, LatLon } from '../core/models';
+import { Landmark, LatLon } from '../core/models';
+import { PlaceCategories } from '../core/place-categories';
 import { LocationPicker } from '../map/location-picker';
 import { HoursField } from '../shared/hours-field';
 import { PhotoField } from '../shared/photo-field';
@@ -19,7 +20,7 @@ const FILLED = Validators.pattern(/\S/);
     <form [formGroup]="form" (ngSubmit)="submit()">
       <label class="field"><span>{{ 'landmark.name' | t }}</span><input type="text" formControlName="name" maxlength="150" required [attr.aria-invalid]="invalid('name')"></label>
       <label class="field"><span>{{ 'landmark.localNames' | t }}</span><input type="text" formControlName="localNames"><small>{{ 'landmark.localNamesHint' | t }}</small></label>
-      <label class="field"><span>{{ 'common.category' | t }}</span><select formControlName="category" (change)="category.set(form.controls.category.value)">@for (c of categories; track c) { <option [value]="c">{{ c | code: 'category' }}</option> }</select></label>
+      <label class="field"><span>{{ 'common.category' | t }}</span><select formControlName="category" (change)="category.set(form.controls.category.value)">@for (c of categories(); track c) { <option [value]="c">{{ c | code: 'category' }}</option> }</select></label>
       @if (category() !== 'HOME') { <app-hours-field [(opening)]="opening" [(closing)]="closing" [invalid]="tried() && !hoursOk()" /> }
       <app-location-picker [(point)]="point" />
       <div class="grid cols-2 pair">
@@ -39,7 +40,12 @@ export class LandmarkForm {
   readonly submitLabel = input.required<string>();
   readonly busy = input(false);
   readonly saved = output<LandmarkSubmission>();
-  protected readonly categories = LANDMARK_CATEGORIES;
+  private readonly kinds = inject(PlaceCategories);
+  protected readonly categories = computed(() => {
+    const codes = this.kinds.codes();
+    const current = this.value()?.category;
+    return current && !codes.includes(current) ? [...codes, current] : codes;
+  });
   protected readonly point = signal<LatLon | null>(null);
   protected readonly photo = signal<File | null>(null);
   protected readonly tried = signal(false);
@@ -53,6 +59,7 @@ export class LandmarkForm {
   });
 
   constructor() {
+    void this.kinds.load();
     effect(() => {
       const value = this.value();
       this.tried.set(false);

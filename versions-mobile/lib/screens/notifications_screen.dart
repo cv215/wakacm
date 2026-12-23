@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../announcements/announcement_popup.dart';
+import '../announcements/announcements.dart';
 import '../core/api.dart';
 import '../core/i18n.dart';
 import '../core/models.dart';
@@ -94,7 +96,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return i18n.code('notification', item.type).replaceAll('{subject}', subject);
   }
 
-  IconData _icon(AppNotification item) => item.type == 'CONTRIBUTION_TO_FIX'
+  /// « Voir l'annonce » : rouvre la fenêtre de la nouvelle fonctionnalité, même déjà fermée.
+  Future<void> _openAnnouncement(BuildContext context, AppNotification item) async {
+    final found = await Announcements.instance.find(item.subject);
+    if (!context.mounted) return;
+    if (found == null) return Toasts.info(t('announce.gone'));
+    await showAnnouncement(context, found);
+  }
+
+  IconData _icon(AppNotification item) => item.type == 'FEATURE_ANNOUNCED'
+      ? Icons.auto_awesome_rounded
+      : item.type == 'CONTRIBUTION_TO_FIX'
       ? Icons.build_rounded
       : item.type.startsWith('TRIP')
       ? Icons.route_rounded
@@ -148,7 +160,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 I18n.instance.dateTime(item.createdAt),
                               ].join('\n'),
                               // Adresse à corriger : un bouton mène directement à « Mes contributions ».
-                              below: item.type == 'CONTRIBUTION_TO_FIX'
+                              below: item.type == 'FEATURE_ANNOUNCED'
+                                  ? Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: FilledButton.icon(
+                                        style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                                        onPressed: () => _openAnnouncement(context, item),
+                                        icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                                        label: Text(t('announce.see')),
+                                      ),
+                                    )
+                                  : item.type == 'CONTRIBUTION_TO_FIX'
                                   ? Align(
                                       alignment: Alignment.centerLeft,
                                       child: FilledButton.icon(

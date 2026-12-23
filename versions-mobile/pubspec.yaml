@@ -50,6 +50,8 @@ dependencies:
   # Photos, liens
   image_picker: ^1.2.4
   url_launcher: ^6.3.3
+  # Vidéo des annonces de nouvelles fonctionnalités
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:

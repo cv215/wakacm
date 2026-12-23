@@ -1,12 +1,15 @@
-import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AnnouncementDialog } from '../announcements/announcement-dialog';
+import { AnnouncementService } from '../announcements/announcement.service';
 import { AuthService } from '../core/auth.service';
 import { FeatureService } from '../core/feature.service';
 import { Key, TranslatePipe } from '../core/i18n/i18n.service';
 import { LocationService } from '../core/location.service';
 import { FeatureCode } from '../core/models';
 import { NetworkService } from '../core/network.service';
+import { PlaceCategories } from '../core/place-categories';
 import { NavigationService } from '../navigation/navigation.service';
 import { NotificationStore } from '../notifications/notification.store';
 import { Icon, IconName } from '../shared/icon';
@@ -18,7 +21,7 @@ interface Entry { path: string; label: Key; icon: IconName; feature?: FeatureCod
 
 @Component({
   selector: 'app-shell',
-  imports: [DisplayTools, Icon, Logo, Modal, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
+  imports: [AnnouncementDialog, DisplayTools, Icon, Logo, Modal, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
@@ -47,7 +50,7 @@ export class Shell {
     { path: '/signalements', label: 'nav.reports', icon: 'warning', feature: 'REPORTS' },
     { path: '/contributions', label: 'nav.contributions', icon: 'pin-plus', feature: 'CONTRIBUTIONS' },
     { path: '/hors-connexion', label: 'nav.offline', icon: 'download', feature: 'OFFLINE_MAPS' },
-    { path: '/prouver-ma-position', label: 'nav.proof', icon: 'shield-check' },
+    { path: '/prouver-ma-position', label: 'nav.proof', icon: 'shield-check', feature: 'LOCATION_PROOF' },
     { path: '/notifications', label: 'nav.notifications', icon: 'bell', feature: 'NOTIFICATIONS' },
     { path: '/profil', label: 'nav.profile', icon: 'user' },
   ];
@@ -72,6 +75,26 @@ export class Shell {
     });
     effect(() => {
       if (this.auth.user() && !this.auth.user()!.mustChangePassword && this.features.enabled('NOTIFICATIONS')) void this.notifications.refresh();
+    });
+    // Annonces de nouvelles fonctionnalités, montrées à l'ouverture (jamais pendant un guidage).
+    const announcements = inject(AnnouncementService);
+    const ready = () => !!this.auth.user() && !this.auth.user()!.mustChangePassword && !this.navigation.active();
+    effect(() => {
+      if (ready()) untracked(() => void announcements.check());
+    });
+    void inject(PlaceCategories).load();
+    // Une fonctionnalité activée ou coupée par l'administration prend effet en une minute, ou au retour sur l'onglet.
+    const refresh = async (force: boolean) => {
+      if (document.visibilityState !== 'visible' || !this.auth.user()) return;
+      await this.features.load();
+      if (ready()) void announcements.check(force);
+    };
+    const timer = setInterval(() => void refresh(false), 60_000);
+    const onVisible = () => void refresh(true);
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
     });
   }
 

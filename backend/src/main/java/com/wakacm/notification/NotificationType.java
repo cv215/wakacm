@@ -9,6 +9,8 @@ public enum NotificationType {
     CONTRIBUTION_TO_FIX(Group.ALWAYS),
     TRIP_FINISHED(Group.TRIPS), TRIP_SHARED(Group.TRIPS),
     ACCOUNT_ROLE_CHANGED(Group.ALWAYS),
+    /** Nouvelle fonctionnalité disponible : sujet = titre, commentaire = son avantage (langue de la personne). */
+    FEATURE_ANNOUNCED(Group.ALWAYS),
     /** Panne de l'application, pour les superadmins uniquement. */
     SYSTEM_ERROR(Group.ALWAYS);
 

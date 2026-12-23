@@ -310,7 +310,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
     final route = _store.selected;
     if (route == null) return;
     // En voiture, on demande d'abord : la personne conduit, ou elle préfère commander un taxi Ouimoon.
-    if (route.mode == TransportMode.CAR && Storage.instance.get<bool>('taxi.skip') != true) {
+    if (route.mode == TransportMode.CAR &&
+        Features.instance.enabled('TAXI') &&
+        Storage.instance.get<bool>('taxi.skip') != true) {
       final choice = await _askTaxi(route);
       if (!mounted || choice == null) return;
       if (choice == _TaxiChoice.order) return _orderTaxi(route);

@@ -24,7 +24,7 @@ public class FeatureController {
     }
 
     @GetMapping("/api/v1/admin/features")
-    @PreAuthorize("hasAuthority('FEATURES_MANAGE')")
+    @PreAuthorize("hasAnyAuthority('FEATURES_MANAGE', 'ANNOUNCEMENTS_MANAGE')")
     public List<FeatureDtos.AdminFeature> list() {
         return service.listForAdmin();
     }

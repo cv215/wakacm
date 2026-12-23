@@ -24,13 +24,14 @@ import org.springframework.web.multipart.MultipartFile;
 /**
  * Preuve de position : la personne envoie sa position GPS du moment et une photo prise à l'instant. Elle reçoit un
  * lien impossible à deviner (256 bits) qu'elle transmet à qui doit la vérifier (ex. administrateurs KIFAA). Le lien
- * expire au bout de 7 jours ; retiré ou expiré, la photo est effacée.
+ * expire au bout de 72 heures ; retiré ou expiré, la photo est effacée de la base.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class LocationProofService {
-    static final Duration LIFETIME = Duration.ofDays(7);
+    /** Le lien et sa photo ne vivent que 72 heures ; seules les photos d'adresses sont conservées. */
+    static final Duration LIFETIME = Duration.ofHours(72);
     /** Au-delà, la position ne permet pas de dire où était la personne. */
     static final double MAX_ACCURACY_M = 100;
 
@@ -115,7 +116,7 @@ public class LocationProofService {
         proofs.findByUserIdAndPhotoFileIsNotNull(userId).forEach(this::erasePhoto);
     }
 
-    @Scheduled(cron = "0 40 * * * *")
+    @Scheduled(fixedDelay = 600_000, initialDelay = 120_000)
     @Transactional
     public void eraseExpiredPhotos() {
         List<LocationProof> expired = proofs.findTop200ByPhotoFileIsNotNullAndExpiresAtBefore(Instant.now());

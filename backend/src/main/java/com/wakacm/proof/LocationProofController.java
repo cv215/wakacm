@@ -1,5 +1,7 @@
 package com.wakacm.proof;
 
+import com.wakacm.featuremanagement.FeatureCode;
+import com.wakacm.featuremanagement.RequiresFeature;
 import com.wakacm.security.AppPrincipal;
 import com.wakacm.security.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +32,7 @@ public class LocationProofController {
 
     @PostMapping(value = "/api/v1/location-proofs", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @RequiresFeature(FeatureCode.LOCATION_PROOF)
     public LocationProofDtos.Created create(@AuthenticationPrincipal AppPrincipal me, @RequestParam double lat,
                                             @RequestParam double lon, @RequestParam(required = false) Double accuracyM,
                                             @RequestParam(required = false) Boolean mocked,
@@ -39,6 +42,7 @@ public class LocationProofController {
         return service.create(me.id(), lat, lon, accuracyM, mocked, photo, lang);
     }
 
+    /** La liste et le retrait restent possibles même fonctionnalité coupée : chacun peut retirer ses liens. */
     @GetMapping("/api/v1/location-proofs")
     public List<LocationProofDtos.Mine> mine(@AuthenticationPrincipal AppPrincipal me) {
         return service.mine(me.id());

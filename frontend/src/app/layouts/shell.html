@@ -48,6 +48,8 @@
   </nav>
 }
 
+<app-announcement-dialog />
+
 @if (helpOpen()) {
   <app-modal [heading]="'nav.help' | t" (closed)="helpOpen.set(false)">
     <ol class="help"><li>{{ 'help.step1' | t }}</li><li>{{ 'help.step2' | t }}</li><li>{{ 'help.step3' | t }}</li></ol>

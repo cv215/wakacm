@@ -72,7 +72,15 @@ public class FileStorage {
         }
     }
 
+    /** Photos : 5 Mo au plus (l'envoi peut aller jusqu'à 30 Mo, réservés aux vidéos d'annonce). */
+    static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
+    /** Vidéo de présentation d'une fonctionnalité. */
+    public static final long MAX_VIDEO_BYTES = 30L * 1024 * 1024;
+
     public String storeImage(MultipartFile file) {
+        if (file.getSize() > MAX_IMAGE_BYTES) {
+            throw new BusinessException(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE");
+        }
         try {
             BufferedImage image = decode(file.getBytes());
             String name = UUID.randomUUID() + ".jpg";
@@ -81,6 +89,45 @@ public class FileStorage {
         } catch (IOException e) {
             throw BusinessException.badRequest("IMAGE_INVALID");
         }
+    }
+
+    /**
+     * Vidéo MP4 ou WebM, gardée telle quelle : le format est vérifié sur ses premiers octets (pas sur le nom ni le type
+     * annoncé par le navigateur).
+     *
+     * @return nom du fichier enregistré et type MIME
+     */
+    public String[] storeVideo(MultipartFile file) {
+        if (file.getSize() > MAX_VIDEO_BYTES) {
+            throw new BusinessException(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, "VIDEO_TOO_LARGE");
+        }
+        if (file.isEmpty()) {
+            throw BusinessException.badRequest("VIDEO_INVALID");
+        }
+        try {
+            byte[] bytes = file.getBytes();
+            String type = videoType(bytes);
+            if (type == null) {
+                throw BusinessException.badRequest("VIDEO_INVALID");
+            }
+            String name = UUID.randomUUID() + (type.equals("video/mp4") ? ".mp4" : ".webm");
+            save(name, bytes);
+            return new String[] {name, type};
+        } catch (IOException e) {
+            throw BusinessException.badRequest("VIDEO_INVALID");
+        }
+    }
+
+    /** MP4 (boîte « ftyp » au 5e octet) ou WebM (en-tête EBML), sinon null. */
+    static String videoType(byte[] b) {
+        if (b.length > 12 && b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p') {
+            return "video/mp4";
+        }
+        if (b.length > 4 && (b[0] & 0xFF) == 0x1A && (b[1] & 0xFF) == 0x45 && (b[2] & 0xFF) == 0xDF
+                && (b[3] & 0xFF) == 0xA3) {
+            return "video/webm";
+        }
+        return null;
     }
 
     public Resource load(String name) {

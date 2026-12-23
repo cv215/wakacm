@@ -290,7 +290,9 @@ public class LandmarkService {
             landmark.setAccuracyM(null);
         }
         landmark.setAddressKey(landmark.getStatus() == ContributionStatus.REJECTED ? null : addressKey);
+        // Une catégorie retirée n'est plus proposée, sauf au lieu qui l'avait déjà.
         landmark.setCategory(categories.findByCode(request.category())
+                .filter(c -> c.isActive() || landmark.getCategory() != null && c.getId().equals(landmark.getCategory().getId()))
                 .orElseThrow(() -> BusinessException.badRequest("CATEGORY_UNKNOWN")));
         landmark.setName(name);
         landmark.setDescription(request.description());

@@ -19,6 +19,7 @@ const _featureOf = {
   '/contributions': 'CONTRIBUTIONS',
   '/notifications': 'NOTIFICATIONS',
   '/hors-connexion': 'OFFLINE_MAPS',
+  '/prouver-ma-position': 'LOCATION_PROOF',
 };
 
 const _guestOnly = ['/connexion', '/inscription'];

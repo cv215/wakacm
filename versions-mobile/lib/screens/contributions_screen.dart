@@ -9,6 +9,7 @@ import '../core/api.dart';
 import '../core/i18n.dart';
 import '../core/location.dart';
 import '../core/models.dart';
+import '../core/place_categories.dart';
 import '../core/session.dart';
 import '../ui/icons.dart';
 import '../ui/opening_hours.dart';
@@ -493,7 +494,18 @@ class _AddressForm extends StatefulWidget {
 }
 
 class _AddressFormState extends State<_AddressForm> {
-  static final _categories = ['HOME', 'SHOP', ...landmarkCategories.where((c) => c != 'HOME' && c != 'SHOP')];
+  /// Domicile et commerce d'abord, puis les catégories du serveur (dont celles ajoutées par l'administration) ;
+  /// la catégorie d'une adresse à corriger reste proposée même si elle a été retirée.
+  List<String> get _categories {
+    final codes = PlaceCategories.instance.codes.where((c) => c != 'HOME' && c != 'SHOP').toList();
+    final current = widget.initial?.category;
+    return [
+      'HOME',
+      'SHOP',
+      ...codes,
+      if (current != null && current != 'HOME' && current != 'SHOP' && !codes.contains(current)) current,
+    ];
+  }
 
   LivePosition? _position;
   _Area? _area;
@@ -522,13 +534,16 @@ class _AddressFormState extends State<_AddressForm> {
     super.initState();
     _name.addListener(_refresh);
     _sector.addListener(_refresh);
+    PlaceCategories.instance.load().then((_) {
+      if (mounted) setState(() {});
+    });
     final place = widget.initial;
     if (place != null) {
       _name.text = place.name;
       _sector.text = place.sector ?? '';
       _localNames.text = place.localNames.join(', ');
       _description.text = place.description ?? '';
-      _category = _categories.contains(place.category) ? place.category : _category;
+      _category = place.category.isEmpty ? _category : place.category;
       _opening = place.openingTime ?? '';
       _closing = place.closingTime ?? '';
       if (!widget.needPosition) {

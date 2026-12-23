@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'announcements/announcement_popup.dart';
 import 'app/router.dart';
 import 'core/api.dart';
 import 'core/error_reporter.dart';
 import 'core/i18n.dart';
 import 'core/location.dart';
 import 'core/network.dart';
+import 'core/place_categories.dart';
 import 'core/session.dart';
 import 'core/storage.dart';
 import 'navigation/navigation_service.dart';
@@ -34,6 +38,7 @@ Future<void> main() async {
   ]);
   ThemeController.instance.init();
   Features.instance.init();
+  PlaceCategories.instance.init();
   await Session.instance.restore();
   // Inscrivent leurs réactions (langue, déconnexion, retour du réseau) dès le démarrage.
   PlannerStore.instance;
@@ -59,14 +64,57 @@ class WakacmApp extends StatefulWidget {
   State<WakacmApp> createState() => _WakacmAppState();
 }
 
-class _WakacmAppState extends State<WakacmApp> {
+class _WakacmAppState extends State<WakacmApp> with WidgetsBindingObserver {
   /// L'ouverture animée se joue une fois par lancement, par-dessus la première page qui se prépare dessous.
   bool _intro = true;
+  Timer? _timer;
+  int? _userId;
 
   @override
   void initState() {
     super.initState();
     introPlaying.value = true;
+    WidgetsBinding.instance.addObserver(this);
+    // Une fonctionnalité activée ou coupée par l'administration prend effet en une minute, ou au retour dans l'app.
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) => _refresh(force: false));
+    Session.instance.addListener(_onSession);
+    unawaited(PlaceCategories.instance.load());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    Session.instance.removeListener(_onSession);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh(force: true);
+  }
+
+  Future<void> _refresh({required bool force}) async {
+    if (!Session.instance.signedIn || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    await Features.instance.load();
+    _announce(force: force);
+  }
+
+  /// Nouveau compte ouvert : ses annonces sont vérifiées tout de suite.
+  void _onSession() {
+    final id = Session.instance.user?.id;
+    if (id == _userId) return;
+    _userId = id;
+    if (id != null && !_intro) _announce(force: true);
+  }
+
+  /// Annonces de nouvelles fonctionnalités, jamais pendant le guidage ni avant la fin de l'animation d'ouverture.
+  void _announce({bool force = false}) {
+    final user = Session.instance.user;
+    final context = rootNavigator.currentContext;
+    if (user == null || user.mustChangePassword || _intro || context == null) return;
+    if (widget.router.routerDelegate.currentConfiguration.uri.path.startsWith('/guidage')) return;
+    unawaited(showPendingAnnouncements(context, force: force));
   }
 
   @override
@@ -89,6 +137,8 @@ class _WakacmAppState extends State<WakacmApp> {
                   onDone: () {
                     setState(() => _intro = false);
                     introPlaying.value = false;
+                    _userId = Session.instance.user?.id;
+                    _announce();
                   },
                 ),
             ],

@@ -23,8 +23,9 @@ spring:
     clean-disabled: true
   servlet:
     multipart:
-      max-file-size: 5MB
-      max-request-size: 6MB
+      # 5 Mo pour les photos (vérifié dans FileStorage) ; jusqu'à 30 Mo pour une vidéo d'annonce.
+      max-file-size: 30MB
+      max-request-size: 31MB
   mail:
     host: ${WAKACM_SMTP_HOST:}
     port: ${WAKACM_SMTP_PORT:587}

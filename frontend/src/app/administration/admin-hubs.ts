@@ -21,6 +21,7 @@ export const PLACES: HubData = {
   text: 'admin.placesGeographyText',
   tabs: [
     { key: 'lieux', label: 'admin.usefulPlaces', permissions: ['LANDMARKS_MANAGE'], load: () => import('./admin-landmarks.page').then((m) => m.AdminLandmarksPage) },
+    { key: 'categories', label: 'categories.title', permissions: ['CATEGORIES_MANAGE'], load: () => import('./admin-categories.page').then((m) => m.AdminCategoriesPage) },
     { key: 'etablissements', label: 'nav.businesses', permissions: ['BUSINESSES_MANAGE'], load: () => import('./admin-businesses.page').then((m) => m.AdminBusinessesPage) },
     { key: 'geographie', label: 'admin.citiesAndDistricts', permissions: ['GEOGRAPHY_MANAGE'], load: () => import('./admin-geography.page').then((m) => m.AdminGeographyPage) },
   ],
@@ -31,7 +32,7 @@ export const SETTINGS: HubData = {
   title: 'admin.settingsHub',
   text: 'admin.settingsHubText',
   tabs: [
-    { key: 'fonctionnalites', label: 'admin.features', permissions: ['FEATURES_MANAGE'], load: () => import('../feature-management/admin-features.page').then((m) => m.AdminFeaturesPage) },
+    { key: 'fonctionnalites', label: 'admin.features', permissions: ['FEATURES_MANAGE', 'ANNOUNCEMENTS_MANAGE'], load: () => import('../feature-management/admin-features.page').then((m) => m.AdminFeaturesPage) },
     { key: 'systeme', label: 'admin.system', permissions: ['SETTINGS_MANAGE'], load: () => import('./admin-settings.page').then((m) => m.AdminSettingsPage) },
     { key: 'surveillance', label: 'admin.monitoring', permissions: ['MONITORING_VIEW'], load: () => import('./admin-monitoring.page').then((m) => m.AdminMonitoringPage) },
     { key: 'journal', label: 'admin.auditLog', permissions: ['LOGS_VIEW'], load: () => import('./admin-logs.page').then((m) => m.AdminLogsPage) },

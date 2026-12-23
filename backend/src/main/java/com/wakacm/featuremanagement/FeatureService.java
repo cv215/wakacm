@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -19,6 +20,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 @RequiredArgsConstructor
 public class FeatureService {
+    /** Une fonctionnalité vient d'être activée, coupée ou programmée (annoncée après l'enregistrement). */
+    public record FeatureChanged(FeatureCode code) {}
+
     /** État d'une fonctionnalité, gardé en mémoire : il est consulté à presque chaque requête. */
     record Flag(FeatureState state, int percentage, Instant startsAt, Instant endsAt, Map<String, Integer> config) {}
 
@@ -30,6 +34,7 @@ public class FeatureService {
     private final FeatureFlagRepository repository;
     private final AdminLogService adminLog;
     private final TransactionTemplate transactions;
+    private final ApplicationEventPublisher events;
     private volatile Snapshot snapshot;
 
     public FeatureDtos.ActiveFeatures activeFor(AppPrincipal principal) {
@@ -65,6 +70,20 @@ public class FeatureService {
         }
         // Répartition stable : un utilisateur garde la fonctionnalité quand le pourcentage augmente.
         return principal != null && Math.floorMod((code.name() + principal.id()).hashCode(), 100) < flag.percentage();
+    }
+
+    /** Relit l'état en base à la prochaine consultation. */
+    public void refresh() {
+        snapshot = null;
+    }
+
+    /** Active pour tout le monde en ce moment (hors pourcentage) : moment de publier son annonce. */
+    public boolean isLive(FeatureCode code) {
+        Flag flag = flags().get(code);
+        Instant now = Instant.now();
+        return flag != null && flag.state() == FeatureState.ENABLED
+                && (flag.startsAt() == null || !now.isBefore(flag.startsAt()))
+                && (flag.endsAt() == null || now.isBefore(flag.endsAt()));
     }
 
     public int config(FeatureCode code, String key) {
@@ -130,6 +149,7 @@ public class FeatureService {
         }
         forget();
         adminLog.record(actor, "FEATURE_UPDATED", flag.getCode().name(), before + " -> " + describe(flag));
+        events.publishEvent(new FeatureChanged(flag.getCode()));
         return toAdmin(flag);
     }
 
@@ -144,6 +164,7 @@ public class FeatureService {
         flag.rollout().setEndsAt(request.endsAt());
         forget();
         adminLog.record(actor, "FEATURE_SCHEDULED", flag.getCode().name(), before + " -> " + describe(flag));
+        events.publishEvent(new FeatureChanged(flag.getCode()));
         return toAdmin(flag);
     }
 

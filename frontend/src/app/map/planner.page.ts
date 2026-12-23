@@ -287,7 +287,7 @@ export class PlannerPage {
     const route = this.store.selected();
     if (!route) return;
     // En voiture, on demande d'abord si la personne conduit ou si elle préfère commander un taxi.
-    if (route.mode === 'CAR' && !storage.get<boolean>(TAXI_SKIP)) {
+    if (route.mode === 'CAR' && this.features.enabled('TAXI') && !storage.get<boolean>(TAXI_SKIP)) {
       this.taxiDontAsk = false;
       this.taxiOpen.set(true);
       return;

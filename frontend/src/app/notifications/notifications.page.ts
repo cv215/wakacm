@@ -6,6 +6,7 @@ import { AppNotification, Page } from '../core/models';
 import { ToastService } from '../core/toast.service';
 import { Icon, IconName } from '../shared/icon';
 import { Pager } from '../shared/pager';
+import { AnnouncementService } from '../announcements/announcement.service';
 import { NotificationStore } from './notification.store';
 
 @Component({
@@ -19,7 +20,7 @@ import { NotificationStore } from './notification.store';
         <ul class="list">
           @for (item of p.items; track item.id) {
             <li [class.unread]="!item.read"><span class="tile"><app-icon [name]="icon(item)" /></span>
-              <div class="grow"><strong>{{ title(item) }}</strong>@if (item.comment) { <p>{{ item.comment }}</p> }@if (item.type === 'CONTRIBUTION_TO_FIX') { <a class="btn small fix" routerLink="/contributions"><app-icon name="wrench" [size]="16" />{{ 'fix.correct' | t }}</a> }<p class="muted small-text">{{ i18n.dateTime(item.createdAt) }}</p></div>
+              <div class="grow"><strong>{{ title(item) }}</strong>@if (item.comment) { <p>{{ item.comment }}</p> }@if (item.type === 'FEATURE_ANNOUNCED') { <button type="button" class="btn small fix" (click)="showAnnouncement(item)"><app-icon name="star" [size]="16" />{{ 'announce.see' | t }}</button> }@if (item.type === 'CONTRIBUTION_TO_FIX') { <a class="btn small fix" routerLink="/contributions"><app-icon name="wrench" [size]="16" />{{ 'fix.correct' | t }}</a> }<p class="muted small-text">{{ i18n.dateTime(item.createdAt) }}</p></div>
               @if (!item.read) { <button type="button" class="link" [disabled]="busy().has(item.id + '') || busy().has('all')" [attr.aria-busy]="busy().has(item.id + '')" (click)="read(item)">{{ busy().has(item.id + '') ? ('common.loading' | t) : ('notifications.read' | t) }}</button> }</li>
           } @empty { <li class="card empty">{{ 'notifications.empty' | t }}</li> }
         </ul>
@@ -33,6 +34,7 @@ export class NotificationsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastService);
+  private readonly announcements = inject(AnnouncementService);
   protected readonly page = signal<Page<AppNotification> | null>(null);
   /** Marquages en cours : le serveur peut mettre plusieurs secondes à répondre, un second clic ne sert à rien. */
   protected readonly busy = signal<ReadonlySet<string>>(new Set());
@@ -57,6 +59,11 @@ export class NotificationsPage {
     await this.mark('/notifications/read-all', 'all');
   }
 
+  async showAnnouncement(item: AppNotification): Promise<void> {
+    if (!item.read) void this.read(item);
+    if (!(await this.announcements.open(item.subject))) this.toasts.info(this.i18n.t('announce.gone'));
+  }
+
   title(item: AppNotification): string {
     const subject = item.type.startsWith('REPORT') ? this.i18n.code('reportType', item.subject ?? '')
       : item.type === 'ACCOUNT_ROLE_CHANGED' ? this.i18n.code('role', item.subject ?? '') : item.subject ?? '';
@@ -65,6 +72,7 @@ export class NotificationsPage {
 
   icon(item: AppNotification): IconName {
     if (item.type === 'CONTRIBUTION_TO_FIX') return 'wrench';
+    if (item.type === 'FEATURE_ANNOUNCED') return 'star';
     return item.type.startsWith('TRIP') ? 'route' : item.type.startsWith('REPORT') ? 'warning' : item.type.startsWith('ACCOUNT') ? 'shield' : 'pin-plus';
   }
 

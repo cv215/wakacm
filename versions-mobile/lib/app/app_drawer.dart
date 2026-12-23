@@ -60,7 +60,7 @@ class AppDrawer extends StatelessWidget {
                   if (on('REPORTS')) entry(Icons.campaign_outlined, t('nav.reports'), '/signalements'),
                   if (on('CONTRIBUTIONS'))
                     entry(Icons.add_location_alt_outlined, t('nav.contributions'), '/contributions'),
-                  entry(Icons.verified_user_rounded, t('nav.proof'), '/prouver-ma-position'),
+                  if (on('LOCATION_PROOF')) entry(Icons.verified_user_rounded, t('nav.proof'), '/prouver-ma-position'),
                   if (on('OFFLINE_MAPS'))
                     entry(Icons.download_for_offline_outlined, t('nav.offline'), '/hors-connexion'),
                   if (on('NOTIFICATIONS'))

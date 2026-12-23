@@ -3,7 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../core/api';
 import { CodePipe, TranslatePipe } from '../core/i18n/i18n.service';
 import { LivePosition } from '../core/location.service';
-import { LANDMARK_CATEGORIES, Landmark } from '../core/models';
+import { Landmark } from '../core/models';
+import { PlaceCategories } from '../core/place-categories';
 import { HoursField } from '../shared/hours-field';
 import { PhotoField } from '../shared/photo-field';
 import { OnSitePosition } from './on-site-position';
@@ -35,7 +36,7 @@ export interface AddressSubmission { place: AddressInput; photo: File | null }
         <label class="field"><span>{{ 'address.sector' | t }}</span><input type="text" name="sector" [ngModel]="sector()" (ngModelChange)="sector.set($event)" maxlength="100" autocomplete="off" [placeholder]="'address.sectorPlaceholder' | t"><small>{{ 'address.sectorHint' | t }}</small></label>
         <label class="field"><span>{{ 'address.name' | t }}</span><input type="text" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" maxlength="150" autocomplete="off" required [placeholder]="'address.namePlaceholder' | t" [attr.aria-invalid]="tried() && !name().trim()"></label>
         @if (preview(); as address) { <div class="preview" aria-live="polite"><span class="small-text">{{ 'address.preview' | t }}</span><strong>{{ address }}</strong></div> }
-        <label class="field"><span>{{ 'address.kind' | t }}</span><select name="category" [ngModel]="category()" (ngModelChange)="category.set($event)">@for (c of categories; track c) { <option [value]="c">{{ c | code: 'category' }}</option> }</select></label>
+        <label class="field"><span>{{ 'address.kind' | t }}</span><select name="category" [ngModel]="category()" (ngModelChange)="category.set($event)">@for (c of categories(); track c) { <option [value]="c">{{ c | code: 'category' }}</option> }</select></label>
         @if (needsHours()) { <app-hours-field [(opening)]="opening" [(closing)]="closing" [invalid]="tried() && !hoursGiven()" /> }
         <app-photo-field [(photo)]="photo" />
         @if (tried() && photoRequired() && !photo()) { <p class="error-text small-text" role="alert">{{ 'fix.photoMissing' | t }}</p> }
@@ -66,7 +67,13 @@ export class AddressForm {
   readonly needPosition = input(true);
   /** La photo est en cause : une nouvelle est demandée. */
   readonly photoRequired = input(false);
-  protected readonly categories = ['HOME', 'SHOP', ...LANDMARK_CATEGORIES.filter((c) => c !== 'HOME' && c !== 'SHOP')];
+  private readonly kinds = inject(PlaceCategories);
+  /** Domicile et commerce d'abord ; les catégories ajoutées par l'administration suivent, la catégorie actuelle reste choisie. */
+  protected readonly categories = computed(() => {
+    const codes = this.kinds.codes().filter((c) => c !== 'HOME' && c !== 'SHOP');
+    const current = this.initial()?.category;
+    return ['HOME', 'SHOP', ...codes, ...(current && current !== 'HOME' && current !== 'SHOP' && !codes.includes(current) ? [current] : [])];
+  });
   protected readonly position = signal<LivePosition | null>(null);
   protected readonly area = signal<Area | null>(null);
   protected readonly failed = signal(false);
@@ -92,6 +99,7 @@ export class AddressForm {
   });
 
   constructor() {
+    void this.kinds.load();
     effect(() => {
       const place = this.initial();
       if (!place) return;

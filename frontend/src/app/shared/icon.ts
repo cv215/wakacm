@@ -9,6 +9,7 @@ import {
   BedDouble, Castle, Fuel, GraduationCap, Hospital, Pill, School, ShoppingBag, ShoppingCart, Signpost, Store,
   UtensilsCrossed, Wrench, Copy, SwitchCamera, Aperture,
 } from 'lucide';
+import { customCategories } from '../core/category-registry';
 
 /** Silhouette de marcheur de la maquette (tracé Tabler Icons, licence MIT), absente de Lucide. */
 const WALKER: IconNode = [
@@ -42,7 +43,12 @@ export const categoryIcon = (category: string): IconName =>
     SUPERMARKET: 'cart', SHOP: 'bag', GARAGE: 'wrench', SCHOOL: 'school', UNIVERSITY: 'graduation', CHIEFDOM: 'castle',
     CROSSROADS: 'signpost', ADMINISTRATION: 'landmark', MONUMENT: 'landmark', TOURISM: 'camera', STREET: 'route',
     CITY: 'building',
-  }) as Record<string, IconName>)[category] ?? 'pin';
+  }) as Record<string, IconName>)[category] ?? customIcon(category);
+
+const customIcon = (category: string): IconName => {
+  const icon = customCategories()[category]?.icon;
+  return icon && icon in ICONS ? (icon as IconName) : 'pin';
+};
 
 export const MODE_ICONS = { WALK: 'walk', BICYCLE: 'bike', MOTORCYCLE: 'moto', CAR: 'car' } as const;
 

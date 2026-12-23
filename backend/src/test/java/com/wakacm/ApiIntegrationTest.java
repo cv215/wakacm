@@ -710,6 +710,8 @@ class ApiIntegrationTest {
         String token = created.path("token").asText();
         assertThat(token).hasSizeGreaterThanOrEqualTo(43);
         assertThat(created.path("url").asText()).endsWith("/preuve/" + token);
+        assertThat(java.time.Duration.between(java.time.Instant.now(),
+                java.time.Instant.parse(created.path("expiresAt").asText())).toHours()).isBetween(71L, 72L);
 
         // Sans compte : le lien suffit pour voir la personne, le point, la précision, l'heure et la photo.
         JsonNode seen = call(get("/api/v1/proofs/" + token), null, null, 200, null);
@@ -734,6 +736,83 @@ class ApiIntegrationTest {
         call(get("/api/v1/proofs/" + token), null, null, 404, "PROOF_EXPIRED");
         call(get("/api/v1/proofs/" + token + "/photo"), null, null, 404, "PROOF_EXPIRED");
         assertThat(call(get(url), user, null, 200, null).get(0).path("active").asBoolean()).isFalse();
+    }
+
+    @Test
+    void featureAnnouncementIsSentWhenTheFeatureIsSwitchedOn() throws Exception {
+        String user = token(register(email()));
+        long id = featureId("LOCATION_PROOF");
+        String url = "/api/v1/admin/announcements/LOCATION_PROOF";
+        // Coupée : plus de création de preuve.
+        call(put("/api/v1/admin/features/" + id), admin, "{\"state\":\"DISABLED\",\"percentage\":100}", 200, null);
+        MockMultipartFile photo = new MockMultipartFile("photo", "p.png", "image/png", png());
+        call(multipart("/api/v1/location-proofs").file(photo).param("lat", "3.9").param("lon", "11.5")
+                .param("accuracyM", "8"), user, null, 403, "FEATURE_DISABLED");
+
+        String text = """
+                {"titleFr":"Prouvez votre position","titleEn":"Prove your location",
+                 "benefitFr":"KIFAA certifie que vous êtes sur place.","benefitEn":"KIFAA certifies you are there.",
+                 "howToFr":"Menu, Prouver ma position, photo puis lien.","howToEn":"Menu, Prove my location."}""";
+        call(put(url), user, text, 403, null);
+        call(put(url), admin, text, 200, null);
+        byte[] mp4 = new byte[64];
+        System.arraycopy("ftypisom".getBytes(), 0, mp4, 4, 8);
+        call(multipart(url + "/video").file(new MockMultipartFile("file", "v.txt", "text/plain", "pas une vidéo".getBytes())),
+                admin, null, 400, "VIDEO_INVALID");
+        assertThat(call(multipart(url + "/video").file(new MockMultipartFile("file", "v.mp4", "video/mp4", mp4)),
+                admin, null, 200, null).path("hasVideo").asBoolean()).isTrue();
+        JsonNode ready = call(post(url + "/publish"), admin, null, 200, null);
+        assertThat(ready.path("ready").asBoolean()).isTrue();
+        assertThat(ready.has("publishedAt")).as("attend l'activation").isFalse();
+        assertThat(call(get("/api/v1/announcements/pending"), user, null, 200, null)).isEmpty();
+
+        // Activée : notification et annonce à l'ouverture, une seule fois.
+        call(put("/api/v1/admin/features/" + id), admin, "{\"state\":\"ENABLED\",\"percentage\":100}", 200, null);
+        JsonNode pending = call(get("/api/v1/announcements/pending"), user, null, 200, null);
+        assertThat(pending).hasSize(1);
+        assertThat(pending.get(0).path("titleEn").asText()).isEqualTo("Prove your location");
+        assertThat(pending.get(0).path("hasVideo").asBoolean()).isTrue();
+        long announcement = pending.get(0).path("id").asLong();
+        JsonNode notes = call(get("/api/v1/notifications"), user, null, 200, null).path("page").path("items");
+        assertThat(notes.toString()).contains("FEATURE_ANNOUNCED").contains("Prouvez votre position");
+        mvc.perform(auth(get("/api/v1/announcements/" + announcement + "/video"), user))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .contentType("video/mp4"));
+        call(post("/api/v1/announcements/" + announcement + "/seen"), user, null, 204, null);
+        assertThat(call(get("/api/v1/announcements/pending"), user, null, 200, null)).isEmpty();
+        assertThat(call(get("/api/v1/announcements"), user, null, 200, null).get(0).path("id").asLong()).isEqualTo(announcement);
+        call(delete(url), admin, null, 204, null);
+    }
+
+    @Test
+    void administratorsAddPlaceCategoriesThatPeopleCanUse() throws Exception {
+        String user = token(register(email()));
+        String url = "/api/v1/admin/landmark-categories";
+        String edit = """
+                {"labelFr":"Salle de fête %s","labelEn":"Party hall %s","icon":"star"}""";
+        String suffix = String.valueOf(System.nanoTime() % 100000);
+        call(post(url), user, edit.formatted(suffix, suffix), 403, null);
+        call(post(url), admin, "{\"labelFr\":\"X\",\"labelEn\":\"X\",\"icon\":\"rocket\"}", 400, null);
+        JsonNode created = call(post(url), admin, edit.formatted(suffix, suffix), 201, null);
+        String code = created.path("code").asText();
+        assertThat(code).isEqualTo("SALLE_DE_FETE_" + suffix);
+        call(post(url), admin, edit.formatted(suffix, suffix), 409, "CATEGORY_EXISTS");
+        assertThat(call(get("/api/v1/landmark-categories"), null, null, 200, null).toString()).contains(code);
+
+        String place = """
+                {"name":"Salle Les Palmiers %s","category":"%s","city":"Yaoundé","neighborhood":"Mvan","lat":3.8%s,"lon":%s,"accuracyM":7,
+                 "openingTime":"08:00","closingTime":"23:00"}""";
+        call(post("/api/v1/contributions"), user, place.formatted(suffix, code, suffix, "11.51"), 201, null);
+
+        long id = created.path("id").asLong();
+        call(put(url + "/" + id), admin, """
+                {"labelFr":"Salle de fête %s","labelEn":"Party hall %s","icon":"star","active":false}"""
+                .formatted(suffix, suffix), 200, null);
+        assertThat(call(get("/api/v1/landmark-categories"), null, null, 200, null).toString()).doesNotContain(code);
+        call(post("/api/v1/contributions"), user, place.formatted(suffix + "b", code, suffix, "11.56"), 400,
+                "CATEGORY_UNKNOWN");
+        assertThat(call(get(url), admin, null, 200, null).toString()).contains(code);
     }
 
     @Test
