@@ -31,6 +31,8 @@ services:
       - { key: WAKACM_SUPERADMIN_INITIAL_PASSWORD, sync: false }
       - { key: WAKACM_CORS_ORIGINS, sync: false }
       - { key: WAKACM_FRONTEND_URL, sync: false }
+      - { key: WAKACM_KIFAA_API_URL, sync: false }
+      - { key: WAKACM_KIFAA_SECRET, sync: false }
       - { key: WAKACM_SMTP_HOST, sync: false }
       - { key: WAKACM_SMTP_USERNAME, sync: false }
       - { key: WAKACM_SMTP_PASSWORD, sync: false }

@@ -84,6 +84,26 @@ public class LocationProofService {
                 proof.getExpiresAt(), proof.getViews());
     }
 
+    /** Pour l'envoi à KIFAA : la preuve telle qu'enregistrée (photo comprise), sans compter de consultation. */
+    @Transactional(readOnly = true)
+    public Snapshot snapshot(String token) {
+        LocationProof proof = loadActive(token);
+        User user = users.findById(proof.getUserId()).orElseThrow(() -> BusinessException.notFound("PROOF_EXPIRED"));
+        String person = Stream.of(user.getFirstName(), user.getLastName()).filter(s -> s != null && !s.isBlank())
+                .collect(Collectors.joining(" "));
+        byte[] bytes;
+        try (var in = storage.load(proof.getPhotoFile()).getInputStream()) {
+            bytes = in.readAllBytes();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Photo de preuve illisible", e);
+        }
+        return new Snapshot(new LocationProofDtos.View(reference(proof), person, proof.getLatitude(), proof.getLongitude(),
+                proof.getAccuracyM(), proof.getMocked(), proof.getAddress(), proof.getCreatedAt(), proof.getExpiresAt(),
+                proof.getViews()), bytes);
+    }
+
+    public record Snapshot(LocationProofDtos.View view, byte[] photo) {}
+
     @Transactional(readOnly = true)
     public Resource photo(String token) {
         return storage.load(loadActive(token).getPhotoFile());

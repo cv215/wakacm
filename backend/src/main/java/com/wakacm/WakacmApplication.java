@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
-@EnableConfigurationProperties(WakacmProperties.class)
+@EnableConfigurationProperties({WakacmProperties.class, com.wakacm.proof.kifaa.KifaaLinkProperties.class})
 @EnableScheduling
 public class WakacmApplication {
     public static void main(String[] args) {

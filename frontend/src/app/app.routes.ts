@@ -33,6 +33,7 @@ export const routes: Routes = [
           { path: 'notifications', canActivate: [featureEnabled('NOTIFICATIONS')], loadComponent: () => import('./notifications/notifications.page').then((m) => m.NotificationsPage) },
           { path: 'hors-connexion', canActivate: [featureEnabled('OFFLINE_MAPS')], loadComponent: () => import('./map/offline.page').then((m) => m.OfflinePage) },
           { path: 'prouver-ma-position', canActivate: [featureEnabled('LOCATION_PROOF')], loadComponent: () => import('./proof/location-proof.page').then((m) => m.LocationProofPage) },
+          { path: 'livraison-kifaa', title: 'MyWakaCM — Livraison KIFAA', canActivate: [featureEnabled('LOCATION_PROOF')], loadComponent: () => import('./proof/kifaa-arrival.page').then((m) => m.KifaaArrivalPage) },
           { path: 'profil', loadComponent: () => import('./profile/profile.page').then((m) => m.ProfilePage) },
           {
             path: 'administration',

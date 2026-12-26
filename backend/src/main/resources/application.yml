@@ -89,6 +89,11 @@ wakacm:
   voice:
     url: ${WAKACM_VOICE_URL:http://localhost:5050}
   user-agent: ${WAKACM_USER_AGENT:MyWakaCM/1.0 (+https://www.mywakacm.com)}
+  # Liaison KIFAA : arrivée du livreur (position + photo du lieu). Même secret que KIFAA (32 caractères minimum).
+  kifaa:
+    api-url: ${WAKACM_KIFAA_API_URL:}
+    shared-secret: ${WAKACM_KIFAA_SECRET:}
+    timeout-seconds: ${WAKACM_KIFAA_TIMEOUT_SECONDS:20}
   # Adresses qui reçoivent aussi les alertes de panne (séparées par des virgules), en plus des superadmins.
   alert-emails: ${WAKACM_ALERT_EMAILS:}
   # Cache partagé des recherches : redis://… ou rediss://… (Render Key Value, Upstash). Vide : cache en mémoire.
