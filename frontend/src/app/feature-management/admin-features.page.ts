@@ -71,20 +71,20 @@ type Decision = 'APPROVE' | 'CHANGES' | 'REJECT';
       <app-modal [heading]="'features.paidTitle' | t: { name: (c.code | code: 'feature') }" [width]="520" (closed)="confirming.set(null)">
         <p>{{ 'features.paidText' | t }}</p>
         <label class="field"><span>{{ 'features.paidType' | t: { code: c.code } }}</span><input type="text" name="confirmation" autocomplete="off" [(ngModel)]="confirmation" [placeholder]="c.code"></label>
-        <div class="row end mt"><button type="button" class="btn ghost" (click)="confirming.set(null)">{{ 'common.cancel' | t }}</button><button type="button" class="btn" [disabled]="busy() || confirmation.trim() !== c.code" (click)="setState(c, 'ENABLED', confirmation.trim())">{{ 'features.paidConfirm' | t }}</button></div>
+        <div class="hrow end mt"><button type="button" class="btn ghost" (click)="confirming.set(null)">{{ 'common.cancel' | t }}</button><button type="button" class="btn" [disabled]="busy() || confirmation.trim() !== c.code" (click)="setState(c, 'ENABLED', confirmation.trim())">{{ 'features.paidConfirm' | t }}</button></div>
       </app-modal>
     }
     @if (reviewing(); as r) {
       <app-modal [heading]="$any('features.decision.' + r.decision) | t: { name: (r.item.code | code: 'feature') }" [width]="520" (closed)="reviewing.set(null)">
         <p class="muted">{{ $any('features.decisionText.' + r.decision) | t }}</p>
         <label class="field"><span>{{ (r.decision === 'APPROVE' ? 'features.noteOptional' : 'features.noteRequired') | t }}</span><textarea name="note" rows="3" maxlength="500" [(ngModel)]="r.note"></textarea></label>
-        <div class="row end mt"><button type="button" class="btn ghost" (click)="reviewing.set(null)">{{ 'common.cancel' | t }}</button><button type="button" class="btn" [class.danger]="r.decision === 'REJECT'" [disabled]="busy() || (r.decision !== 'APPROVE' && !r.note.trim())" (click)="review(r.item, r.decision, r.note)">{{ $any('features.do.' + r.decision) | t }}</button></div>
+        <div class="hrow end mt"><button type="button" class="btn ghost" (click)="reviewing.set(null)">{{ 'common.cancel' | t }}</button><button type="button" class="btn" [class.danger]="r.decision === 'REJECT'" [disabled]="busy() || (r.decision !== 'APPROVE' && !r.note.trim())" (click)="review(r.item, r.decision, r.note)">{{ $any('features.do.' + r.decision) | t }}</button></div>
       </app-modal>
     }
     @if (turningOff(); as off) {
       <app-modal [heading]="'features.offTitle' | t: { name: (off.code | code: 'feature') }" [width]="480" (closed)="turningOff.set(null)">
         <p>{{ 'features.offText' | t }}</p>
-        <div class="row end mt"><button type="button" class="btn ghost" (click)="turningOff.set(null)">{{ 'common.cancel' | t }}</button><button type="button" class="btn danger" [disabled]="busy()" (click)="setState(off, 'DISABLED')">{{ 'features.off' | t }}</button></div>
+        <div class="hrow end mt"><button type="button" class="btn ghost" (click)="turningOff.set(null)">{{ 'common.cancel' | t }}</button><button type="button" class="btn danger" [disabled]="busy()" (click)="setState(off, 'DISABLED')">{{ 'features.off' | t }}</button></div>
       </app-modal>
     }
     @if (editing(); as e) {
@@ -113,14 +113,14 @@ type Decision = 'APPROVE' | 'CHANGES' | 'REJECT';
           <fieldset class="video"><legend>{{ 'announce.video' | t }}</legend>
             <p class="muted small-text">{{ 'announce.videoHint' | t }}</p>
             @if (videoUrl(); as url) { <video [src]="url" controls playsinline preload="metadata"></video> }
-            <div class="row gap">
+            <div class="hrow gap">
               <label class="btn ghost small file"><app-icon name="camera" [size]="15" />{{ (current()?.hasVideo ? 'announce.replaceVideo' : 'announce.addVideo') | t }}
                 <input type="file" accept="video/mp4,video/webm" [disabled]="busy() || !current()" (change)="pickVideo($event)"></label>
               @if (current()?.hasVideo) { <button type="button" class="btn ghost small" [disabled]="busy()" (click)="removeVideo()"><app-icon name="trash" [size]="15" />{{ 'announce.removeVideo' | t }}</button> }
             </div>
             @if (!current()) { <small class="muted">{{ 'announce.saveFirst' | t }}</small> }
           </fieldset>
-          <div class="row end mt actions">
+          <div class="hrow end mt actions">
             @if (current()) { <button type="button" class="btn ghost danger-text" [disabled]="busy()" (click)="deleteAnnouncement()">{{ 'common.delete' | t }}</button> }
             <button class="btn ghost" [disabled]="busy() || !complete(w.text)">{{ 'common.save' | t }}</button>
             <button type="button" class="btn" [disabled]="busy() || !complete(w.text) || !!current()?.publishedAt" (click)="publish()"><app-icon name="send" [size]="15" />{{ 'announce.publish' | t }}</button>

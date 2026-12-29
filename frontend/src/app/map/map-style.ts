@@ -5,12 +5,12 @@ type Theme = 'light' | 'dark';
 
 /** Couleurs du fond de carte, par famille de calques. La première règle qui correspond s'applique. */
 const COLORS: [layers: RegExp, light: string, dark: string][] = [
-  [/^background$/, '#f5f4ef', '#151d19'],
-  [/^water$/, '#a8d5e8', '#12303c'],
-  [/^waterway_(tunnel|river|other)$/, '#a8d5e8', '#1a3f4e'],
-  [/^park$|^landuse_cemetery$/, '#cfe8c6', '#1b3225'],
+  [/^background$/, '#f4f3ec', '#111a16'],
+  [/^water$/, '#9ccfe6', '#0e2f3d'],
+  [/^waterway_(tunnel|river|other)$/, '#9ccfe6', '#16404f'],
+  [/^park$|^landuse_cemetery$/, '#c6e6bb', '#18301f'],
   [/^park_outline$/, '#bfdcb4', '#1b3225'],
-  [/^landcover_(wood|grass)$/, '#c3e2b6', '#1c3626'],
+  [/^landcover_(wood|grass)$/, '#bcdfad', '#1a3523'],
   [/^landcover_wetland$/, '#d3e6d3', '#19302a'],
   [/^landcover_sand$/, '#f3ecd0', '#2a2b1f'],
   [/^landuse_(pitch|track)$/, '#d9ebc9', '#20372a'],
@@ -19,7 +19,7 @@ const COLORS: [layers: RegExp, light: string, dark: string][] = [
   [/^landuse_school$/, '#f1eedc', '#262a1f'],
   [/^aeroway_fill$/, '#e3e5ea', '#222a2b'],
   [/^aeroway_/, '#ffffff', '#36413f'],
-  [/^building$/, '#e4e2da', '#212b26'],
+  [/^building$/, '#e2dfd5', '#1f2a25'],
   [/motorway(_link)?_casing$/, '#dd9a3c', '#0f1512'],
   [/(trunk_primary|_link)_casing$/, '#e0b656', '#0f1512'],
   [/secondary_tertiary_casing$/, '#dccf9f', '#0f1512'],
@@ -41,6 +41,8 @@ export function refineStyle(style: StyleSpecification, theme: Theme, lang: Lang)
   delete localized.sources['ne2_shaded'];
   localized.layers = localized.layers.filter((layer) => !REMOVED.test(layer.id));
   for (const layer of localized.layers) recolor(layer, theme);
+  // Lumière douce venue du sud-ouest : les bâtiments en relief (vue 3D) gagnent des faces claires et ombrées.
+  localized.light = { anchor: 'viewport', color: '#ffffff', intensity: theme === 'dark' ? 0.25 : 0.4, position: [1.15, 210, 30] };
   return localized;
 }
 

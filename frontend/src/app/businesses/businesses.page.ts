@@ -24,7 +24,7 @@ import { SecureImage } from '../shared/secure-image';
             <a class="card item" [routerLink]="['/etablissements', item.id]">
               @if (item.photoIds.length) { <img [secureSrc]="'/businesses/' + item.id + '/photos/' + item.photoIds[0]" alt=""> }
               <span class="muted small-text">{{ item.category | code: 'category' }}{{ item.city ? ' · ' + item.city : '' }}</span><h2>{{ item.name }}</h2>
-              @if (item.rating) { <span class="row"><app-rating [value]="round(item.rating)" [readonly]="true" /><span class="muted num">{{ item.rating }} ({{ item.reviewCount }})</span></span> } @else { <span class="muted small-text">{{ 'businesses.noReview' | t }}</span> }
+              @if (item.rating) { <span class="hrow"><app-rating [value]="round(item.rating)" [readonly]="true" /><span class="muted num">{{ item.rating }} ({{ item.reviewCount }})</span></span> } @else { <span class="muted small-text">{{ 'businesses.noReview' | t }}</span> }
             </a>
           }
         </div>

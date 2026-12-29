@@ -10,12 +10,12 @@ import '../core/storage.dart';
 
 /// Couleurs par famille de calques ; la première règle qui correspond s'applique.
 final _colors = <(RegExp, String, String)>[
-  (RegExp(r'^background$'), '#f5f4ef', '#151d19'),
-  (RegExp(r'^water$'), '#a8d5e8', '#12303c'),
-  (RegExp(r'^waterway_(tunnel|river|other)$'), '#a8d5e8', '#1a3f4e'),
-  (RegExp(r'^park$|^landuse_cemetery$'), '#cfe8c6', '#1b3225'),
+  (RegExp(r'^background$'), '#f4f3ec', '#111a16'),
+  (RegExp(r'^water$'), '#9ccfe6', '#0e2f3d'),
+  (RegExp(r'^waterway_(tunnel|river|other)$'), '#9ccfe6', '#16404f'),
+  (RegExp(r'^park$|^landuse_cemetery$'), '#c6e6bb', '#18301f'),
   (RegExp(r'^park_outline$'), '#bfdcb4', '#1b3225'),
-  (RegExp(r'^landcover_(wood|grass)$'), '#c3e2b6', '#1c3626'),
+  (RegExp(r'^landcover_(wood|grass)$'), '#bcdfad', '#1a3523'),
   (RegExp(r'^landcover_wetland$'), '#d3e6d3', '#19302a'),
   (RegExp(r'^landcover_sand$'), '#f3ecd0', '#2a2b1f'),
   (RegExp(r'^landuse_(pitch|track)$'), '#d9ebc9', '#20372a'),
@@ -24,7 +24,7 @@ final _colors = <(RegExp, String, String)>[
   (RegExp(r'^landuse_school$'), '#f1eedc', '#262a1f'),
   (RegExp(r'^aeroway_fill$'), '#e3e5ea', '#222a2b'),
   (RegExp(r'^aeroway_'), '#ffffff', '#36413f'),
-  (RegExp(r'^building$'), '#e4e2da', '#212b26'),
+  (RegExp(r'^building$'), '#e2dfd5', '#1f2a25'),
   (RegExp(r'motorway(_link)?_casing$'), '#dd9a3c', '#0f1512'),
   (RegExp(r'(trunk_primary|_link)_casing$'), '#e0b656', '#0f1512'),
   (RegExp(r'secondary_tertiary_casing$'), '#dccf9f', '#0f1512'),
@@ -67,7 +67,7 @@ String blankStyle(bool dark) => jsonEncode({
     {
       'id': 'background',
       'type': 'background',
-      'paint': {'background-color': dark ? '#151d19' : '#f5f4ef'},
+      'paint': {'background-color': dark ? '#111a16' : '#f4f3ec'},
     },
   ],
 });
@@ -79,6 +79,13 @@ String refineStyle(String original, {required bool dark, required String lang}) 
     (l) => !_removed.hasMatch(l['id'] as String),
   );
   style['layers'] = [for (final layer in layers) _recolor(layer, dark)];
+  // Lumière douce venue du sud-ouest : les bâtiments en relief (vue 3D) gagnent des faces claires et ombrées.
+  style['light'] = {
+    'anchor': 'viewport',
+    'color': '#ffffff',
+    'intensity': dark ? 0.25 : 0.4,
+    'position': [1.15, 210, 30],
+  };
   return jsonEncode(style);
 }
 
@@ -113,8 +120,21 @@ Map<String, dynamic> _recolor(Map<String, dynamic> layer, bool dark) {
   // Bâtiments en relief : cachés tant que la vue 3D n'est pas demandée (bouton « 3D » de la carte).
   if (id == 'building-3d') {
     layer['layout'] = {...?(layer['layout'] as Map?)?.cast<String, dynamic>(), 'visibility': 'none'};
-    paint['fill-extrusion-color'] = dark ? '#2a3630' : '#dcd8cc';
-    paint['fill-extrusion-opacity'] = dark ? 0.9 : 0.85;
+    // Plus hauts, un peu plus soutenus, pour lire les volumes (comme le site).
+    paint['fill-extrusion-color'] = [
+      'interpolate',
+      ['linear'],
+      [
+        'coalesce',
+        ['get', 'render_height'],
+        5,
+      ],
+      0,
+      dark ? '#26322c' : '#e8e4d8',
+      40,
+      dark ? '#34463d' : '#d5cfbe',
+    ];
+    paint['fill-extrusion-opacity'] = 0.88;
     return layer;
   }
   if (id == 'building') {

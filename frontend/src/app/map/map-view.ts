@@ -62,12 +62,16 @@ const SEVERE = new Set(['ACCIDENT', 'ROAD_BLOCKED', 'ROAD_IMPASSABLE']);
     :host { display: block; position: relative; min-height: 260px; background: var(--input); }
     .map { position: absolute; inset: 0; }
     .controls { position: absolute; right: 16px; bottom: 40px; display: grid; gap: 8px; }
-    .pair { display: grid; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); }
-    .ctl { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: var(--card); color: var(--text); cursor: pointer; font-weight: 750; font-size: 14px; }
+    .map { transition: filter .3s; }
+    /* Boutons de la carte : verre dépoli, coins arrondis, léger soulèvement au survol et rebond à l'appui. */
+    .pair { display: grid; border-radius: 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); box-shadow: 0 8px 24px -10px rgb(0 40 30 / .35); backdrop-filter: blur(10px); }
+    .ctl { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: color-mix(in srgb, var(--card) 86%, transparent); color: var(--text); cursor: pointer; font-weight: 750; font-size: 14px; transition: background-color .15s, color .15s, transform .12s, box-shadow .15s; }
     .ctl + .ctl { border-top: 1px solid var(--border); }
-    .ctl:hover { background: var(--primary-soft); }
-    .single { border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
-    .single.on { background: var(--primary); color: var(--on-primary); }
+    .ctl:hover { background: var(--primary-soft); color: var(--primary-ink); }
+    .ctl:active { transform: scale(.92); }
+    .single { border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); border-radius: 14px; box-shadow: 0 8px 24px -10px rgb(0 40 30 / .35); backdrop-filter: blur(10px); }
+    .single:hover { transform: translateY(-1px); }
+    .single.on { background: linear-gradient(135deg, #00a37c, #007a5e); color: #fff; box-shadow: 0 8px 22px -8px rgb(0 122 94 / .6); }
     .unavailable { position: absolute; left: 16px; right: 76px; top: 64px; }
     /* Au doigt, on zoome en pinçant : la place revient à la carte. */
     @media (max-width: 640px) and (pointer: coarse) { .pair { display: none; } .controls { right: 12px; bottom: 34px; } }`,
@@ -116,6 +120,8 @@ export class MapView {
   private pointMarkers: maplibregl.Marker[] = [];
   private pointLayout = '';
   private focused = false;
+  private lastOrigin = '';
+  private lastDestination = '';
   private userMarker?: maplibregl.Marker;
   /** Position et cap affichés par la flèche, qui glisse d'une position GPS à la suivante. */
   private shownUser?: { lon: number; lat: number; heading: number };
@@ -170,7 +176,7 @@ export class MapView {
   toggle3d(): void {
     this.view3d.update((on) => !on);
     this.setBuildings();
-    this.map?.easeTo({ pitch: this.view3d() ? 55 : 0 });
+    this.map?.easeTo({ pitch: this.view3d() ? 55 : 0, duration: 900, easing: easeInOut });
   }
 
   /** Cadre la carte sur l'itinéraire, les lieux trouvés, ou le point central demandé. */
@@ -180,9 +186,9 @@ export class MapView {
     const center = this.center();
     if (points.length > 1) {
       const bounds = points.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(points[0], points[0]));
-      this.map?.fitBounds(bounds, { padding: { top: 76, bottom: 64, left: 56, right: 90 }, maxZoom: 16, duration: 600 });
+      this.map?.fitBounds(bounds, { padding: { top: 76, bottom: 64, left: 56, right: 90 }, maxZoom: 16, duration: 900, easing: easeInOut });
     } else if (points.length === 1 || center) {
-      this.map?.easeTo({ center: points[0] ?? toCoord(center!), zoom: this.pointZoom() });
+      this.map?.easeTo({ center: points[0] ?? toCoord(center!), zoom: this.pointZoom(), duration: 800, easing: easeInOut });
     }
   }
 
@@ -198,6 +204,13 @@ export class MapView {
         maxBounds: [[west - 3, south - 2], [east + 3, north + 2]],
         // La licence des données (ODbL) impose un crédit : il est affiché dans les mentions légales (legal.page.ts).
         attributionControl: false,
+        // Fluidité : rendu plafonné à 2 pixels par point (les écrans 3x calculent 2,25 fois moins), fondu court des
+        // nouvelles tuiles, pas de copies du monde ni de rechargement de tuiles déjà vues.
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        fadeDuration: 180,
+        renderWorldCopies: false,
+        refreshExpiredTiles: false,
+        maxTileCacheZoomLevels: 6,
         transformRequest: (url) => ({ url: url.startsWith(TILE_HOST) ? url.replace(TILE_HOST, `${PROTOCOL}://`) : url }),
       });
     } catch (error) {
@@ -208,6 +221,9 @@ export class MapView {
     const map = this.map;
     this.resizer.observe(this.container().nativeElement);
     // Quelques lieux n'ont pas de pictogramme dans la planche du fournisseur : seul leur nom s'affiche.
+    // Glisser avec une inertie douce, molette plus progressive.
+    map.dragPan.enable({ linearity: 0.22, easing: easeOut, deceleration: 2600, maxSpeed: 1600 });
+    map.scrollZoom.setWheelZoomRate(1 / 380);
     map.on('styleimagemissing', ({ id }) => map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) }));
     map.on('click', (event) => this.click(event));
     let byUser = false;
@@ -225,7 +241,7 @@ export class MapView {
   private async applyStyle(): Promise<void> {
     const [theme, lang] = [this.theme(), this.i18n.lang()];
     this.loadedStyle = theme + lang;
-    let style: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': theme === 'dark' ? '#151d19' : '#f5f4ef' } }] };
+    let style: maplibregl.StyleSpecification = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': theme === 'dark' ? '#111a16' : '#f4f3ec' } }] };
     try {
       style = refineStyle(JSON.parse(new TextDecoder().decode(await fetchResource(STYLE_URL))) as maplibregl.StyleSpecification, theme, lang);
       this.failed.set(false);
@@ -234,6 +250,10 @@ export class MapView {
     }
     if (this.loadedStyle !== theme + lang || !this.map) return;
     this.map.once('styledata', () => {
+      // Ciel et brume à l'horizon, visibles quand la carte est inclinée (vue 3D).
+      this.map?.setSky(theme === 'dark'
+        ? { 'sky-color': '#0d1d2a', 'horizon-color': '#1b3a3a', 'fog-color': '#111a16', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.5 }
+        : { 'sky-color': '#9fd6f0', 'horizon-color': '#e6f2ea', 'fog-color': '#f4f3ec', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.5 });
       this.setBuildings();
       this.ready.update((n) => n + 1);
     });
@@ -254,19 +274,22 @@ export class MapView {
       source.setData(data);
       return;
     }
-    map.addSource('routes', { type: 'geojson', data });
+    map.addSource('routes', { type: 'geojson', data, lineMetrics: true });
     // Le tracé passe sous les numéros de route et les quartiers ; son liseré le détache de toutes les voies.
     const color = (name: string) => css.getPropertyValue(name).trim();
     const width = (low: number, high: number) => ['interpolate', ['linear'], ['zoom'], 10, low, 17, high] as maplibregl.ExpressionSpecification;
     const below = map.getLayer('highway-shield-non-us') ? 'highway-shield-non-us' : undefined;
-    const line = (id: string, selected: boolean, lineColor: string, lineWidth: maplibregl.ExpressionSpecification) => map.addLayer({
+    const line = (id: string, selected: boolean, lineWidth: maplibregl.ExpressionSpecification, paint: maplibregl.LineLayerSpecification['paint']) => map.addLayer({
       id, type: 'line', source: 'routes', filter: selected ? ['get', 'selected'] : ['!', ['get', 'selected']],
-      layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': lineColor, 'line-width': lineWidth },
+      layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': lineWidth, ...paint },
     }, below);
-    line('route-alt-casing', false, color('--map-casing'), width(5, 11));
-    line('route-alt', false, color('--map-alt'), width(3, 7));
-    line('route-casing', true, color('--map-casing'), width(8, 16));
-    line('route-main', true, color('--map-route'), width(5, 11));
+    // Tracé choisi : halo lumineux, liseré, puis un dégradé du départ (vert vif) à l'arrivée (vert profond).
+    const [start, end] = ROUTE_GRADIENT[this.theme() === 'dark' ? 1 : 0];
+    line('route-alt-casing', false, width(5, 11), { 'line-color': color('--map-casing') });
+    line('route-alt', false, width(3, 7), { 'line-color': color('--map-alt'), 'line-opacity': 0.9 });
+    line('route-glow', true, width(14, 30), { 'line-color': start, 'line-blur': 8, 'line-opacity': 0.35 });
+    line('route-casing', true, width(8, 16), { 'line-color': color('--map-casing') });
+    line('route-main', true, width(5, 11), { 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, start, 1, end] });
   }
 
   private drawPublicPlaces(): void {
@@ -312,8 +335,12 @@ export class MapView {
     this.markers = [];
     const origin = this.origin();
     const destination = this.destination();
-    if (origin && !this.guidance()) this.add(labelled('wk-origin', shortName(origin.label)), toCoord(origin.point));
-    if (destination) this.add(labelled('wk-dest', shortName(destination.label)), toCoord(destination.point), 'bottom');
+    // Un repère qui vient d'être choisi apparaît en douceur ; redessiné au même endroit, il reste immobile.
+    const fresh = (end: Endpoint | null, last: string) => !!end && `${end.point.lat},${end.point.lon}` !== last;
+    if (origin && !this.guidance()) this.add(labelled('wk-origin', shortName(origin.label), fresh(origin, this.lastOrigin)), toCoord(origin.point));
+    if (destination) this.add(labelled('wk-dest', shortName(destination.label), fresh(destination, this.lastDestination)), toCoord(destination.point), 'bottom');
+    this.lastOrigin = origin ? `${origin.point.lat},${origin.point.lon}` : '';
+    this.lastDestination = destination ? `${destination.point.lat},${destination.point.lon}` : '';
     const selected = this.lines().find((line) => line.route.id === this.selectedId());
     if (selected && !this.guidance()) {
       const badge = element('div', 'wk-time');
@@ -432,7 +459,7 @@ export class MapView {
     if (!this.view3d()) {
       if (map.getLayer('buildings-3d')) map.removeLayer('buildings-3d');
     } else if (!map.getLayer('buildings-3d')) {
-      map.addLayer({ id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, paint: { 'fill-extrusion-color': this.theme() === 'dark' ? '#2c3832' : '#dcdad1', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 5], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.8 } }, map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id);
+      map.addLayer({ id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, paint: { 'fill-extrusion-color': buildingColor(this.theme() === 'dark'), 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 5], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.88 } }, map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id);
     }
   }
 
@@ -454,10 +481,22 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   return node;
 }
 
-function labelled(shape: string, text: string): HTMLElement {
+function labelled(shape: string, text: string, appear = false): HTMLElement {
   const wrapper = document.createElement('div');
+  if (appear) wrapper.className = 'wk-appear';
   const label = element('span', 'wk-label');
   label.textContent = text;
   wrapper.append(element('div', shape), label);
   return wrapper;
 }
+
+/** Couleurs de début et de fin du tracé choisi : [clair, sombre]. */
+const ROUTE_GRADIENT: [string, string][] = [['#00b386', '#00664f'], ['#6ff0c6', '#2fc496']];
+
+/** Bâtiments en relief : plus hauts, un peu plus soutenus, pour lire les volumes. */
+const buildingColor = (dark: boolean): maplibregl.ExpressionSpecification =>
+  ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, dark ? '#26322c' : '#e8e4d8', 40, dark ? '#34463d' : '#d5cfbe'];
+
+/** Départ franc, arrivée douce. */
+const easeOut = (t: number): number => 1 - Math.pow(1 - t, 3);
+const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);

@@ -18,7 +18,7 @@ import { CityMap } from './city-map';
           <p class="kicker"><span class="dot"></span>{{ 'hero.kicker' | t }}</p>
           <h1>{{ title()[0] }} <span>{{ title()[1] }}.</span></h1>
           <p class="sub">{{ 'hero.subtitle' | t }}</p>
-          <div class="row cta">
+          <div class="hrow cta">
             @if (auth.user()) {
               <a class="btn" routerLink="/planificateur"><app-icon name="route" />{{ 'home.open' | t }}</a>
             } @else {

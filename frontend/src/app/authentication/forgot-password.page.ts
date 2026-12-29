@@ -18,7 +18,7 @@ type Step = 'email' | 'code' | 'password';
   imports: [AuthSplit, Icon, PasswordReveal, ReactiveFormsModule, RouterLink, TranslatePipe],
   template: `
     <app-auth-split [icon]="step() === 'email' ? 'key' : step() === 'code' ? 'mail' : 'lock'" [heading]="heading() | t" [text]="text() | t: { email: email.value }">
-      <ol class="progress" [attr.aria-label]="'auth.codeProgress' | t">@for (item of steps; track item; let i = $index) { <li [class.done]="index() > i" [class.now]="index() === i"></li> }</ol>
+      <ol class="code-progress" [attr.aria-label]="'auth.codeProgress' | t">@for (item of steps; track item; let i = $index) { <li [class.done]="index() > i" [class.now]="index() === i"></li> }</ol>
       @if (error()) {
         <p class="notice bad" role="alert"><app-icon name="alert" /><span>{{ error() }}</span></p>
       }
@@ -62,9 +62,9 @@ type Step = 'email' | 'code' | 'password';
       <p class="other"><a class="link" routerLink="/connexion"><app-icon name="arrow-left" [size]="17" />{{ 'auth.backToLogin' | t }}</a></p>
     </app-auth-split>`,
   styles: `
-    .progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 20px; padding: 0; list-style: none; }
-    .progress li { height: 5px; border-radius: 3px; background: var(--border); }
-    .progress li.done, .progress li.now { background: var(--primary); }
+    .code-progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 20px; padding: 0; list-style: none; }
+    .code-progress li { height: 5px; border-radius: 3px; background: var(--border); }
+    .code-progress li.done, .code-progress li.now { background: var(--primary); }
     .notice { margin: 0 0 16px; } .btn { margin-top: 6px; }
     .code { font-size: 28px; font-weight: 750; letter-spacing: .45em; text-align: center; padding-left: .45em; }
     .spam { margin: 16px 0 4px; }

@@ -16,7 +16,7 @@ app-location-help + .swap { margin: 10px 4px -30px auto; position: relative; z-i
 .recap { display: none; }
 .tap { margin: 10px 0 0; text-align: center; }
 .picked { position: absolute; z-index: 6; left: 12px; right: 72px; bottom: 12px; max-width: 380px; padding: 8px 12px 12px; display: grid; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); }
-.picked .row { gap: 8px; min-width: 0; }
+.picked .hrow { gap: 8px; min-width: 0; }
 .picked .btn { flex: 1; }
 .problem { margin: 12px 0 0; }
 .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }

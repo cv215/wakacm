@@ -20,7 +20,7 @@ import { AnnouncementService } from './announcement.service';
         }
         <h3>{{ 'announce.benefit' | t }}</h3><p>{{ text(a).benefit }}</p>
         <h3>{{ 'announce.howTo' | t }}</h3><p class="how">{{ text(a).howTo }}</p>
-        <div class="row end mt"><button type="button" class="btn" (click)="service.close()">{{ 'announce.understood' | t }}</button></div>
+        <div class="hrow end mt"><button type="button" class="btn" (click)="service.close()">{{ 'announce.understood' | t }}</button></div>
       </app-modal>
     }`,
   styles: `

@@ -29,41 +29,99 @@ const CACHE_MS = 3 * 60_000;
     <div class="page">
       <div class="page-head"><div><h1>{{ 'nav.nearby' | t }}</h1><p>{{ 'nearby.text' | t }}</p></div></div>
       <div class="layout">
-        <div class="grid side">
-          <section class="card">
+        <div class="side">
+          <section class="card search-card shadow-sm">
             <app-place-search [label]="'nearby.around' | t" icon="origin" [placeholder]="'planner.originPlaceholder' | t" [(value)]="around" (picked)="setCenter($event)">
               <button type="button" class="icon-btn bare" (click)="locate()" [attr.aria-label]="'planner.locate' | t"><app-icon name="locate" /></button>
             </app-place-search>
             @if (error()) { <p class="notice warn small-text mt"><app-icon name="warning" [size]="18" />{{ error() }}</p> }
-            <div class="chips scroll mt">@for (item of categories; track item) { <button type="button" class="chip" [attr.aria-pressed]="category() === item" (click)="choose(item)"><app-icon [name]="icon(item)" [size]="16" />{{ label(item) }}</button> }</div>
+            <p class="kinds-title">{{ 'nearby.kinds' | t }}</p>
+            <div class="kinds" role="group" [attr.aria-label]="'nearby.kinds' | t">
+              @for (item of categories; track item) {
+                <button type="button" class="btn btn-sm rounded-pill kind" [class.btn-primary]="category() === item" [class.btn-outline-secondary]="category() !== item"
+                  [attr.aria-pressed]="category() === item" (click)="choose(item)"><app-icon [name]="icon(item)" [size]="15" />{{ label(item) }}</button>
+              }
+            </div>
           </section>
-          @if (loading()) { <p class="muted">{{ 'common.loading' | t }}</p> }
-          @else if (places(); as list) {
-            <ul class="list">
-              @for (place of list.slice(0, shown()); track $index) {
-                <li [class.on]="place === active()"><div class="grow"><strong>{{ place.name }}</strong><p class="muted small-text">{{ i18n.distance(place.distanceM ?? 0) }}{{ place.detail ? ' · ' + place.detail : '' }}</p>@if (place.openingTime) { <app-open-badge class="mt-xs" [hours]="place" [full]="true" /> }</div>
-                  @if (place.businessId && features.enabled('BUSINESSES')) { <a class="btn ghost small" [routerLink]="['/etablissements', place.businessId]">{{ 'common.details' | t }}</a> }
-                  <button type="button" class="btn small" (click)="go(place)">{{ 'common.goThere' | t }}</button></li>
-              } @empty { <li class="muted">{{ 'nearby.empty' | t }}</li> }
+          @if (loading()) {
+            <ul class="list-group results shadow-sm" aria-busy="true">
+              @for (n of [1, 2, 3, 4]; track n) { <li class="list-group-item placeholder-glow"><span class="placeholder col-7"></span><span class="placeholder col-4 mt-2"></span></li> }
             </ul>
-            @if (list.length > shown()) { <button type="button" class="btn ghost more" (click)="showMore()">{{ 'nearby.more' | t: { count: Math.min(PAGE, list.length - shown()) } }}</button> }
+            <p class="sr-only" role="status">{{ 'common.loading' | t }}</p>
+          } @else if (places(); as list) {
+            @if (list.length) {
+              <div class="summary"><span class="badge rounded-pill text-bg-light border"><app-icon [name]="icon(category())" [size]="14" />{{ 'nearby.found' | t: { count: list.length } }}</span></div>
+              <ul class="list-group results shadow-sm">
+                @for (place of list.slice(0, shown()); track $index) {
+                  <li class="list-group-item result" [class.on]="place === active()" (mouseenter)="active.set(place)">
+                    <span class="tile" aria-hidden="true"><app-icon [name]="icon(category())" [size]="19" /></span>
+                    <div class="grow">
+                      <strong class="name">{{ place.name }}</strong>
+                      <div class="meta"><span class="badge rounded-pill dist"><app-icon name="compass" [size]="12" />{{ i18n.distance(place.distanceM ?? 0) }}</span>@if (place.detail) { <span class="muted small-text clip">{{ place.detail }}</span> }</div>
+                      @if (place.openingTime) { <app-open-badge class="mt-xs" [hours]="place" [full]="true" /> }
+                    </div>
+                    <div class="actions">
+                      @if (place.businessId && features.enabled('BUSINESSES')) { <a class="btn btn-sm btn-outline-secondary" [routerLink]="['/etablissements', place.businessId]">{{ 'common.details' | t }}</a> }
+                      <button type="button" class="btn btn-sm btn-primary" (click)="go(place)"><app-icon name="route" [size]="15" />{{ 'common.goThere' | t }}</button>
+                    </div>
+                  </li>
+                }
+              </ul>
+              @if (list.length > shown()) { <button type="button" class="btn btn-outline-primary more" (click)="showMore()">{{ 'nearby.more' | t: { count: Math.min(PAGE, list.length - shown()) } }}</button> }
+            } @else {
+              <div class="card empty-card text-center shadow-sm">
+                <span class="empty-ico" aria-hidden="true"><app-icon [name]="icon(category())" [size]="26" /></span>
+                <p class="fw-semibold mb-1">{{ (category() === 'HOME' ? 'nearby.homeEmpty' : 'nearby.empty') | t }}</p>
+                @if (category() === 'HOME') {
+                  <p class="muted small-text mb-3">{{ 'nearby.homeHint' | t }}</p>
+                  @if (features.enabled('CONTRIBUTIONS')) { <a class="btn btn-sm btn-primary" routerLink="/contributions"><app-icon name="plus" [size]="15" />{{ 'nearby.addHome' | t }}</a> }
+                }
+              </div>
+            }
           }
         </div>
-        <section class="card map">
+        <section class="card map shadow-sm">
           <app-map [places]="places() ?? []" [origin]="origin()" [center]="center()" [autoFrame]="!fromMap()" (placeClick)="active.set($event)" (explored)="explored($event)" />
-          @if (elsewhere()) { <button type="button" class="btn small here" (click)="searchHere()"><app-icon name="search" [size]="16" />{{ 'nearby.searchArea' | t }}</button> }
+          @if (elsewhere()) { <button type="button" class="btn btn-sm btn-light here rounded-pill" (click)="searchHere()"><app-icon name="search" [size]="16" />{{ 'nearby.searchArea' | t }}</button> }
         </section>
       </div>
     </div>`,
   styles: `
-    .layout { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .layout { display: grid; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .side { display: grid; gap: 14px; min-width: 0; }
+    .kinds-title { margin: 16px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    .kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kind { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+    .summary { display: flex; align-items: center; justify-content: space-between; }
+    .summary .badge { display: inline-flex; align-items: center; gap: 6px; padding: .45em .8em; font-weight: 600; color: var(--text); background: var(--card) !important; }
+    .results { --bs-list-group-bg: var(--card); --bs-list-group-border-color: var(--border); --bs-list-group-color: var(--text); border-radius: var(--bs-border-radius-lg); }
+    .result { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-left: 3px solid transparent; transition: background-color .15s, border-color .15s; }
+    .result:hover, .result.on { background: var(--primary-soft); border-left-color: var(--primary); }
+    .tile { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--bs-border-radius-lg); background: var(--primary-soft); color: var(--primary); }
+    .result.on .tile, .result:hover .tile { background: var(--primary); color: #fff; }
+    .grow { flex: 1; min-width: 0; }
+    .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .meta { display: flex; align-items: center; gap: 8px; margin-top: 3px; min-width: 0; }
+    .dist { display: inline-flex; align-items: center; gap: 4px; flex: none; background: var(--bs-success-bg-subtle); color: var(--bs-success-text-emphasis); font-weight: 600; }
+    .actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
+    .actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+    .placeholder { display: block; border-radius: 4px; min-height: .9em; }
+    .empty-card { display: grid; justify-items: center; padding: 26px 20px; }
+    .empty-ico { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 12px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
     .map { padding: 0; overflow: hidden; position: sticky; top: 94px; height: calc(100dvh - 130px); min-height: 420px; }
     app-map { height: 100%; }
-    .here { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
-    .more { width: 100%; margin-top: 10px; }
+    .here { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--bs-box-shadow); font-weight: 600; }
+    .more { width: 100%; }
     .mt-xs { margin-top: 6px; }
-    li.on { border-color: var(--primary-ink) !important; }
-    @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } .map { position: relative; height: 38dvh; min-height: 240px; order: -1; } }`,
+    @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } .map { position: relative; top: 0; height: 38dvh; min-height: 240px; order: -1; } }
+    /* Téléphone : catégories sur une seule ligne qui défile, boutons d'action côte à côte sous le nom. */
+    @media (max-width: 640px) {
+      .kinds { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+      .kind { flex: none; }
+      .result { flex-wrap: wrap; }
+      .actions { flex-direction: row; width: 100%; padding-left: 52px; }
+      .actions .btn { flex: 1; }
+    }`,
 })
 export class NearbyPage {
   protected readonly i18n = inject(I18n);

@@ -27,7 +27,7 @@ export interface FixDemand { issues: FixIssue[]; comment: string | null }
         <label class="field"><span>{{ 'fix.message' | t }}</span>
           <textarea [ngModel]="comment()" (ngModelChange)="comment.set($event)" maxlength="500" rows="2" [placeholder]="'fix.messagePlaceholder' | t"></textarea></label>
         @if (tried() && !chosen().size) { <p class="error-text small-text" role="alert">{{ 'fix.chooseOne' | t }}</p> }
-        <div class="row">
+        <div class="hrow">
           <button type="button" class="btn small" [disabled]="busy()" (click)="send()"><app-icon name="send" [size]="16" />{{ 'fix.notify' | t }}</button>
           <button type="button" class="link" (click)="open.set(false)">{{ 'common.cancel' | t }}</button>
         </div>
@@ -39,7 +39,7 @@ export interface FixDemand { issues: FixIssue[]; comment: string | null }
     .panel { margin: 0; padding: 14px; border: 1px solid color-mix(in srgb, #d39a2a 45%, var(--border)); border-radius: 12px; background: color-mix(in srgb, #fcd116 8%, var(--card)); }
     legend { padding: 0 6px; font-weight: 700; font-size: 14px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
-    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .btn { gap: 8px; }
+    .hrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .btn { gap: 8px; }
     .error-text { color: var(--danger); margin: 0 0 8px; }`,
 })
 export class FixRequest {

@@ -8,6 +8,7 @@ export class ThemeService {
     effect(() => {
       const theme = this.theme();
       document.documentElement.dataset['theme'] = theme;
+      document.documentElement.dataset['bsTheme'] = theme; // Composants Bootstrap au même thème.
       try {
         localStorage.setItem('wakacm.theme', theme);
       } catch {

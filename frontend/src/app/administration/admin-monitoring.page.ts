@@ -16,7 +16,7 @@ import { AdminBase } from './admin-base';
         <li><strong class="grow">{{ 'monitoring.memory' | t }}</strong><span class="num">{{ s.usedMemoryMb }} / {{ s.maxMemoryMb }} {{ 'monitoring.mb' | t }}</span></li>
         <li><strong class="grow">{{ 'monitoring.uptime' | t }}</strong><span class="num">{{ i18n.duration(s.uptimeSeconds) }}</span></li>
       </ul>
-    } @else if (busy()) { <p class="muted">{{ 'common.loading' | t }}</p> }`,
+    } @else if (busy()) { <p class="muted d-flex align-items-center gap-2" role="status"><span class="spinner-border spinner-border-sm text-success" aria-hidden="true"></span>{{ 'common.loading' | t }}</p> }`,
 })
 export class AdminMonitoringPage extends AdminBase {
   protected readonly status = signal<SystemStatus | null>(null);

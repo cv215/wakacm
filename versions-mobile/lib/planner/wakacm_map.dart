@@ -176,7 +176,7 @@ class WakacmMapState extends State<WakacmMap> {
           tilt: on ? 60 : 0,
         ),
       ),
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 900),
     );
   }
 
@@ -245,7 +245,7 @@ class WakacmMapState extends State<WakacmMap> {
           right: p.right,
           bottom: p.bottom,
         ),
-        duration: const Duration(milliseconds: 600),
+        duration: const Duration(milliseconds: 900),
       );
       return;
     }
@@ -266,7 +266,10 @@ class WakacmMapState extends State<WakacmMap> {
       }
       // Deux points presque confondus : on garde un zoom de rue plutôt qu'un zoom extrême.
       if (north - south < 0.002 && east - west < 0.002) {
-        await map.animateCamera(CameraUpdate.newLatLngZoom(LatLng((north + south) / 2, (east + west) / 2), 16));
+        await map.animateCamera(
+          CameraUpdate.newLatLngZoom(LatLng((north + south) / 2, (east + west) / 2), 16),
+          duration: const Duration(milliseconds: 800),
+        );
         return;
       }
       final p = widget.padding;
@@ -278,19 +281,27 @@ class WakacmMapState extends State<WakacmMap> {
           right: p.right,
           bottom: p.bottom,
         ),
-        duration: const Duration(milliseconds: 600),
+        duration: const Duration(milliseconds: 900),
       );
     } else if (points.length == 1 || center != null) {
       final target = points.isNotEmpty ? points.first : center!;
-      await map.animateCamera(CameraUpdate.newLatLngZoom(LatLng(target.lat, target.lon), 14.5));
+      await map.animateCamera(
+        CameraUpdate.newLatLngZoom(LatLng(target.lat, target.lon), 14.5),
+        duration: const Duration(milliseconds: 800),
+      );
     }
   }
 
   /// Montre un lieu de près (étape d'un trajet, point touché).
-  Future<void> show(LatLon point, {double zoom = 15.5}) async =>
-      _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(point.lat, point.lon), zoom));
+  Future<void> show(LatLon point, {double zoom = 15.5}) async => _map?.animateCamera(
+    CameraUpdate.newLatLngZoom(LatLng(point.lat, point.lon), zoom),
+    duration: const Duration(milliseconds: 700),
+  );
 
-  Future<void> zoom(bool closer) async => _map?.animateCamera(closer ? CameraUpdate.zoomIn() : CameraUpdate.zoomOut());
+  Future<void> zoom(bool closer) async => _map?.animateCamera(
+    closer ? CameraUpdate.zoomIn() : CameraUpdate.zoomOut(),
+    duration: const Duration(milliseconds: 300),
+  );
 
   void _followUser() {
     final user = widget.user!;
@@ -304,7 +315,9 @@ class WakacmMapState extends State<WakacmMap> {
 
   Future<void> _addLayers(MapLibreMapController map) async {
     const empty = {'type': 'FeatureCollection', 'features': <Object>[]};
-    for (final id in ['routes', 'labels', 'ends', 'alerts', 'public-places', 'user']) {
+    // lineMetrics : le tracé choisi peut être peint en dégradé du départ à l'arrivée.
+    await map.addSource('routes', const GeojsonSourceProperties(data: empty, lineMetrics: true));
+    for (final id in ['labels', 'ends', 'alerts', 'public-places', 'user']) {
       await map.addGeoJsonSource(id, empty);
     }
     // Résultats « à proximité » : regroupés en pastilles chiffrées tant qu'ils se chevauchent (clustering).
@@ -313,7 +326,7 @@ class WakacmMapState extends State<WakacmMap> {
       const GeojsonSourceProperties(data: empty, cluster: true, clusterRadius: 44, clusterMaxZoom: _clusterUntilZoom),
     );
     final halo = _dark ? '#151d19' : '#ffffff';
-    final casing = _dark ? '#0f1512' : '#ffffff';
+    final casing = _dark ? '#0b110e' : '#ffffff';
     List<Object> width(double low, double high) => [
       'interpolate',
       ['linear'],
@@ -323,10 +336,26 @@ class WakacmMapState extends State<WakacmMap> {
       17,
       high,
     ];
-    Future<void> line(String id, bool selected, String color, Object w) => map.addLineLayer(
+    Future<void> line(
+      String id,
+      bool selected,
+      Object w, {
+      String? color,
+      Object? gradient,
+      double? blur,
+      double? opacity,
+    }) => map.addLineLayer(
       'routes',
       id,
-      LineLayerProperties(lineColor: color, lineWidth: w, lineCap: 'round', lineJoin: 'round'),
+      LineLayerProperties(
+        lineColor: color,
+        lineGradient: gradient,
+        lineBlur: blur,
+        lineOpacity: opacity,
+        lineWidth: w,
+        lineCap: 'round',
+        lineJoin: 'round',
+      ),
       filter: [
         '==',
         ['get', 'selected'],
@@ -334,10 +363,26 @@ class WakacmMapState extends State<WakacmMap> {
       ],
       enableInteraction: false,
     );
-    await line('route-alt-casing', false, casing, width(5, 11));
-    await line('route-alt', false, _dark ? '#5d7f68' : '#9cc3a7', width(3, 7));
-    await line('route-casing', true, casing, width(8, 16));
-    await line('route-main', true, _dark ? '#35b45b' : '#1e8e3e', width(5, 11));
+    // Mêmes couleurs que le site (vert du drapeau) : halo lumineux, liseré, puis dégradé du départ à l'arrivée.
+    final (start, end) = _dark ? ('#6ff0c6', '#2fc496') : ('#00b386', '#00664f');
+    await line('route-alt-casing', false, width(5, 11), color: casing);
+    await line('route-alt', false, width(3, 7), color: _dark ? '#2f7f69' : '#8cc2b2', opacity: 0.9);
+    await line('route-glow', true, width(14, 30), color: start, blur: 8, opacity: 0.35);
+    await line('route-casing', true, width(8, 16), color: casing);
+    await line(
+      'route-main',
+      true,
+      width(5, 11),
+      gradient: [
+        'interpolate',
+        ['linear'],
+        ['line-progress'],
+        0,
+        start,
+        1,
+        end,
+      ],
+    );
 
     Future<void> places(String id, Object filter, double maxzoom, [String source = 'public-places']) =>
         map.addSymbolLayer(

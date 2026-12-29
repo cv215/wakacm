@@ -1,7 +1,7 @@
 <section class="card guidance" [attr.aria-label]="'nav.title' | t">
   <header>
     <div>
-      <p class="row"><app-icon [name]="modeIcons[nav.route()!.mode]" [size]="18" />{{ i18n.code('mode', nav.route()!.mode) }}</p>
+      <p class="hrow"><app-icon [name]="modeIcons[nav.route()!.mode]" [size]="18" />{{ i18n.code('mode', nav.route()!.mode) }}</p>
       <h2>{{ (nav.state() === 'arrived' ? 'nav.arrived' : 'nav.title') | t }}</h2>
     </div>
     <div class="tools">

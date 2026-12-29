@@ -68,7 +68,7 @@ export const mockTone = (mocked: boolean | null): Tone => (mocked === false ? 'g
       } @else if (error()) {
         <section class="card gone"><app-icon name="lock" [size]="34" /><h1>{{ 'proof.view.unavailable' | t }}</h1><p class="muted">{{ error() }}</p></section>
       } @else {
-        <p class="muted">{{ 'common.loading' | t }}</p>
+        <p class="muted d-flex align-items-center gap-2" role="status"><span class="spinner-border spinner-border-sm text-success" aria-hidden="true"></span>{{ 'common.loading' | t }}</p>
       }
     </main>`,
   styles: `

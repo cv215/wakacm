@@ -12,7 +12,7 @@ import { SecureImage } from './secure-image';
       <span>{{ 'photo.label' | t }}</span>
       @if (preview(); as url) { <img [src]="url" [alt]="'photo.preview' | t"> }
       @else if (current(); as path) { <img [secureSrc]="path" [alt]="'photo.preview' | t"> }
-      <div class="row wrap">
+      <div class="hrow wrap">
         <label class="btn ghost small"><app-icon name="camera" [size]="18" />{{ (preview() || current() ? 'photo.change' : 'photo.add') | t }}<input #file type="file" class="sr-only" accept="image/*" (change)="photo.set(file.files?.[0] ?? photo())"></label>
         @if (photo()) { <button type="button" class="link" (click)="photo.set(null)">{{ 'photo.remove' | t }}</button> }
       </div>

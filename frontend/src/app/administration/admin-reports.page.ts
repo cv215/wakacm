@@ -22,7 +22,7 @@ import { Decision, DecisionBar } from './decision-bar';
           @if (item.description) { <p class="desc">{{ item.description }}</p> }
           @if (item.photoIds.length > 1) { <div class="photos mt">@for (id of item.photoIds.slice(1); track id) { <img [secureSrc]="'/reports/' + item.id + '/photos/' + id" [alt]="'reports.photo' | t"> }</div> }
           @if (item.status === 'PENDING') { <app-decision-bar [busy]="busy()" (decided)="decide(item, $event)" /> }
-          @if (active(item)) { <div class="row mt"><span class="badge ok">{{ 'admin.activeUntil' | t: { date: i18n.dateTime(item.expiresAt!) } }}</span><button type="button" class="btn ghost small" (click)="close(item)">{{ 'admin.closeAlert' | t }}</button></div> }</div></li>
+          @if (active(item)) { <div class="hrow mt"><span class="badge ok">{{ 'admin.activeUntil' | t: { date: i18n.dateTime(item.expiresAt!) } }}</span><button type="button" class="btn ghost small" (click)="close(item)">{{ 'admin.closeAlert' | t }}</button></div> }</div></li>
       } @empty { <li class="muted">{{ 'admin.nothingHere' | t }}</li> }</ul><app-pager [page]="p" (go)="load($event)" />
     }`,
   styles: `

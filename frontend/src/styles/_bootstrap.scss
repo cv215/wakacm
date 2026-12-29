@@ -1,0 +1,95 @@
+// Bootstrap 5 aux couleurs de MyWakaCM.
+// Seules les parties compatibles avec le design existant sont chargées : pas de « reboot » (le site a sa propre base),
+// La grille (row, col-*) et les cartes (card, card-body…) sont chargées : la ligne flex du site s'appelle .hrow.
+// Les classes du site (.btn, .badge…) sont redéfinies après ce fichier et gardent donc leur apparence ; les classes
+// Bootstrap (btn-outline-primary, text-bg-success, spinner-border, progress, placeholder, form-switch, utilitaires…)
+// s'ajoutent et prennent la palette verte, rouge et jaune du drapeau.
+@import 'bootstrap/scss/functions';
+
+$primary: #007a5e;
+$secondary: #6c757d;
+$success: #198754;
+$info: #0dcaf0;
+$warning: #ffc107;
+$danger: #dc3545;
+$light: #f8f9fa;
+$dark: #212529;
+
+$body-bg: #f8f9fa;
+$body-color: #212529;
+$body-secondary-color: #6c757d;
+$border-color: #dee2e6;
+$link-color: #00664f;
+$min-contrast-ratio: 3;
+$enable-gradients: false;
+
+$font-family-sans-serif: 'DM Sans Variable', system-ui, sans-serif;
+$headings-font-family: 'Manrope Variable', system-ui, sans-serif;
+$headings-font-weight: 800;
+$font-size-base: .9375rem;
+
+$border-radius: .5rem;
+$border-radius-sm: .375rem;
+$border-radius-lg: .75rem;
+$border-radius-xl: 1rem;
+$border-radius-pill: 99px;
+
+$btn-font-weight: 650;
+$btn-padding-x: 1.25rem;
+$input-btn-focus-color-opacity: .3;
+$focus-ring-color: rgba($primary, .25);
+$form-switch-width: 2.6em;
+$enable-shadows: false;
+$enable-negative-margins: false;
+// Trois paliers d'écran au lieu de six : téléphone, tablette (md) et ordinateur (lg). Le CSS reste léger.
+$grid-breakpoints: (xs: 0, sm: 576px, md: 768px, lg: 1000px, xl: 1200px);
+$container-max-widths: (sm: 540px, md: 720px, lg: 960px, xl: 1140px);
+
+$body-bg-dark: #1b1f23;
+$body-color-dark: #dee2e6;
+$body-secondary-color-dark: #adb5bd;
+$border-color-dark: #373b3e;
+$link-color-dark: #3fd3a6;
+$primary-text-emphasis-dark: #3fd3a6;
+$success-text-emphasis-dark: #75b798;
+
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/variables-dark';
+@import 'bootstrap/scss/maps';
+@import 'bootstrap/scss/mixins';
+@import 'bootstrap/scss/utilities';
+// Utilitaires rarement utiles ici, retirés pour alléger le CSS (les autres restent : d-*, flex, gap, m-*, p-*, text-*, bg-*,
+// border, rounded, shadow, fw-*, fs-*, w-*, h-*, position…).
+$utilities: map-remove($utilities,
+  'float', 'object-fit', 'order', 'align-content', 'align-self', 'row-gap', 'column-gap', 'viewport-height', 'viewport-width',
+  'min-viewport-height', 'min-viewport-width', 'focus-ring', 'link-offset', 'link-underline', 'link-underline-opacity', 'link-opacity',
+  'border-opacity', 'bg-opacity', 'text-opacity', 'font-family', 'word-wrap', 'z-index', 'margin-x', 'margin-y', 'padding-x', 'padding-y',
+  'rounded-top', 'rounded-end', 'rounded-bottom', 'rounded-start', 'subtle-border-color', 'border-top', 'border-end', 'border-bottom', 'border-start',
+  'flex-grow', 'flex-shrink', 'translate-middle', 'top', 'bottom', 'start', 'end', 'max-width', 'max-height', 'line-height', 'text-decoration', 'user-select', 'pointer-events');
+
+@import 'bootstrap/scss/root';
+@import 'bootstrap/scss/images';
+@import 'bootstrap/scss/containers';
+@import 'bootstrap/scss/grid';
+@import 'bootstrap/scss/tables';
+@import 'bootstrap/scss/forms';
+@import 'bootstrap/scss/buttons';
+@import 'bootstrap/scss/transitions';
+@import 'bootstrap/scss/button-group';
+@import 'bootstrap/scss/nav';
+@import 'bootstrap/scss/dropdown';
+@import 'bootstrap/scss/card';
+@import 'bootstrap/scss/breadcrumb';
+@import 'bootstrap/scss/pagination';
+@import 'bootstrap/scss/badge';
+@import 'bootstrap/scss/alert';
+@import 'bootstrap/scss/progress';
+@import 'bootstrap/scss/list-group';
+@import 'bootstrap/scss/close';
+@import 'bootstrap/scss/spinners';
+@import 'bootstrap/scss/placeholders';
+@import 'bootstrap/scss/helpers';
+@import 'bootstrap/scss/utilities/api';
+
+// Les bandeaux toujours sombres (accueil, connexion) prennent aussi les couleurs sombres de Bootstrap.
+.public-night { @extend [data-bs-theme=dark]; }

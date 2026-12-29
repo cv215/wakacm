@@ -55,7 +55,7 @@
         }
         @if (store.routes().length) {
           <section class="card" aria-live="polite">
-            <div class="row between head"><h2>{{ 'planner.routes' | t }}</h2>@if (store.routes().length > 1) { <span class="badge">{{ 'planner.options' | t: { n: store.routes().length } }}</span> }</div>
+            <div class="hrow between head"><h2>{{ 'planner.routes' | t }}</h2>@if (store.routes().length > 1) { <span class="badge">{{ 'planner.options' | t: { n: store.routes().length } }}</span> }</div>
             @if (store.fromStorage()) { <p class="notice small-text"><app-icon name="offline" [size]="18" />{{ 'planner.savedRoute' | t }}</p> }
             @if (store.avoided()) { <p class="notice small-text"><app-icon name="shield-alert" [size]="18" />{{ 'planner.avoided' | t: { n: store.avoided() } }}</p> }
             @if (offline.ready().has(store.selectedId()!)) { <p class="saved small-text"><app-icon name="check" [size]="16" />{{ 'offline.routeReady' | t }}</p> }
@@ -86,7 +86,7 @@
             @if (store.mode() === 'BICYCLE') { <p class="notice warn small-text"><app-icon name="warning" [size]="18" />{{ 'planner.bikeNotice' | t }}</p> }
             @if (store.mode() === 'MOTORCYCLE') { <p class="notice warn small-text"><app-icon name="warning" [size]="18" />{{ 'planner.motoNotice' | t }}</p> }
             <button type="button" class="btn block start" (click)="start()"><app-icon name="send" [size]="18" />{{ 'planner.start' | t }}</button>
-            <div class="row center wrap">
+            <div class="hrow center wrap">
               <button type="button" class="link" (click)="showSteps.set(true)">{{ 'planner.steps' | t }}<app-icon name="arrow-right" [size]="17" /></button>
               @if (features.enabled('FAVORITES')) { <button type="button" class="link" (click)="addFavorite()"><app-icon name="heart" [size]="17" />{{ 'favorites.add' | t }}</button> }
             </div>
@@ -98,15 +98,15 @@
     <section class="card map-card">
       <header>
         <span class="tile"><app-icon name="map" /></span><h2>{{ 'map.title' | t }}</h2>
-        <span class="muted row city"><app-icon name="pin" [size]="17" />{{ city() }}</span>
+        <span class="muted hrow city"><app-icon name="pin" [size]="17" />{{ city() }}</span>
       </header>
       <div class="map-area">
         <app-map [routes]="mapRoutes()" [selectedId]="mapSelected()" [origin]="originPoint()" [destination]="destinationPoint()" [alerts]="alerts()"
                  [landmarks]="landmarks()" [user]="nav.user()" [center]="center()" [focus]="focus()" [pin]="picked()" [guidance]="nav.active()" [allow3d]="features.enabled('MAP_3D')" [publicPlaces]="publicPlaces()" (moved)="moved($event)" (mapClick)="pickPoint($event)" />
         @if (picked(); as place) {
           <div class="picked" role="dialog" [attr.aria-label]="place.name">
-            <p class="row"><app-icon name="pin" [size]="18" /><strong class="clip grow">{{ place.name }}</strong><button type="button" class="icon-btn bare" (click)="picked.set(null)" [attr.aria-label]="'common.close' | t"><app-icon name="close" [size]="18" /></button></p>
-            <div class="row"><button type="button" class="btn small" (click)="usePoint('destination')">{{ 'planner.goHere' | t }}</button><button type="button" class="btn ghost small" (click)="usePoint('origin')">{{ 'planner.startHere' | t }}</button></div>
+            <p class="hrow"><app-icon name="pin" [size]="18" /><strong class="clip grow">{{ place.name }}</strong><button type="button" class="icon-btn bare" (click)="picked.set(null)" [attr.aria-label]="'common.close' | t"><app-icon name="close" [size]="18" /></button></p>
+            <div class="hrow"><button type="button" class="btn small" (click)="usePoint('destination')">{{ 'planner.goHere' | t }}</button><button type="button" class="btn ghost small" (click)="usePoint('origin')">{{ 'planner.startHere' | t }}</button></div>
           </div>
         }
         <span class="status" [class.idle]="network.online() && !nav.active()"><i [class.wait]="!network.online() || (nav.active() && !nav.progress())"></i>
@@ -117,13 +117,13 @@
       </div>
     </section>
   </div>
-  <p class="foot muted"><span class="row"><app-icon name="help" [size]="17" />{{ 'planner.noTraffic' | t }}</span></p>
+  <p class="foot muted"><span class="hrow"><app-icon name="help" [size]="17" />{{ 'planner.noTraffic' | t }}</span></p>
 </div>
 
 @if (showSteps() && store.selected(); as route) {
   <app-modal [heading]="'planner.stepsTitle' | t" [width]="540" (closed)="showSteps.set(false)">
     <p class="muted">{{ short(route.origin.label) }} → {{ short(route.destination.label) }}</p>
-    <p class="summary row"><app-icon [name]="modeIcons[route.mode]" [size]="18" />{{ route.mode | code: 'mode' }} · {{ i18n.duration(route.durationS) }} · {{ i18n.distance(route.distanceM) }}</p>
+    <p class="summary hrow"><app-icon [name]="modeIcons[route.mode]" [size]="18" />{{ route.mode | code: 'mode' }} · {{ i18n.duration(route.durationS) }} · {{ i18n.distance(route.distanceM) }}</p>
     <ol class="steps">
       @for (step of route.steps; track $index) {
         <li><span class="n num">{{ $index + 1 }}</span><app-icon [name]="stepIcon(step.kind)" [size]="18" /><span class="grow">{{ step.instruction }}</span>@if (step.distanceM) { <span class="muted num">{{ i18n.distance(step.distanceM) }}</span> }</li>

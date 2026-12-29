@@ -18,9 +18,12 @@ public class CameroonPlaces implements GeocodingProvider {
     private static final int NEAR_M = 250;
     private static final int AREA_M = 4000;
 
-    /** Catégories qu'on peut chercher autour de soi. */
+    /**
+     * Catégories qu'on peut chercher autour de soi. HOME (domicile) : maisons enregistrées par les utilisateurs et
+     * publiées après modération ; l'annuaire intégré n'en contient pas, la liste vient alors de la base.
+     */
     static final Set<String> NEARBY = Stream.concat(PhotonGeocodingProvider.TAGS.keySet().stream(),
-            Stream.of("CROSSROADS", "CHIEFDOM")).collect(Collectors.toUnmodifiableSet());
+            Stream.of("CROSSROADS", "CHIEFDOM", "HOME")).collect(Collectors.toUnmodifiableSet());
 
     private final PlaceIndex index;
     private final PhotonGeocodingProvider photon;

@@ -11,7 +11,7 @@ import { AdminBase } from './admin-base';
   template: `
     <div class="page-head"><h1>{{ 'admin.settings' | t }}</h1></div>
     <div class="grid cols-2 start">
-      <section class="card"><h2>{{ 'settings.alerts' | t }}</h2>@for (item of settings(); track item.key) { <form class="row mt end" (ngSubmit)="save(item)"><label class="field grow"><span>{{ item.key | code: 'setting' }}</span><input type="number" min="1" max="10000" name="value" [(ngModel)]="item.value"></label><button class="btn ghost" [disabled]="busy()">{{ 'common.save' | t }}</button></form> }</section>
+      <section class="card"><h2>{{ 'settings.alerts' | t }}</h2>@for (item of settings(); track item.key) { <form class="hrow mt end" (ngSubmit)="save(item)"><label class="field grow"><span>{{ item.key | code: 'setting' }}</span><input type="number" min="1" max="10000" name="value" [(ngModel)]="item.value"></label><button class="btn ghost" [disabled]="busy()">{{ 'common.save' | t }}</button></form> }</section>
       @if (auth.can('ADMINS_MANAGE')) {
         <section class="card"><h2>{{ 'settings.permissions' | t }}</h2><p class="muted">{{ 'settings.permissionsText' | t }}</p>
           @for (item of permissions(); track item.code) { <label class="check"><input type="checkbox" [(ngModel)]="item.granted" [disabled]="item.superAdminOnly">{{ item.code | code: 'permission' }}@if (item.superAdminOnly) { <span class="badge">{{ 'settings.reserved' | t }}</span> }</label> }

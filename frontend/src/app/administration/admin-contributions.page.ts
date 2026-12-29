@@ -19,16 +19,16 @@ import { FixDemand, FixRequest } from './fix-request';
     @if (photos(); as p) {
       <ul class="list">@for (item of p.items; track item.id) {
         <li><div class="grow"><img class="photo big" [secureSrc]="item.photoPath!" [alt]="item.name">
-          <div class="row between wrap"><strong>{{ item.address }}</strong><span class="badge" [class.ok]="item.status === 'APPROVED'">{{ item.status | code: 'status' }}</span></div>
+          <div class="hrow between wrap"><strong>{{ item.address }}</strong><span class="badge" [class.ok]="item.status === 'APPROVED'">{{ item.status | code: 'status' }}</span></div>
           <p class="muted small-text">{{ item.category | code: 'category' }} · {{ i18n.dateTime(item.createdAt) }} · <a [href]="osm(item)" target="_blank" rel="noopener">OpenStreetMap</a></p>
           <app-decision-bar [busy]="busy()" [approveLabel]="item.status === 'PENDING' ? 'photo.approvePlace' : 'photo.approve'" rejectLabel="photo.reject" placeholder="photo.rejectReason" (decided)="decidePhoto(item.id, $event)" />
           @if (item.status === 'PENDING') { <app-fix-request [busy]="busy()" (requested)="askFix(item.id, $event)" /> }</div></li>
       } @empty { <li class="muted">{{ 'photos.empty' | t }}</li> }</ul><app-pager [page]="p" (go)="loadPhotos($event)" />
     }
-    <div class="row between wrap places"><h2>{{ 'contributions.places' | t }}</h2><div class="chips">@for (item of statuses; track item) { <button type="button" class="chip" [attr.aria-pressed]="status() === item" (click)="choose(item)">{{ item | code: 'status' }}</button> }</div></div>
+    <div class="hrow between wrap places"><h2>{{ 'contributions.places' | t }}</h2><div class="chips">@for (item of statuses; track item) { <button type="button" class="chip" [attr.aria-pressed]="status() === item" (click)="choose(item)">{{ item | code: 'status' }}</button> }</div></div>
     @if (landmarks(); as p) {
       <ul class="list">@for (item of p.items; track item.id) {
-        <li><div class="grow"><div class="row between wrap"><strong>{{ item.name }}</strong><span class="badge">{{ item.category | code: 'category' }}</span></div>
+        <li><div class="grow"><div class="hrow between wrap"><strong>{{ item.name }}</strong><span class="badge">{{ item.category | code: 'category' }}</span></div>
           <p>{{ item.address }}</p>
           @if (item.openingTime) { <app-open-badge [hours]="item" [full]="true" /> }
           <p class="muted small-text">{{ item.localNames.length ? item.localNames.join(', ') + ' · ' : '' }}{{ item.lat.toFixed(5) }}, {{ item.lon.toFixed(5) }} · <a [href]="osm(item)" target="_blank" rel="noopener">OpenStreetMap</a></p>
@@ -47,7 +47,7 @@ import { FixDemand, FixRequest } from './fix-request';
     <h2>{{ 'contributions.roads' | t }}</h2>
     @if (roads(); as p) {
       <ul class="list">@for (item of p.items; track item.id) {
-        <li><div class="grow"><div class="row between wrap"><strong>{{ item.roadName || ('contributions.unnamedRoad' | t) }}</strong><app-rating [value]="item.rating" [readonly]="true" /></div>
+        <li><div class="grow"><div class="hrow between wrap"><strong>{{ item.roadName || ('contributions.unnamedRoad' | t) }}</strong><app-rating [value]="item.rating" [readonly]="true" /></div>
           <p class="muted small-text">{{ i18n.dateTime(item.createdAt) }} · {{ item.lat.toFixed(5) }}, {{ item.lon.toFixed(5) }} · <a [href]="osm(item)" target="_blank" rel="noopener">OpenStreetMap</a></p>@if (item.comment) { <p>{{ item.comment }}</p> }
           @if (item.status === 'PENDING') { <app-decision-bar [busy]="busy()" (decided)="decide('road-conditions', item.id, $event)" /> }</div></li>
       } @empty { <li class="muted">{{ 'admin.nothingHere' | t }}</li> }</ul><app-pager [page]="p" (go)="loadRoads($event)" />

@@ -20,7 +20,7 @@ const REFRESH_MS = 10_000;
     <section class="card" aria-live="polite">
       <app-logo />
       @if (trip(); as t) {
-        <div><p class="muted row"><app-icon [name]="icons[t.mode]" [size]="18" />{{ t.mode | code: 'mode' }}</p><h1>{{ 'shared.title' | t: { destination: t.destination } }}</h1></div>
+        <div><p class="muted hrow"><app-icon [name]="icons[t.mode]" [size]="18" />{{ t.mode | code: 'mode' }}</p><h1>{{ 'shared.title' | t: { destination: t.destination } }}</h1></div>
         @if (t.status !== 'IN_PROGRESS') { <p class="notice"><app-icon name="flag" />{{ (t.status === 'FINISHED' ? 'shared.finished' : 'shared.stopped') | t }}</p> }
         @else if (!t.position) { <p class="notice"><app-icon name="locate" />{{ 'shared.waiting' | t }}</p> }
         @else {
@@ -31,7 +31,7 @@ const REFRESH_MS = 10_000;
         <p class="muted small-text">{{ 'shared.expires' | t: { time: i18n.dateTime(t.expiresAt) } }}</p>
       } @else if (error()) {
         <div><h1>{{ 'shared.unavailable' | t }}</h1><p class="muted">{{ error() }}</p></div>
-      } @else { <p class="muted">{{ 'common.loading' | t }}</p> }
+      } @else { <p class="muted d-flex align-items-center gap-2" role="status"><span class="spinner-border spinner-border-sm text-success" aria-hidden="true"></span>{{ 'common.loading' | t }}</p> }
     </section>`,
   styles: `
     :host { display: block; position: fixed; inset: 0; }

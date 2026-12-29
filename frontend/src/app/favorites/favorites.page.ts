@@ -27,7 +27,7 @@ import { FavoriteList } from './favorite-list';
         <h2 class="useful-title">{{ 'favorites.usefulPlaces' | t }}</h2>
         <div class="useful">
           @for (item of categories; track item) {
-            <a class="card tile" routerLink="/a-proximite" [queryParams]="{ categorie: item }"><span class="tile-icon"><app-icon [name]="icon(item)" [size]="22" /></span>{{ label(item) }}</a>
+            <a class="card useful-tile" routerLink="/a-proximite" [queryParams]="{ categorie: item }"><span class="tile-icon"><app-icon [name]="icon(item)" [size]="22" /></span>{{ label(item) }}</a>
           }
         </div>
       }
@@ -36,8 +36,9 @@ import { FavoriteList } from './favorite-list';
     .add { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 18px; } @media (max-width: 640px) { .add { display: grid; } }
     .useful-title { font-size: 18px; margin: 26px 0 12px; }
     .useful { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-    .tile { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px; text-align: center; font-weight: 650; color: inherit; text-decoration: none; }
-    .tile:hover { border-color: var(--primary-ink); }
+    .useful-tile { width: auto; height: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px; text-align: center; font-weight: 650; color: inherit; text-decoration: none; }
+    .useful-tile:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--bs-box-shadow-sm); }
+    .useful-tile { transition: transform .15s, border-color .15s, box-shadow .15s; }
     .tile-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--primary-soft); color: var(--primary-ink); }`,
 })
 export class FavoritesPage {

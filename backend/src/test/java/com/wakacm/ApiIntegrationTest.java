@@ -589,6 +589,23 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void nearbyFindsPublishedHomes() throws Exception {
+        String user = token(register(email()));
+        long home = call(post("/api/v1/contributions"), user, """
+                {"name":"Maison Famille Essomba","category":"HOME","city":"Yaoundé","neighborhood":"Mvan",
+                 "lat":3.8405,"lon":11.5205,"accuracyM":8}""", 201, null).path("id").asLong();
+        call(post("/api/v1/contributions"), user, """
+                {"name":"Maison En Attente","category":"HOME","city":"Yaoundé","neighborhood":"Mvan",
+                 "lat":3.8408,"lon":11.5208,"accuracyM":8}""", 201, null);
+        call(put("/api/v1/admin/contributions/" + home), admin, "{\"approved\":true}", 200, null);
+        JsonNode list = call(get("/api/v1/places/nearby?category=HOME&lat=3.8400&lon=11.5200&lang=fr"), user, null, 200, null);
+        List<String> names = new java.util.ArrayList<>();
+        list.forEach(p -> names.add(p.path("name").asText()));
+        assertThat(names).as("seules les maisons publiées sont montrées").contains("Maison Famille Essomba")
+                .doesNotContain("Maison En Attente");
+    }
+
+    @Test
     void adminQueueFollowsPermissionsAndDashboardHasTrends() throws Exception {
         String user = token(register(email()));
         call(post("/api/v1/contributions"), user, """

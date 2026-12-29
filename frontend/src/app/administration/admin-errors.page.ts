@@ -35,7 +35,7 @@ export interface ErrorEvent {
         @for (e of p.items; track e.id) {
           <li class="err" [class.server]="e.source === 'SERVER'">
             <div class="grow">
-              <div class="row"><span class="badge" [class.danger]="e.source === 'SERVER'">{{ e.source | code: 'admin.errorSource' }}</span><strong class="kind">{{ e.kind }}</strong><span class="count" [attr.title]="'admin.errorsCount' | t">×{{ e.occurrences }}</span></div>
+              <div class="hrow"><span class="badge" [class.danger]="e.source === 'SERVER'">{{ e.source | code: 'admin.errorSource' }}</span><strong class="kind">{{ e.kind }}</strong><span class="count" [attr.title]="'admin.errorsCount' | t">×{{ e.occurrences }}</span></div>
               @if (e.message) { <p class="msg">{{ e.message }}</p> }
               <p class="muted small-text">{{ 'admin.errorsLast' | t }} {{ i18n.dateTime(e.lastSeen) }} · {{ 'admin.errorsFirst' | t }} {{ i18n.dateTime(e.firstSeen) }}@if (e.path) { · {{ e.path }} }@if (e.appVersion) { · v{{ e.appVersion }} }</p>
               @if (e.platform) { <p class="muted small-text">{{ e.platform }}</p> }
@@ -55,7 +55,7 @@ export interface ErrorEvent {
     .mb { margin-bottom: 14px; }
     .err { align-items: flex-start; border-left: 4px solid #e0b000; }
     .err.server { border-left-color: #ce1126; }
-    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .kind { overflow-wrap: anywhere; }
     .count { font-weight: 800; color: var(--primary-ink); }
     .msg { margin: 6px 0 4px; overflow-wrap: anywhere; }

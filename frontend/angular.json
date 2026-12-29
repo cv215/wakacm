@@ -33,6 +33,14 @@
             "styles": [
               "src/styles.scss"
             ],
+            "stylePreprocessorOptions": {
+              "sass": {
+                "silenceDeprecations": ["import", "global-builtin", "color-functions", "if-function"]
+              }
+            },
+            "loader": {
+              ".svg": "text"
+            },
             "allowedCommonJsDependencies": [
               "maplibre-gl"
             ]
@@ -42,7 +50,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "700kB",
+                  "maximumWarning": "760kB",
                   "maximumError": "1MB"
                 },
                 {

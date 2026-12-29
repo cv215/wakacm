@@ -1,6 +1,8 @@
 @use '@fontsource-variable/dm-sans';
 @use '@fontsource-variable/manrope';
 @use 'maplibre-gl/dist/maplibre-gl.css';
+// Bootstrap 5 (couleurs MyWakaCM), chargé avant les règles du site pour que celles-ci gardent la main.
+@import 'styles/bootstrap';
 
 /* Couleurs et typographies de la maquette : vert nuit et citron. --primary sert aux fonds, --primary-ink aux textes et contours. */
 :root {
@@ -51,10 +53,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .grid { display: grid; gap: 18px; }
 .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.row { display: flex; align-items: center; gap: 10px; }
-.row.wrap { flex-wrap: wrap; }
-.row.center { justify-content: center; }
-.row.between { justify-content: space-between; }
+.hrow { display: flex; align-items: center; gap: 10px; }
+.hrow.wrap { flex-wrap: wrap; }
+.hrow.center { justify-content: center; }
+.hrow.between { justify-content: space-between; }
 .grow { flex: 1; min-width: 0; }
 .muted { color: var(--muted); }
 .small-text { font-size: 13px; }
@@ -177,8 +179,8 @@ app-admin-layout .content {
   container: admin / inline-size;
   --admin-green: #007a5e; --admin-green-hover: #00634c;
   --pager-on: var(--admin-green); --pager-on-text: #fff;
-  .btn:not(.ghost):not(.danger) { background: var(--admin-green); color: #fff; box-shadow: 0 2px 8px rgb(0 122 94 / .22); }
-  .btn:not(.ghost):not(.danger):hover:not(:disabled) { background: var(--admin-green-hover); }
+  .btn:not(.ghost):not(.danger):not([class*='btn-']) { background: var(--admin-green); color: #fff; box-shadow: 0 2px 8px rgb(0 122 94 / .22); }
+  .btn:not(.ghost):not(.danger):not([class*='btn-']):hover:not(:disabled) { background: var(--admin-green-hover); }
   .chip[aria-pressed='true'] { background: var(--admin-green); border-color: var(--admin-green); color: #fff; }
   .table-wrap th { background: color-mix(in srgb, var(--border) 45%, var(--card)); color: var(--text); border-bottom: 0; padding-block: 12px; }
   .table-wrap th:first-child { border-radius: 10px 0 0 10px; }
@@ -272,7 +274,7 @@ html { scrollbar-color: color-mix(in srgb, var(--primary-ink) 45%, transparent) 
 input:focus, select:focus, textarea:focus { outline: none; border-color: color-mix(in srgb, var(--primary-ink) 80%, #00a37c); box-shadow: 0 0 0 4px color-mix(in srgb, #2fc496 30%, transparent); }
 
 /* L'espace admin garde son vert franc (règles plus haut, plus précises) ; on lui laisse juste le halo assorti. */
-app-admin-layout .content .btn:not(.ghost):not(.danger) { box-shadow: 0 8px 20px -8px rgb(0 122 94 / .55); }
+app-admin-layout .content .btn:not(.ghost):not(.danger):not([class*='btn-']) { box-shadow: 0 8px 20px -8px rgb(0 122 94 / .55); }
 app-admin-layout .content .chip[aria-pressed='true'] { background: var(--admin-green); color: #fff; box-shadow: 0 6px 16px -8px rgb(0 122 94 / .6); }
 
 /* ───────── Finitions « waouh » : titres, entrée des pages, listes, champs ───────── */
@@ -350,3 +352,77 @@ app-admin-layout .content { --admin-green: #007a5e; --admin-green-hover: #00634c
 .wk-cluster { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px; border: 3px solid #fff; background: linear-gradient(135deg, #00a37c, #007a5e); color: #fff; font: 800 13px/1 Manrope, system-ui, sans-serif; box-shadow: 0 0 0 4px rgb(0 122 94 / .22), 0 3px 10px rgb(0 0 0 / .3); cursor: pointer; transition: transform .15s ease; }
 .wk-cluster.big { min-width: 42px; height: 42px; font-size: 14px; background: linear-gradient(135deg, #e0b000, #ce1126); box-shadow: 0 0 0 5px rgb(206 17 38 / .2), 0 3px 10px rgb(0 0 0 / .3); }
 .wk-cluster:hover { transform: scale(1.08); }
+
+/* ───────── Bootstrap 5 : accord avec les boutons et pastilles du site ─────────
+   Les boutons du site (.btn, .btn.ghost, .btn.danger) donnent leurs couleurs aux variables de Bootstrap : survol,
+   appui, focus clavier et état désactivé restent cohérents. Un bouton qui porte une variante Bootstrap
+   (btn-primary, btn-outline-success, btn-warning…) garde l'apparence Bootstrap, aux couleurs du drapeau. */
+.btn:where(:not([class*='btn-'])) {
+  --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff; --bs-btn-disabled-color: #fff;
+  --bs-btn-bg: var(--primary); --bs-btn-hover-bg: var(--primary-hover); --bs-btn-active-bg: var(--primary-hover); --bs-btn-disabled-bg: var(--primary);
+  --bs-btn-border-color: transparent; --bs-btn-hover-border-color: transparent; --bs-btn-active-border-color: transparent; --bs-btn-disabled-border-color: transparent;
+}
+.btn.ghost:where(:not([class*='btn-'])) {
+  --bs-btn-color: var(--text); --bs-btn-hover-color: var(--text); --bs-btn-active-color: var(--text); --bs-btn-disabled-color: var(--text);
+  --bs-btn-bg: var(--card); --bs-btn-hover-bg: var(--input); --bs-btn-active-bg: var(--input); --bs-btn-disabled-bg: var(--card);
+  --bs-btn-border-color: var(--input-border); --bs-btn-hover-border-color: var(--soft-border); --bs-btn-active-border-color: var(--soft-border); --bs-btn-disabled-border-color: var(--input-border);
+}
+.btn.danger:where(:not([class*='btn-'])) {
+  --bs-btn-color: var(--danger); --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff; --bs-btn-disabled-color: var(--danger);
+  --bs-btn-bg: var(--danger-soft); --bs-btn-hover-bg: #ce1126; --bs-btn-active-bg: #a80e1f; --bs-btn-disabled-bg: var(--danger-soft);
+}
+.btn { --bs-btn-padding-y: 0; --bs-btn-border-radius: 12px; --bs-btn-focus-box-shadow: 0 0 0 .25rem rgb(0 163 124 / .35); }
+.btn:disabled { pointer-events: auto; }
+.btn:active:not(:disabled) { transform: scale(.98); }
+/* Variantes Bootstrap : leurs propres couleurs, sans le dégradé des boutons du site. */
+.btn[class*='btn-'] { background: var(--bs-btn-bg); color: var(--bs-btn-color); border-color: var(--bs-btn-border-color); box-shadow: none; }
+.btn[class*='btn-']:hover:not(:disabled) { background: var(--bs-btn-hover-bg); color: var(--bs-btn-hover-color); border-color: var(--bs-btn-hover-border-color); box-shadow: 0 10px 22px -12px rgb(0 0 0 / .45); }
+.btn.btn-sm { min-height: 36px; padding: 0 12px; font-size: 13.5px; gap: 6px; border-radius: 9px; }
+.btn.btn-lg { min-height: 56px; padding: 0 28px; font-size: 17px; border-radius: 14px; }
+/* Bouton occupé (aria-busy) : petit anneau Bootstrap qui tourne devant le texte. */
+.btn[aria-busy='true']::before { content: ''; width: 1em; height: 1em; border: .15em solid currentColor; border-right-color: transparent; border-radius: 50%; animation: var(--bs-spinner-animation-name, spinner-border) .75s linear infinite; }
+/* Pastilles : la hauteur du site, et les classes text-bg-* de Bootstrap sans bordure. */
+.badge { line-height: 1.5; vertical-align: middle; }
+.badge[class*='text-bg-'] { border-color: transparent; }
+/* Info-bulles légères, sans script : sur les boutons à icône seule (texte de leur aria-label) et sur tout élément
+   portant data-tip. Seulement avec une souris, après un court délai, pour ne pas gêner le toucher. */
+@keyframes tip-in { from { opacity: 0; translate: -50% -4px; } to { opacity: 1; translate: -50% 0; } }
+@media (hover: hover) {
+  :where([data-tip], .icon-btn[aria-label]:not([title])) { position: relative; }
+  [data-tip]:hover::after, .icon-btn[aria-label]:not([title]):hover::after {
+    content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; translate: -50% 0; z-index: 40; pointer-events: none;
+    max-width: 240px; overflow: hidden; text-overflow: ellipsis; padding: 6px 10px; border-radius: 8px; background: var(--night); color: #fff;
+    font: 600 12.5px/1.3 'DM Sans Variable', sans-serif; white-space: nowrap; box-shadow: var(--shadow-lg); animation: tip-in .15s .35s both;
+  }
+  .icon-btn[aria-label]:not([title]):hover::after { content: attr(aria-label); }
+  :root[data-theme='dark'] [data-tip]:hover::after, :root[data-theme='dark'] .icon-btn[aria-label]:not([title]):hover::after { background: #f4f8f5; color: #101814; }
+}
+/* Boutons à icône : petit rebond à l'appui. */
+.icon-btn { transition: color .15s, border-color .15s, background-color .15s, transform .12s; }
+.icon-btn:active:not(:disabled) { transform: scale(.92); }
+/* Squelettes de chargement (placeholder Bootstrap) à la couleur des bordures. */
+.placeholder { background-color: color-mix(in srgb, var(--border) 85%, var(--text) 15%); border-radius: 6px; }
+/* Mode sombre : les variantes « secondary » de Bootstrap prennent un gris lisible sur fond nuit. */
+:root[data-theme='dark'] .btn-outline-secondary { --bs-btn-color: var(--muted); --bs-btn-border-color: var(--input-border); --bs-btn-hover-color: var(--text); --bs-btn-hover-bg: var(--input); --bs-btn-hover-border-color: var(--soft-border); }
+:root[data-theme='dark'] :is(.btn-outline-primary, .btn-outline-success) { --bs-btn-color: #3fd3a6; --bs-btn-border-color: #2f7f69; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #007a5e; --bs-btn-hover-border-color: #007a5e; --bs-btn-active-bg: #00664f; }
+:root[data-theme='dark'] .btn-outline-danger { --bs-btn-color: #ff8593; --bs-btn-border-color: #8a2a36; }
+
+/* ───────── Carte : repères plus vivants ─────────
+   Le repère d'arrivée tombe et rebondit, celui de départ s'ouvre, l'étiquette glisse ; seulement quand le lieu vient
+   d'être choisi. Les propriétés scale/translate sont indépendantes du « transform » que MapLibre pose sur le repère. */
+@keyframes wk-drop { 0% { translate: 0 -28px; opacity: 0; } 60% { translate: 0 3px; opacity: 1; } 80% { translate: 0 -2px; } 100% { translate: 0 0; } }
+@keyframes wk-pop { 0% { scale: .3; opacity: 0; } 70% { scale: 1.15; opacity: 1; } 100% { scale: 1; } }
+@keyframes wk-slide { from { opacity: 0; translate: -8px -50%; } to { opacity: 1; translate: 0 -50%; } }
+.wk-appear .wk-dest { animation: wk-drop .55s cubic-bezier(.3, .7, .4, 1) both; }
+.wk-appear .wk-origin { animation: wk-pop .4s cubic-bezier(.3, .7, .4, 1) both; }
+.wk-appear .wk-label { animation: wk-slide .35s .2s ease-out both; transform: none; translate: 0 -50%; }
+.wk-label { backdrop-filter: blur(6px); background: color-mix(in srgb, var(--card) 92%, transparent); box-shadow: 0 6px 18px -8px rgb(0 30 20 / .35); }
+.wk-time { box-shadow: 0 8px 20px -8px rgb(0 0 0 / .45); background: linear-gradient(135deg, #1b2a23, #101814); }
+/* Lieux et alertes : grossissent sous la souris. */
+.wk-place, .wk-alert, .wk-landmark { transition: scale .15s ease, box-shadow .15s ease; }
+.wk-place:hover, .wk-alert:hover { scale: 1.25; box-shadow: 0 4px 12px rgb(0 0 0 / .35); }
+/* Bulles d'information de la carte : arrondies et ombrées comme les cartes du site. */
+.maplibregl-popup-content { border-radius: 14px !important; border: 1px solid var(--border); }
+
+/* Thème Bootstrap 5 professionnel (couleurs, rendu, composants) : chargé en dernier. */
+@import 'styles/theme-pro';

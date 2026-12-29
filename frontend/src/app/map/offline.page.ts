@@ -39,7 +39,7 @@ const REGION_MARGIN_DEG = 0.6;
             </div>
             @if (plan(); as p) { <p class="muted small-text mt">{{ 'offline.estimate' | t: { tiles: p.tiles.length, size: size(p.tiles.length * 18000) } }} {{ (p.maxZoom >= 14 ? 'offline.fullDetail' : 'offline.partialDetail') | t }}</p> }
             @if (progress(); as value) {
-              <div class="mt"><progress [value]="value.done" [max]="value.total" [attr.aria-label]="'offline.progress' | t"></progress><div class="row between"><span class="num muted">{{ value.done }} / {{ value.total }}</span><button type="button" class="link" (click)="abort?.abort()">{{ 'common.cancel' | t }}</button></div></div>
+              <div class="mt"><progress [value]="value.done" [max]="value.total" [attr.aria-label]="'offline.progress' | t"></progress><div class="hrow between"><span class="num muted">{{ value.done }} / {{ value.total }}</span><button type="button" class="link" (click)="abort?.abort()">{{ 'common.cancel' | t }}</button></div></div>
             } @else { <button type="button" class="btn block mt" [disabled]="!bounds()" (click)="download()"><app-icon name="download" [size]="18" />{{ 'offline.start' | t }}</button> }
           </section>
           <section class="card"><h2>{{ 'offline.zones' | t }}</h2>

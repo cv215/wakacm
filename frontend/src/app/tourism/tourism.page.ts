@@ -19,7 +19,7 @@ import { SecureImage } from '../shared/secure-image';
         <div class="grid cols-2">
           @for (item of p.items; track item.id) {
             <article class="card">@if (item.hasPhoto) { <img [secureSrc]="'/tourist-places/' + item.id + '/photo'" [alt]="item.name"> }
-              <div><h2>{{ item.name }}</h2>@if (item.city) { <p class="muted row"><app-icon name="pin" [size]="16" />{{ item.city }}</p> }<p class="mt">{{ item.description }}</p><button type="button" class="btn small mt" (click)="go(item)"><app-icon name="send" [size]="17" />{{ 'common.goThere' | t }}</button></div></article>
+              <div><h2>{{ item.name }}</h2>@if (item.city) { <p class="muted hrow"><app-icon name="pin" [size]="16" />{{ item.city }}</p> }<p class="mt">{{ item.description }}</p><button type="button" class="btn small mt" (click)="go(item)"><app-icon name="send" [size]="17" />{{ 'common.goThere' | t }}</button></div></article>
           }
         </div>
         @if (!p.total) { <div class="empty"><app-icon name="camera" [size]="36" /><h2>{{ 'tourism.emptyTitle' | t }}</h2><p>{{ 'tourism.empty' | t }}</p></div> }

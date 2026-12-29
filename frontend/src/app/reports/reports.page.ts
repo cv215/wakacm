@@ -30,7 +30,7 @@ const MAX_PHOTOS = 3;
           @if (page(); as p) {
             <ul class="list">
               @for (item of p.items; track item.id) {
-                <li><div class="grow"><div class="row wrap"><strong>{{ item.type | code: 'reportType' }}</strong><span class="badge" [class.ok]="item.status === 'VALIDATED'" [class.bad]="item.status === 'REJECTED'" [class.warn]="item.status === 'PENDING'">{{ item.status | code: 'status' }}</span></div>
+                <li><div class="grow"><div class="hrow wrap"><strong>{{ item.type | code: 'reportType' }}</strong><span class="badge" [class.ok]="item.status === 'VALIDATED'" [class.bad]="item.status === 'REJECTED'" [class.warn]="item.status === 'PENDING'">{{ item.status | code: 'status' }}</span></div>
                   @if (item.description) { <p>{{ item.description }}</p> }<p class="muted small-text">{{ i18n.dateTime(item.createdAt) }}</p>
                   @if (item.photoIds.length) { <div class="photos">@for (id of item.photoIds; track id) { <img [secureSrc]="'/reports/' + item.id + '/photos/' + id" [alt]="'reports.photo' | t"> }</div> }</div></li>
               } @empty { <li class="muted">{{ 'reports.empty' | t }}</li> }

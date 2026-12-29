@@ -16,7 +16,7 @@ import { SecureImage } from '../shared/secure-image';
   template: `
     @if (detail(); as d) {
       <div class="page narrow">
-        <div class="page-head"><div><span class="badge info">{{ d.business.category | code: 'category' }}</span><h1>{{ d.business.name }}</h1>@if (d.business.rating) { <p class="row"><app-rating [value]="round(d.business.rating)" [readonly]="true" />{{ d.business.rating }} ({{ d.business.reviewCount }})</p> }</div>
+        <div class="page-head"><div><span class="badge info">{{ d.business.category | code: 'category' }}</span><h1>{{ d.business.name }}</h1>@if (d.business.rating) { <p class="hrow"><app-rating [value]="round(d.business.rating)" [readonly]="true" />{{ d.business.rating }} ({{ d.business.reviewCount }})</p> }</div>
           <button type="button" class="btn" (click)="go()"><app-icon name="send" [size]="18" />{{ 'common.goThere' | t }}</button></div>
         @if (d.business.photoIds.length) { <div class="photos big">@for (id of d.business.photoIds; track id) { <img [secureSrc]="'/businesses/' + d.business.id + '/photos/' + id" [alt]="d.business.name"> }</div> }
         <div class="grid cols-2 start">
@@ -31,7 +31,7 @@ import { SecureImage } from '../shared/secure-image';
             </dl></section>
           <section class="card"><h2>{{ 'businesses.reviews' | t }}</h2>
             <form class="mt" (ngSubmit)="review()"><app-rating [(value)]="rating" /><label class="field mt"><span>{{ 'common.comment' | t }}</span><textarea name="comment" [(ngModel)]="comment" maxlength="1000"></textarea></label><button class="btn small" [disabled]="!rating()">{{ 'businesses.publish' | t }}</button></form>
-            @for (item of d.reviews; track $index) { <div class="review"><div class="row between"><strong>{{ item.author }}@if (item.mine) { <span class="muted"> ({{ 'common.you' | t }})</span> }</strong><app-rating [value]="item.rating" [readonly]="true" /></div>@if (item.comment) { <p>{{ item.comment }}</p> }<p class="muted small-text">{{ i18n.dateTime(item.createdAt) }}</p></div> }</section>
+            @for (item of d.reviews; track $index) { <div class="review"><div class="hrow between"><strong>{{ item.author }}@if (item.mine) { <span class="muted"> ({{ 'common.you' | t }})</span> }</strong><app-rating [value]="item.rating" [readonly]="true" /></div>@if (item.comment) { <p>{{ item.comment }}</p> }<p class="muted small-text">{{ i18n.dateTime(item.createdAt) }}</p></div> }</section>
         </div>
       </div>
     }`,

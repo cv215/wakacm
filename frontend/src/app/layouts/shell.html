@@ -16,7 +16,7 @@
           @if (notifications.unread()) { <span class="dot num">{{ notifications.unread() > 9 ? '9+' : notifications.unread() }}<span class="sr-only">{{ 'nav.unread' | t }}</span></span> }
         </button>
       } @else {
-        <a class="btn small" [class.login]="landing()" routerLink="/connexion">{{ 'auth.login' | t }}</a>
+        <a class="btn small enter" [class.login]="landing()" routerLink="/connexion" [attr.aria-label]="'auth.login' | t"><app-icon name="user" [size]="18" /><span class="enter-label">{{ 'auth.login' | t }}</span></a>
         @if (landing()) { <a class="btn small signup" routerLink="/inscription">{{ 'auth.createAccount' | t }}<app-icon name="arrow-up-right" [size]="17" /></a> }
       }
     </div>
@@ -27,7 +27,7 @@
       <p class="who"><strong>{{ auth.user()!.firstName }} {{ auth.user()!.lastName }}</strong><span class="muted clip">{{ auth.user()!.email }}</span></p>
       @for (entry of entries(); track entry.path) {
         <a [routerLink]="entry.path" routerLinkActive="on"><app-icon [name]="entry.icon" [size]="19" />{{ entry.label | t }}
-          @if (entry.path === '/notifications' && notifications.unread()) { <span class="badge info num">{{ notifications.unread() }}</span> }</a>
+          @if (entry.path === '/notifications' && notifications.unread()) { <span class="badge rounded-pill text-bg-danger num">{{ notifications.unread() }}</span> }</a>
       }
       @if (auth.isStaff()) { <a class="sep" routerLink="/administration" routerLinkActive="on"><app-icon name="shield" [size]="19" />{{ 'nav.admin' | t }}</a> }
       <a class="sep" routerLink="/mentions-legales" routerLinkActive="on"><app-icon name="log" [size]="19" />{{ 'legal.title' | t }}</a>
